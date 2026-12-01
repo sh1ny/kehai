@@ -1,8 +1,8 @@
 ---
 name: specwright-release
-description: "Opt-in release tagging for Specwright projects (release.enabled): bumps the version files as a tracked task in a change, and after the change is on main publishes the annotated tag and the GitHub release through the project's `sw` binary. Backfills an older untagged version on request. Triggers: 'release', 'tag', 'publish v0.5.0', 'backfill a tag', or specwright-finish, specwright-pr watch and specwright-roadmap close offering a release."
+description: "Prepare and publish Specwright releases through the project's `sw` binary. Batch mode collects archived notes and bumps the version on a dedicated release branch. Per-change mode bumps in each change and supports backfills. Triggers: 'prepare a release', 'publish v0.5.0', 'backfill a tag', or finish, PR watch or roadmap close offering a per-change release."
 metadata:
-  version: 0.39.1
+  version: 0.43.0
 ---
 
 # Specwright Release
@@ -13,29 +13,62 @@ Run it from the code checkout as `<sw> release [--dir <repo>] <sub>`; it prints 
 
 Acts only with `release.enabled: true` in `openspec/specwright.yaml`; otherwise do nothing and mention no release.
 
+Read `release.mode`: omitted means `per-change`; `batch` separates preparation and publication from changes. An unknown mode stops the release. In batch mode ignore `release.auto`. Never prepare or publish merely because a change or milestone finished.
+
 ```yaml
 release:
   enabled: false                      # opt in
+  mode: per-change                     # batch = prepare a release explicitly
   version_files:                      # path or glob -> regex; the first is the primary
     VERSION: '^(\d+\.\d+\.\d+)$'
   tag: "v{version}"
   github_release: true                # also create the GitHub release from the tag's message
-  auto: false                         # true = callers publish without asking
+  auto: false                         # per-change: true = publish without asking after PR merge, not local merge
 ```
 
-`release.enabled` with `pr.merge_method: rebase` is refused: a rebase rewrites the release commit.
+Per-change bump and publish refuse `pr.merge_method: rebase`.
 
 `release.version_files` patterns are JavaScript regular expressions, read in Unicode and multiline mode (ADR 0037): `^` and `$` match at each line, also before a CRLF. Python-only syntax (`(?P<name>`, `\A`, `\Z`, `(?i)`) is refused with `bad_version_files`, naming the entry, before anything is read or written. Each pattern has exactly one capture group, the version.
 
 ## bump
 
-A tracked task in the change's last task group, committed by the orchestrator through `specwright-commit`: `<sw> release bump --to <version>` rewrites every version file and commits nothing. Verify with `<sw> release check`, which reports the target version when all files agree.
+Per-change mode only. A tracked task in the change's last task group, committed by the orchestrator through `specwright-commit`: `<sw> release bump --to <version>` rewrites every version file and commits nothing. Verify with `<sw> release check`, which reports the target version when all files agree. Batch changes only update their proposal notes; do not run `bump`.
 
-Two changes can bump to the same version, and main's history then shows it once. `<sw> release check --main <ref> --branch <branch>` (the tip of the change branch `<prefix>/<change-name>`, read through git; required on GitButler, where HEAD is the workspace) also compares a bumped branch with `<ref>`'s version and refuses (`version_not_ahead_of_main`) one that is not greater: bump again with a greater target. A branch that did not bump, or a `<ref>` with no readable version, passes. With `release.enabled` true, `specwright-pr` **ship** (`--main origin/<main>`, after a fenced fetch of main, before any push) and **watch** (before it reports ready and before the merge), and `specwright-finish` before a local merge (`--main <main>`), run it.
+Two changes can bump to the same version. `<sw> release check --main <ref> --branch <branch>` compares the change branch's version with `<ref>` and refuses `version_not_ahead_of_main` if a bump is not greater. On GitButler always pass `--branch`; HEAD is the workspace. A branch that did not bump, or a `<ref>` without a readable version, passes. With `release.enabled: true`, ship and watch check against freshly fetched main from the selected code remote; local finish checks against local main.
+
+## prepare
+
+Batch mode only. Keep `release.enabled: true` and set `release.mode: batch` in `openspec/specwright.yaml`. If switching from per-change, remove in-flight change bumps before shipping, even if `check` passes. Choose an unused version greater than the version on main and the highest published version on main. Do not target a version already on main without batch notes; leave unpublished per-change versions untagged. Finish publishing one batch before preparing the next. On GitButler, unapply other branches that change the workspace before preparing or shipping.
+
+1. Start in a clean, full checkout at current main, with no assume-unchanged or skip-worktree flags. Resolve the OpenSpec root as `specwright-branch` does. For repo-local planning outside `openspec/`, pass `--prefix <repo-relative OpenSpec path>`. For a separate store, pass `--store <store toplevel>` and add `--store-prefix <path>` if its OpenSpec directory is not `openspec/`.
+   - In a remote-backed store, refresh the branch that `prepare` will read. Use `planning_store.remote` (default `origin`). For a fenced GitHub fetch, use `planning_store.login` if set, otherwise the bound run login. In ambient mode, use Git's credentials and pass no `--login`.
+     - Git store: run `<sw> --project <code toplevel> vcs fetch-main --role store --code <code toplevel> --repo <store toplevel> --main <store main> --no-tags`. For a fenced fetch, add `--login <store login>` with the account selected above.
+     - Colocated jj store: `<sw> vcs fetch-main` returns a commit SHA without refreshing the tracking ref. From inside the store, fetch the branch directly into that ref:
+
+       ```sh
+       git fetch --no-tags --refmap= -- "$store_remote" "+refs/heads/$store_main:refs/remotes/$store_remote/$store_main"
+       ```
+
+       Set `store_remote` and `store_main` to the selected names. For a fenced GitHub fetch, prefix `"$sw" --project "$code" as "$store_login"` to the Git command, using the code checkout, its `sw` binary and the account selected above. Otherwise run the Git command directly. Pass values as separate arguments or quoted shell variables; do not splice settings into shell source.
+   - Check that the fetch succeeded and `refs/remotes/<store remote>/<store main>` resolves to the fetched commit. Pass that ref to `--store-main`, not a SHA. If an intentionally local-only store has no tracking ref, use its selected local branch after checking it contains the expected archives.
+   - Preparation reads a local ref. It tries `main` before `master`, or uses only `planning_store.main_branch` when set. For each name it prefers the selected remote's tracking ref, then falls back to the local branch. With no configured branch, `--store-main` can explicitly select `main`, `master` or either tracking ref. With a custom branch configured, use that branch or its tracking ref. Do not pass an arbitrary SHA or another branch.
+   - A change needs both its code merge in range and its archive on the selected store main before preparation. A late store archive alone does not qualify for a later batch.
+2. Run `<sw> release prepare --to <version>` with those options. Pass the bound `--login <login>` in fenced mode when supplied; omit it in ambient mode. It commits the version files and `release-notes/v<version>.md` together on `release/v<version>`. It does not push, tag or publish. Report the branch, commit, notes path and `warnings`. If it stops after creating a branch, show that branch and the failure; do not reset or delete it.
+   If this version-matched `sw` does not recognize `release prepare`, stop. Never substitute `bump`. Install a batch-capable binary and skills; for a source checkout, use its source installation steps to build and install both from the same tree and keep the checked-in version stamp.
+3. Inspect the collected notes. `prepare` picks the highest `major.minor.patch` version in main's first-parent version history with a matching release tag on the selected remote, or in local tags if there is no remote. The selected tag must point to the first commit in that history with that version. Start after the main commit recorded in that version's batch notes, or after the version commit if there are no batch notes. Preparation stops if the tag points elsewhere or the batch notes name a commit outside the version commit's first-parent history. If no version has a matching tag, the range covers the whole first-parent history through the captured main. Untagged versions need no backfill.
+4. If `handoff` is null, report the branch and its commit. Leave the merge and any push of main to the maintainer. Otherwise use the returned evidence to open the release PR. Before invoking `release ship`, check out submodules at the revisions in the prepared commit if `pr.validate` is set. Then run:
+
+   ```text
+   <sw> release ship --version <version> --commit <commit> --main <main>
+     --destination <handoff.destination> --binding <handoff.binding>
+   ```
+
+   Add `--login <handoff.run_login>` in fenced mode. Ship checks the version against freshly fetched main, verifies the clean prepared checkout, runs `pr.validate` if set, pushes only the prepared commit to `release/v<version>`, and verifies the PR's head and base. Report the PR URL only on success. On failure, keep the original evidence and login. `branch_pushed: null` means ship could not confirm the push. Retry with the same evidence; if the push landed, ship finds or creates the PR without pushing again. Do not run change **ship** or **watch**, merge, or publish as part of preparation.
+   The maintainer reviews the generated notes and version files, then merges the PR. If there is no PR handoff, the maintainer lands the release branch and pushes main when needed. Publish only after the reviewed files reach main.
 
 ## Release notes
 
-The notes of a release (the annotated tag's message, then the GitHub release body) come from the `## Release Notes` section of each change's archived `proposal.md`, read at the release commit. The section runs to the next `##` heading or the end of the file and holds a summary of at most 600 characters, then one or more of `### Added`, `### Changed`, `### Fixed` and `### Removed` (each at most once), each followed only by list items (`-`, `*` or `+` and a space; an indented line continues the item) of at most 500 characters. HTML comments and blank lines are ignored. Anything else (another heading, prose under a heading, no summary, no item) makes the section invalid.
+Notes come from `## Release Notes` in each archived `proposal.md`, read at the release commit in per-change mode or at preparation in batch mode. Write a summary of at most 600 characters. Follow it with one or more of `### Added`, `### Changed`, `### Fixed` and `### Removed`, each at most once. Use list items (`-`, `*` or `+` and a space) of at most 500 characters; indent continuations. The section ends at the next `##` heading or end of file. Blank lines and HTML comments are ignored. A missing summary or item, an unknown heading, or prose under a list heading invalidates the section.
 
 ```markdown
 ## Release Notes
@@ -47,28 +80,42 @@ One or two sentences saying what this release brings.
 - New `--dry-run` flag on publish
 ```
 
-An item that names no issue or PR (`#<n>` or `<owner>/<repo>#<n>` outside a code span) is listed with the change's PR appended, ` (#<pr>)`; with no PR known it is listed as written. The notes open with the release summary, then list `Added:`, `Changed:`, `Fixed:` and `Removed:` with every change's items in the changes' order (150 items at most, then `…and <n> more items`), and `Changes:` with one line per change that has no valid section.
+An item without an issue or PR reference (`#<n>` or `<owner>/<repo>#<n>` outside a code span) gets its change's PR appended as ` (#<pr>)` when known. The notes list `Added:`, `Changed:`, `Fixed:` and `Removed:` in change order, with 150 items at most followed by `…and <n> more items` if needed. `Changes:` lists fallbacks for changes without a valid section. It includes at most 100 entries; with more than 100, list only the first 100 names and append `…and <n> more`.
 
-The summary comes from the bumping change: the change in the release's range whose archived `tasks.md` has a ticked `<sw> release bump --to <version>` task and a valid section; with none or several, the last change with a valid section. The bump task rewrites that summary to describe the whole release, not only its own change, and checks the section with `<sw> release notes --proposal <proposal.md>`, where `<proposal.md>` is the change's `<P>/changes/<change>/proposal.md` in the planning repo: in the store when the project is store-backed, not under the code checkout. That subcommand reads one file, needs no git, network or `release.enabled`, and reads no settings; run it from the code checkout, where the script finds the project's `sw`; it exits 0 with the summary and each item's line (an unreferenced item ends in the literal ` (#<pr>)`), 1 with `release_notes_invalid` and every error with its line (or `no_release_notes`), 2 when the file is missing. Run it again after every edit of the section.
+In per-change mode, use the summary from the change whose archived `tasks.md` has a ticked `<sw> release bump --to <version>` and a valid section. With none or several, use the last valid section. Per-change bump updates that summary for the whole release. In either mode, check after each edit with `<sw> release notes --proposal <proposal.md>`, where `<proposal.md>` is `<P>/changes/<change>/proposal.md` in the planning repo (in the store for a store-backed project). Run from the code checkout so the command uses its installed `sw`. This subcommand reads no Git, network or settings. It returns the summary and item lines on exit 0, section errors with line numbers or `no_release_notes` on exit 1, and a missing file on exit 2.
 
-A change whose section is invalid, or whose proposal is over 64 KB, falls back to its Why line under `Changes:`, and `status` and `publish` list it in `warnings` (the change and the first error) without stopping. A change with no section is listed as before.
+A missing or invalid section falls back to its Why line when available; an oversized batch proposal falls back to its name. Report `warnings` from batch `prepare` or per-change `status` and `publish`. Batch notes with changes begin `Changes in <tag>:` instead of taking a proposal's summary. An empty range says `No change was archived in this release (<tag>).`
 
 ## publish
 
-Once the change is on main (callers: `specwright-finish`, `specwright-pr` **watch**, `specwright-roadmap` **close**):
+Per-change: publish once the change is on main. The callers are `specwright-finish`, `specwright-pr` **watch** and `specwright-roadmap` **close**. Batch: publish only on an explicit request for a version already on main. Do not infer the target from untagged versions.
 
-**Run login.** Use the run login the caller handed over (`run login: <login>`). A publish the user started directly has none: take `github.login` from `openspec/specwright.yaml`, else run `<sw> as --resolve` once (it prints the active github.com account; exit 3 → stop and tell the user). Keep it for the whole run. "Origin on github.com" means its fetch URL, `git remote get-url origin` (after `insteadOf`; `github.com.` included), never the raw `remote.origin.url`: a shorthand such as `corp:acme/app` that expands to github.com is on github.com. With origin on github.com, every step below runs through `<sw> as <run login>`, never unfenced; plain calls are only for an origin elsewhere.
+- After `finish: local`, publish only the named version and only after the maintainer confirms the main push and approves publication for the code repository, effective destination, main branch and version. Identify the destination with the local reads below. If the destination or approval is unknown, stop. If the repository, destination, branch or version changed, ask again. Use the same rule for a named retry even if `untagged --local` is empty. An older-untagged refusal does not authorize publishing the older version; report it and stop.
+- Before a batch's first publication, confirm that the preceding batch, if any, was published before this one was prepared. If order is unknown, stop. A failed push that left only a local tag is still a first publication. If the tag reached the remote but GitHub release creation failed, ask the maintainer to check by hand that the intended remote has the tag with the reviewed notes. Use the local reads below to check that the current effective destination matches what they confirmed. If both checks pass, retry the same named version. Stop if either destination or the outcome is unknown or differs.
 
-1. Fetch main only, without tags: `<sw> vcs fetch-main --repo <code toplevel> --role code --no-tags --login <run login>` (it fences the fetch when origin is on github.com, else runs plain, and works on Git and on a colocated jj repo alike). Never `--tags`, and keep `--no-tags` (a clone with `remote.origin.tagOpt=--tags` fetches every tag otherwise): a local tag that differs from origin's (a lost push race) would fail the fetch before publish can report it. `<sw> release` reads origin's tags itself (`ls-remote`) and fetches only the tag it publishes. Pass `--main <ref>` after a fetch, `<ref>` being the `ref` it printed (`origin/<main>` on Git, a commit id on jj), `--main <main>` otherwise. On jj a commit id names no branch, so also pass `--base <main>`, the GitHub base branch, to `status` and `publish` (`untagged` lists no PRs and takes no `--base`).
-2. `<sw> as <run login> <sw> release untagged --main <ref>` (it reads origin's tags; plain `<sw> release untagged ...` only when origin is not on github.com) lists the versions after the latest published one that are not published, oldest first (none published: only the current version). Published means the tag is on origin (with no origin remote: a local tag); a version whose tag is local but not on origin (a failed push) is always listed, and a re-run pushes it. Publish each oldest first and stop at the first failure. `untagged --local` reads local tags only, with no network call and no login (`specwright-finish` in `finish: local`); its output says `"tags": "local"`, since a local tag may be missing on origin. Publish still reads origin.
-3. `<sw> as <run login> <sw> release publish --version <version> --main <ref>` (`--base <main>` too on jj) from the code repo, so every git and `gh` call inherits the fence; plain `<sw> release publish ...` only when origin is not on github.com. It checks the remote, stops on a conflicting tag, creates the annotated tag, pushes only `refs/tags/<tag>` and creates the GitHub release. It is idempotent: a re-run resumes.
-4. Store-backed: add `--store <store toplevel>` (and `--store-main <ref>`, `--store-prefix <P>`) to `status` and `publish`, so the notes come from the store's archive. Only the code repo is tagged.
+Read `<sw> pr context --code <code toplevel> --only repos` for the main branch, `github_host` and `github_fence`. Use the code remote it reports, or `origin` if omitted. For the destination checks above, read its effective fetch URL and every push URL locally from the code checkout:
 
-The tagger is git's committer identity: the commit-identity rules of the project (CLAUDE.md/AGENTS.md) apply. The annotated release tag is the one Git write Specwright makes on a jj repo: `<sw> release publish` creates it with Git and pushes only `refs/tags/<tag>`. Every other branch read and write goes through `<sw> vcs`.
+```text
+<sw> run --bounded --secret -- git remote get-url -- <remote name>
+<sw> run --bounded --secret -- git remote get-url --push --all -- <remote name>
+```
 
-Report per version: `release v0.5.0: tag pushed at <sha>, GitHub release created`, or `release v0.5.0: already published`.
+Pass the configured remote name as one argument using an argv-based tool or a quoted shell variable. Never splice it into shell source. Do not include credentials from these reads in reports or approval requests.
 
-When `publish` creates the tag, its JSON has `warnings` (`[{"change", "error"}]`): report each change and its error next to the release line, for example `release v0.5.0: tag pushed at <sha>, GitHub release created; warning: add-x: line 12: unknown heading 'Security'`. The notes were derived from the archive, so the tag keeps the Why-line fallback for that change; nothing is rewritten. A re-run that finds the tag reports `warnings: []`.
+In fenced mode, pass the caller's bound `--login <login>` if supplied. A direct run uses `github.login` or the active gh account on the selected host; keep the `run_login` returned by the first GitHub proof for later calls. Omit `--login` in ambient mode. The ambient Git transport and `gh` credentials must be usable on that host; configure SSH separately from `gh`. The fence supplies a verified token only for HTTPS.
+
+1. Run `<sw> release prove-main --main <main branch>` in the code checkout. A GitHub target fetches only `refs/heads/<main>` to a private ref and returns `commit`, `main_branch` and `proof`; it leaves the checkout, tracking refs, tags and `FETCH_HEAD` unchanged. It records the successful fetch in that checkout's Git metadata; re-run the proof in another checkout. A non-GitHub target returns the local main commit and no proof. Do not substitute a tracking ref, branch tip, or `FETCH_HEAD` for the returned proof.
+2. Per-change, after a PR merge or at roadmap close: run `<sw> release untagged --proof <proof>` (non-GitHub: `--main <commit>`) and pass the bound `--login` when applicable. Published means a tag on the selected remote, or a local tag if the remote is absent. A local tag whose push failed is listed. Publish missing versions oldest first and stop at the first failure. `untagged --local` needs neither network nor login and prints `"tags": "local"`. Skip this step for batch or a named publication after local finish.
+3. Run `<sw> release publish --version <version> --proof <proof>` (non-GitHub: `--main <commit>`; pass `--login` when applicable). Pass the proof unchanged for every version; `publish` refuses if the connection changed. A direct GitHub `publish` without a proof fetches its own. Fetch and push URLs must name the same repository. Keep the selected remote, host and URL rewrites unchanged during publication. Publish annotates and pushes only `refs/tags/<tag>`. It creates a GitHub release only for a GitHub destination with `release.github_release` enabled, if one does not already exist. A retry checks the tag before resuming.
+4. Per-change, store-backed: add `--store <store toplevel>` (optional `--store-main <ref>` and `--store-prefix <P>`) to `status` and `publish`. The planning archive must reach store main before it contributes notes. The default store main comes from `planning_store.remote` and `planning_store.main_branch`. In batch mode, `status` and `publish` read the committed `release-notes/v<version>.md` instead. Publish uses its body without the `specwright-batch-main` comment. Only the code repo is tagged.
+
+In batch mode, an existing GitHub release counts only if it is published and its body exactly matches the approved notes. The same checks apply after a create conflict or a timed-out create. `publish` never edits or publishes an existing draft.
+
+The tagger is git's committer identity: the project's commit-identity rules apply. On jj the release fetch may write and remove its isolated Git ref, and publish writes only the annotated release tag; it never moves a branch or bookmark.
+
+Report the tag outcome and release outcome separately. For `tag_remote: pushed`, say the tag was pushed at `release_commit`; for `existing`, say it was already on the remote. For `github_release`, report `created`, `existing`, `disabled` or `not_github` as distinct outcomes. For example: `v0.5.0: tag pushed at <sha>; GitHub release disabled` or `v0.5.0: tag already on remote at <sha>; GitHub release already exists`.
+
+When per-change `publish` creates the tag, report each entry in `warnings` next to the release line, for example `release v0.5.0: tag pushed at <sha>, GitHub release created; warning: add-x: line 12: unknown heading 'Security'`. A re-run that finds the tag reports `warnings: []`. Batch publication does not collect notes again or repeat the preparation warnings.
 
 ## Stops
 
@@ -77,27 +124,33 @@ Show the error and tag nothing more. None is fixed by moving, deleting or forcin
 | Exit | Error | Do |
 |---|---|---|
 | 1 | releases disabled | do nothing |
-| 1 | `pr.merge_method` rebase, or a rebase-merged release commit | report the commit or settings; the user tags by hand or changes the merge method |
+| 1 | `rebase_merge` (per-change `bump` or `publish`): `pr.merge_method` is `rebase` | report the setting; the maintainer changes the merge method or tags by hand |
+| 1 | `rebase_release_commit` (per-change release commit): fewer than two parents and no `(#<n>)` at the end of the subject, where `<n>` is one or more digits | report the commit; the maintainer tags by hand. The subject check does not prove a squash merge. |
 | 1 | version files disagree | the user fixes them by hand; run `check` |
 | 1 | version not on main | publish after the release commit reaches main |
 | 1 | tag exists at another commit | the user fixes it by hand |
 | 1 | a lightweight tag at the release commit | the user replaces it by hand with an annotated tag, or deletes it |
-| 1 | `push_url_mismatch`: origin pushes to another repository than it fetches from | the user fixes `remote.origin.pushurl`, or publishes from a remote whose URLs agree |
-| 1 | `tag_mismatch`: the local tag and origin's are different tag objects (a lost push race) | the user deletes the local tag (`git tag -d <tag>`); a re-run fetches origin's |
+| 1 | `push_url_mismatch`: release fetch and push destinations disagree | use a selected remote whose URLs name the same repository |
+| 1 | `release_target_changed`: the remote or binding changed | fetch a fresh proof; do not reuse an old proof |
+| 1 | `tag_mismatch`: distinct annotated tag objects at the release commit | delete the local tag by hand (`git tag -d <tag>`); a re-run fetches the selected remote's |
 | 1 | a `version_files` entry outside the repository, or a symlink | the user fixes `release.version_files` (list the file a link points to) |
 | 1 | `bad_version_files`: a pattern that is not a JavaScript regex in Unicode mode (Python-only syntax), or with no or several capture groups | the user rewrites the entry it names |
 | 1 | `bad_version_files` from bump: a version file it would rewrite is not valid UTF-8 | nothing was written; the user fixes the file's encoding, or bumps it by hand |
 | 1 | `bad_settings`: a line in `openspec/specwright.yaml` the settings reader would misread (a tab indent, a key given twice, a plain `yes` or `no` for a boolean: write `true` or `false`) | the user fixes the line it names; `notes` is unaffected |
-| 1 | an older version is untagged | publish it first (`untagged` lists it) |
-| 1 | `version_not_ahead_of_main`: the branch bumped to a version not greater than main's | rerun `bump --to` with a greater version, commit it, and ship or merge again |
+| 1 | an older per-change version is untagged | publish it first when authorized. After local finish, stop and obtain separate approval for that version. |
+| 1 | `version_not_ahead_of_main`: the branch is no longer ahead of main | For `ship`, prepare a new batch above main and leave the old candidate unchanged. For a change branch, remove the bump in batch mode or rerun `bump --to` with a greater version in per-change mode. |
+| 1 | `missing_batch_notes`, `invalid_batch_notes` or `tag_notes_mismatch` | report the committed notes path and reason; do not publish or change a tag |
+| 1 | `release_is_draft` or `release_notes_mismatch` | report the draft or difference and stop. The maintainer checks the GitHub release against the approved batch notes before rerunning. |
+| 3 | `tag_push_failed` | report the retained local tag and failed push. No GitHub release was created. With no remote tag, a batch retry follows the first-publication rule. Stop if remote state is unknown. |
+| 3 | `release_create_failed` | report the tag on the selected remote and the failed GitHub release creation. For batch, get the maintainer's manual confirmation before retrying the same named version. |
 | 3 | network or fence failure | report it; a re-run of publish resumes |
-| 3 | `deadline_exceeded` or `response_too_large`: a `git` or `gh` network command ran past 120 s (300 s for the closed-PR read) or printed more than 32 MiB, and was stopped with everything it started | report the command the message names; nothing was retried, and a re-run of publish resumes. After a cut-off tag push or `gh release create` publish reads the result back: a tag on origin that is the local tag object at the release commit, or a release found, counts as done; otherwise the message says what is not done and that a re-run does it |
-| 3 | `state: unknown` with `deadline_exceeded` or `response_too_large`: a tag push or `gh release create` was cut off and reading it back failed too | report that the tag's (or release's) state on origin is unknown; check it by hand (`git ls-remote --tags origin`, `gh release view`) before a re-run |
+| 3 | `deadline_exceeded` or `response_too_large`: a network command exceeded its deadline or byte bound | report the call; do not retry blindly. After a cut-off write, read only from the original destination. For a batch, compare a tag to the object verified before the push, not the current local ref. An existing GitHub release counts only if it is published with the exact approved notes. |
+| 3 | `state: unknown` after a cut-off write or an observed destination change | check the tag or release on the original destination by hand before re-running; do not use the new remote as proof |
 
 ## Backfill
 
-`publish --version <old>` for an older untagged version, only when the user asks.
+Per-change only: `publish --version <old>` for an older untagged version, only when the user asks.
 
 ## Never
 
-Never delete or move a tag, use `--force` or `--tags`, push a branch, tag the store, or publish without `release.enabled`.
+Never move or delete a published tag, use `--force` or `--tags`, push main, tag the store, or publish without `release.enabled`. Only an explicit batch handoff pushes a release branch.
