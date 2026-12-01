@@ -43,7 +43,11 @@ final class GlobMatcher {
     int maxBraceDepth = defaultMaxBraceDepth,
   }) {
     if (maxExpandedPatterns < 1) {
-      throw RangeError.value(maxExpandedPatterns, 'maxExpandedPatterns', '>= 1');
+      throw RangeError.value(
+        maxExpandedPatterns,
+        'maxExpandedPatterns',
+        '>= 1',
+      );
     }
     if (maxExpandedChars < 1) {
       throw RangeError.value(maxExpandedChars, 'maxExpandedChars', '>= 1');
@@ -78,18 +82,14 @@ final class GlobMatcher {
       totalChars += alt.length;
       compiled.add(_compileExpanded(alt, anchored: anchored));
     }
-    return GlobMatcher._(
-      glob: glob,
-      patterns: compiled,
-      expandedCharCount: totalChars,
-    );
+    return GlobMatcher._(compiled, glob: glob, expandedCharCount: totalChars);
   }
 
-  GlobMatcher._({
+  GlobMatcher._(
+    this._patterns, {
     required this.glob,
-    required List<_CompiledPattern> patterns,
     required this.expandedCharCount,
-  }) : _patterns = patterns;
+  });
 
   /// The glob as given.
   final String glob;

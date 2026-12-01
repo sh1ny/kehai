@@ -24,4 +24,4 @@
 
 ## 3. Format, analyze, and validate
 
-- [ ] 3.1 Run `dart format --output=none --set-exit-if-changed`, `dart analyze`, and `openspec validate linear-glob-matching --strict`; verify zero issues and run full tests (or note gaming-check skip if active).
+- [x] 3.1 Run `dart format --output=none --set-exit-if-changed`, `dart analyze`, and `openspec validate linear-glob-matching --strict`; verify zero issues and run full tests (or note gaming-check skip if active).
