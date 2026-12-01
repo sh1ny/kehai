@@ -8,7 +8,7 @@
 | workspace-search → Bounded linear-time glob matching | Edge-case glob syntax handled deterministically | `test/tools/glob_match_test.dart` | `edge cases: inverted range, non-segment **, slash in class, brace in class, escaped slash, trailing backslash` | green |
 | workspace-search → Bounded linear-time glob matching | Matching work bounded linearly in path length and capped at worst-case expansion | `test/tools/glob_match_test.dart` | `matching work grows linearly with path length and stays within worst-case step ceiling` | green |
 | workspace-search → Bounded linear-time glob matching | Oversized glob rejected at construction | `test/tools/glob_match_test.dart` | `rejects globs exceeding pattern count, expanded length, or brace depth cap` | green |
-| workspace-search → Bounded linear-time glob matching | Search tools surface oversized glob as a tool error | `test/tools/search_tools_test.dart` | `grep and find reject oversized glob before starting rg` | red |
+| workspace-search → Bounded linear-time glob matching | Search tools surface oversized glob as a tool error | `test/tools/search_tools_test.dart` | `grep and find reject oversized glob before starting rg` | green |
 
 ## 1. Linear-time glob matcher
 
@@ -18,9 +18,9 @@
 
 ## 2. Search tool error boundary, path memo, and cancellation
 
-- [ ] 2.1 Write failing tests in `test/tools/search_tools_test.dart` verifying: (a) `grep` and `find` reject `{a,aa}` repeated 9 times with `ResultStatus.error`, `complete: true`, exact summary `glob exceeds expansion limit (max 256 patterns)`, without probing or starting `rg`; (b) `SearchLineRewriter` memoizes consecutive identical file paths; (c) `_runRg` stops on cancellation between output chunks in job and direct modes.
-- [ ] 2.2 Update `lib/src/tools/search.dart`: construct `GlobMatcher` in `GrepTool.run` and `FindTool.run` before `_rgOf` catching `FormatException` with `failure(e.message)`, add 1-entry last-path memo to `SearchLineRewriter._accept`, and add per-chunk `context.cancel.isCancelled` checks to both `_runRg` rewrite loops.
-- [ ] 2.3 Run `test/tools/search_tools_test.dart`, verify all tests pass, and flip the `search_tools_test.dart` row in the Test map to `green`.
+- [x] 2.1 Write failing tests in `test/tools/search_tools_test.dart` verifying: (a) `grep` and `find` reject `{a,aa}` repeated 9 times with `ResultStatus.error`, `complete: true`, exact summary `glob exceeds expansion limit (max 256 patterns)`, without probing or starting `rg`; (b) `SearchLineRewriter` memoizes consecutive identical file paths; (c) `_runRg` stops on cancellation between output chunks in job and direct modes.
+- [x] 2.2 Update `lib/src/tools/search.dart`: construct `GlobMatcher` in `GrepTool.run` and `FindTool.run` before `_rgOf` catching `FormatException` with `failure(e.message)`, add 1-entry last-path memo to `SearchLineRewriter._accept`, and add per-chunk `context.cancel.isCancelled` checks to both `_runRg` rewrite loops.
+- [x] 2.3 Run `test/tools/search_tools_test.dart`, verify all tests pass, and flip the `search_tools_test.dart` row in the Test map to `green`.
 
 ## 3. Format, analyze, and validate
 
