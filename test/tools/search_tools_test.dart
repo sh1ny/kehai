@@ -597,6 +597,36 @@ void main() {
       expect(outcome.summary, startsWith('cancelled'));
       expect(output.writes, 1);
     });
+
+    test(
+      'cancellation mid-output stops rewriting chunks in job mode',
+      () async {
+        final line = '${'match' * 20}\n';
+        put('big.dart', line * 4000);
+        final writer = await createWriter(await tempDir());
+        final store = ResultStore(writer.sessionDir);
+        final jobs = JobSupervisor(writer, store);
+        addTearDown(jobs.close);
+        final token = CancelToken();
+        final output = RecordingOutput()..onChunk = (_) => token.cancel();
+        final outcome = await grep().run(
+          ToolContext(
+            callKey: 'c-job-cancel',
+            callId: 'job-cancel',
+            output: output,
+            cancel: token,
+            workspace: ws,
+            config: const UserConfig(),
+            jobs: jobs,
+          ),
+          {'pattern': 'match', 'glob': '*.dart'},
+        );
+        expect(outcome.status, ResultStatus.error);
+        expect(outcome.complete, isFalse);
+        expect(outcome.summary, startsWith('cancelled'));
+        expect(output.writes, 1);
+      },
+    );
   });
 
   group('find', () {
