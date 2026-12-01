@@ -423,6 +423,29 @@ void main() {
         'test/a_test.dart\ntest/b_test.dart\n',
       );
     });
+
+    test('memoizes consecutive identical paths when filtering', () {
+      final rewriter = SearchLineRewriter(
+        grep: true,
+        filter: GlobMatcher('*.dart'),
+      );
+      final out = utf8.decode([
+        ...rewriter.add(
+          utf8.encode(
+            'a.dart\x001:one\n'
+            'a.dart\x002:two\n'
+            'b.txt\x001:skip1\n'
+            'b.txt\x002:skip2\n'
+            'a.dart\x003:three\n',
+          ),
+        ),
+        ...rewriter.finish(),
+      ]);
+      expect(out, 'a.dart:1: one\na.dart:2: two\na.dart:3: three\n');
+      expect(rewriter.lines, 3);
+      expect(rewriter.files, 1);
+      expect(rewriter.filterEvaluations, 3);
+    });
   });
 
   group('grep', () {
@@ -559,6 +582,51 @@ void main() {
       expect(outcome.summary, startsWith('cancelled'));
       expect(output.total, 0);
     });
+
+    test('cancellation mid-output stops rewriting chunks', () async {
+      final line = '${'match' * 20}\n';
+      put('big.dart', line * 4000);
+      final token = CancelToken();
+      final output = RecordingOutput()..onChunk = (_) => token.cancel();
+      final outcome = await grep().run(toolContext(ws, output, cancel: token), {
+        'pattern': 'match',
+        'glob': '*.dart',
+      });
+      expect(outcome.status, ResultStatus.error);
+      expect(outcome.complete, isFalse);
+      expect(outcome.summary, startsWith('cancelled'));
+      expect(output.writes, 1);
+    });
+
+    test(
+      'cancellation mid-output stops rewriting chunks in job mode',
+      () async {
+        final line = '${'match' * 20}\n';
+        put('big.dart', line * 4000);
+        final writer = await createWriter(await tempDir());
+        final store = ResultStore(writer.sessionDir);
+        final jobs = JobSupervisor(writer, store);
+        addTearDown(jobs.close);
+        final token = CancelToken();
+        final output = RecordingOutput()..onChunk = (_) => token.cancel();
+        final outcome = await grep().run(
+          ToolContext(
+            callKey: 'c-job-cancel',
+            callId: 'job-cancel',
+            output: output,
+            cancel: token,
+            workspace: ws,
+            config: const UserConfig(),
+            jobs: jobs,
+          ),
+          {'pattern': 'match', 'glob': '*.dart'},
+        );
+        expect(outcome.status, ResultStatus.error);
+        expect(outcome.complete, isFalse);
+        expect(outcome.summary, startsWith('cancelled'));
+        expect(output.writes, 1);
+      },
+    );
   });
 
   group('find', () {
@@ -615,6 +683,40 @@ void main() {
       expect(outcome.status, ResultStatus.error);
       expect(outcome.summary, 'no such directory nope');
       expect(output.total, 0);
+    });
+
+    test('grep and find reject oversized glob before starting rg', () async {
+      final badGlob = '{a,aa}' * 9;
+      var probed = false;
+      Future<RgResolution> neverProbe() {
+        probed = true;
+        throw StateError('rg should not be probed');
+      }
+
+      final (grepOutcome, grepOut) = await _run(GrepTool.lazy(neverProbe), ws, {
+        'pattern': 'x',
+        'glob': badGlob,
+      });
+      expect(grepOutcome.status, ResultStatus.error);
+      expect(grepOutcome.complete, isTrue);
+      expect(
+        grepOutcome.summary,
+        'glob exceeds expansion limit (max 256 patterns)',
+      );
+      expect(grepOut.total, 0);
+      expect(probed, isFalse);
+
+      final (findOutcome, findOut) = await _run(FindTool.lazy(neverProbe), ws, {
+        'glob': badGlob,
+      });
+      expect(findOutcome.status, ResultStatus.error);
+      expect(findOutcome.complete, isTrue);
+      expect(
+        findOutcome.summary,
+        'glob exceeds expansion limit (max 256 patterns)',
+      );
+      expect(findOut.total, 0);
+      expect(probed, isFalse);
     });
   });
 

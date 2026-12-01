@@ -336,6 +336,9 @@ final class SearchLineRewriter {
   final List<int> _digits = [];
   _Phase _phase = _Phase.head;
   List<int>? _lastPath;
+  List<int>? _lastFilteredPath;
+  bool _lastFilteredMatched = false;
+  int _filterEvaluations = 0;
   int _lines = 0;
   int _files = 0;
 
@@ -344,6 +347,10 @@ final class SearchLineRewriter {
 
   /// Files emitted: distinct consecutive paths.
   int get files => _files;
+
+  /// Number of times [filter] was evaluated (excludes consecutive path memo
+  /// hits).
+  int get filterEvaluations => _filterEvaluations;
 
   /// The bytes held back between chunks: the path of an unfinished line, or
   /// the digits that may be its line number. The text of a line is streamed
@@ -445,9 +452,18 @@ final class SearchLineRewriter {
   bool _accept(List<int> raw, BytesBuilder out) {
     final path = _path(raw);
     final accept = filter;
-    if (accept != null &&
-        !accept.matches(utf8.decode(path, allowMalformed: true))) {
-      return false;
+    if (accept != null) {
+      final lastFiltered = _lastFilteredPath;
+      final bool matched;
+      if (lastFiltered != null && _same(lastFiltered, path)) {
+        matched = _lastFilteredMatched;
+      } else {
+        _filterEvaluations++;
+        matched = accept.matches(utf8.decode(path, allowMalformed: true));
+        _lastFilteredPath = path;
+        _lastFilteredMatched = matched;
+      }
+      if (!matched) return false;
     }
     _lines++;
     final last = _lastPath;
@@ -669,7 +685,9 @@ Future<ToolOutcome> _runRg(
       final file = File(p.join(directory, stdout.descriptor.sha256));
       await for (final chunk in file.openRead()) {
         final out = rewriter.add(chunk);
+        if (context.cancel.isCancelled) return _cancelled;
         if (out.isNotEmpty) await context.output.write(out);
+        if (context.cancel.isCancelled) return _cancelled;
         if (context.output.isClosed) {
           return const ToolOutcome(
             status: ResultStatus.error,
@@ -762,14 +780,22 @@ Future<ToolOutcome> _runRgDirect(
   try {
     await for (final chunk in run.stdout) {
       final out = rewriter.add(chunk);
+      if (context.cancel.isCancelled) {
+        run.kill();
+        break;
+      }
       if (out.isNotEmpty) await context.output.write(out);
+      if (context.cancel.isCancelled) {
+        run.kill();
+        break;
+      }
       if (context.output.isClosed) {
         closed = true;
         run.kill();
         break;
       }
     }
-    if (!closed) {
+    if (!closed && !context.cancel.isCancelled) {
       final rest = rewriter.finish();
       if (rest.isNotEmpty) await context.output.write(rest);
     }
@@ -855,13 +881,19 @@ final class GrepTool implements Tool {
       directoryOnly: false,
     );
     if (failed != null) return failed;
+    final glob = input['glob'] as String?;
+    final GlobMatcher? filter;
+    try {
+      filter = glob == null ? null : GlobMatcher(glob);
+    } on FormatException catch (e) {
+      return failure(e.message);
+    }
     final (found, missing) = await _rgOf(context, _rg);
     if (missing != null) return missing;
-    final glob = input['glob'] as String?;
     final rewriter = SearchLineRewriter(
       grep: true,
       prefix: target!.prefix,
-      filter: glob == null ? null : GlobMatcher(glob),
+      filter: filter,
     );
     return _runRg(
       context,
@@ -919,12 +951,18 @@ final class FindTool implements Tool {
       directoryOnly: true,
     );
     if (failed != null) return failed;
+    final GlobMatcher filter;
+    try {
+      filter = GlobMatcher(input['glob']! as String);
+    } on FormatException catch (e) {
+      return failure(e.message);
+    }
     final (found, missing) = await _rgOf(context, _rg);
     if (missing != null) return missing;
     final rewriter = SearchLineRewriter(
       grep: false,
       prefix: target!.prefix,
-      filter: GlobMatcher(input['glob']! as String),
+      filter: filter,
     );
     return _runRg(
       context,

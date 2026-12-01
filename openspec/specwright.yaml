@@ -143,6 +143,8 @@ release:
   # true = a change's last task bumps the version files, and publish tags the
   # merged main commit with an annotated tag after the change is on main.
   enabled: false
+  # per-change = bump in each change; batch = prepare and publish separately.
+  mode: per-change
   # true = finish and watch publish without asking (never after a local merge).
   # false = they ask first.
   auto: false
