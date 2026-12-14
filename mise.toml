@@ -1,7 +1,7 @@
 # Project toolchain and tasks. Run `mise install` once, then `mise run <task>`.
 
 [tools]
-dart = "3.13.7"
+dart = "3.14.3"
 jj = "0.46.0"
 ripgrep = "15.2.0"
 gh = "2.103.3"
