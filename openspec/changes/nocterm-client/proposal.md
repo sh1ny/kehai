@@ -59,6 +59,7 @@ It also assigns "allow for this session" from the M2 friction ledger and reconci
 - `agent-loop`: a queued steer keeps an exchange going; requests send steers of any step and leave out reasoning items from another model.
 - `session-tree`: the writing open settles steer requests from step records before the generic recovery.
 - `context-compaction`: a suffix reasoning item from another model of the same route is left out rather than stopping the request.
+- `result-store`: an RPC `result` reply may cut one overlong line, marked `cut: true`, a narrow exception to the rule that only the projection composer cuts result bytes; stored bytes and model-facing composition are unchanged.
 
 ## Impact
 

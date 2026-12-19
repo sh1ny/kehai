@@ -124,11 +124,11 @@
 <span class="warn">┃</span>   <span class="dim">in</span> ~/src/kehai
 <span class="warn">┃</span>   <span class="dim">program</span> /usr/lib/dart/bin/dart
 <span class="warn">┃</span>   1  allow once
-<span class="warn">┃</span> <span class="sel"> ▸ 2  allow for this session:  <span class="acc b">dart test</span><span class="dim"> test/tui/</span>    <span class="dim">→ longer · ← back</span>       </span>
+<span class="warn">┃</span> <span class="sel"> ▸ 2  session · prefix 2 of 3 words · any workspace dir: <span class="acc b">dart test</span><span class="dim"> test/tui/</span>  <span class="dim">→ ←</span></span>
 <span class="warn">┃</span>   3  deny                                                                <span class="dim">Esc denies</span>
 <span class="acc">›</span> <span class="inv"> </span>
 <span class="dim">gpt-6.1-sol · medium │ ctx 66k / 272k estimated │ ~/src/kehai │ 1 job</span></div></div>
-<figcaption>The prompt sits in the dock above the composer, so the transcript stays readable. Choices come from the engine. When a session grant is offered for <code>bash</code>, the prompt shows the canonical program it binds and the working directory, so the user sees which installation the grant covers. For <code>bash</code>, "allow for this session" shows the proposed word prefix (bright) and the rest of the command (dim). Right lengthens the prefix one word, up to the whole command, which makes an exact grant; Left goes back, never below the proposal. The prefix covers later single simple commands that start with it, never chains, pipes or redirections. For 300 ms after the first frame that drew the prompt, Enter, digits and Esc do nothing; arrows work at once. A target that does not fit shows <code>target continues (Ctrl+O)</code>, and the allow choices stay disarmed until the detail view has been opened; deny and Esc need only the 300 ms. Ctrl+O opens the whole target and input in a scrollable detail view, and closing it answers nothing.</figcaption>
+<figcaption>The prompt sits in the dock above the composer, so the transcript stays readable. Choices come from the engine. When a session grant is offered for <code>bash</code>, the prompt shows the canonical program it binds and the working directory, so the user sees which installation the grant covers. For <code>bash</code>, the selected session choice states its scope in words, not only by colour: <code>prefix 2 of 3 words</code>, or <code>exact 3 words</code> once Right reaches the whole command, followed by <code>any workspace dir</code>, because a command grant runs in every working directory inside the workspace while the <code>in</code> line shows only this call's directory, then the prefix (bright) and the rest of the command (dim). For a file tool the row reads <code>▸ 2  session · write lib/src/…/transcript_view.dart</code>, the path cut in the middle when it does not fit, and a cut path keeps allow disarmed until the detail view has shown it whole. Right lengthens the prefix one word, up to the whole command, which makes an exact grant; Left goes back, never below the proposal. The prefix covers later single simple commands that start with it, never chains, pipes or redirections. For 300 ms after the first frame that drew the prompt, Enter, digits and Esc do nothing; arrows work at once. A target that does not fit shows <code>target continues (Ctrl+O)</code>, and the allow choices stay disarmed until written frames of the detail view have together drawn every target row; deny and Esc need only the 300 ms. Ctrl+O opens the whole target and input in a scrollable detail view, and closing it answers nothing.</figcaption>
 </figure>
 <figure>
 <div class="bar"><span>kehai</span><span>100×30, PowerShell session</span></div>
@@ -188,7 +188,7 @@
 <span class="acc">›</span> why does this fail on conhost only?
   <span class="chip">[paste: 214 lines, 9,812 chars]</span>
   look at the CR handling first<span class="inv"> </span>
-<span class="dim">Enter send · Shift+Enter / Ctrl+J newline · Backspace after a chip removes it</span>
+<span class="dim">Enter send · Shift+Enter / Ctrl+J newline · Backspace removes a chip · Alt+E expands it</span>
 <span class="dim">gpt-6.1-sol · medium │ ctx 12k / 272k estimated │ C:\src\kehai</span></div></div>
 <figcaption>A paste never submits. A paste over 10 lines or 2,000 characters becomes one chip, and Enter sends the full text in its place, byte for byte. Drawn on a terminal where both Shift+Enter and Ctrl+J qualified as newline keys; the hint names only the keys qualified for the identified terminal. On Windows, Alt+Enter is the terminal's fullscreen key.</figcaption>
 </figure>
@@ -229,7 +229,7 @@
 <span class="warn">┃</span> <span class="sel"> ▸ 1 allow once  </span> 2 session  3 deny
 <span class="acc">›</span> <span class="inv"> </span>
 <span class="dim">gpt-6.1-sol · medium │ 63k/272k estimated</span></div></div>
-<figcaption>60×12 is the minimum size; below it the client shows only <code>window too small (60×12 minimum)</code> and the status line. One allocation reserves the status line, the working row, one composer row, two transcript rows, the prompt's title and choices, one queue row and one target row; spare rows go to the target and preview first. Here the title, target, choices, working row, composer, status line and two transcript rows take 8 rows, so the preview gets the other 4: three diff rows and the fold line. The rest folds behind <code>+N rows (Ctrl+O)</code>, and choices go on one line. A target too long to fit shows <code>target continues (Ctrl+O)</code>, and its allow choices stay disarmed until the detail view has been opened; deny and Esc are not held back. The status line drops the session id, then jobs, then the path, and keeps model and context.</figcaption>
+<figcaption>60×12 is the minimum size; below it the client shows only <code>window too small (60×12 minimum)</code> and the status line. One allocation reserves the status line, the working row, one composer row, two transcript rows, the prompt's title and choices, one queue row and one target row; spare rows go to the target and preview first. Here the title, target, choices, working row, composer, status line and two transcript rows take 8 rows, so the preview gets the other 4: three diff rows and the fold line. The rest folds behind <code>+N rows (Ctrl+O)</code>, and choices go on one line. A target too long to fit shows <code>target continues (Ctrl+O)</code>, and its allow choices stay disarmed until written frames of the detail view have together drawn every target row; deny and Esc are not held back. The status line drops the session id, then jobs, then the path, and keeps model and context.</figcaption>
 </figure>
 <figure>
 <div class="bar"><span>kehai</span><span>60×12, idle</span></div>
@@ -265,7 +265,7 @@
 <span class="warn">┃</span> <span class="sel"> ▸ 1 once </span> 2 session  3 deny     <span class="dim">Ctrl+O first</span>
 <span class="acc">›</span> also check the snapshot dir<span class="dim">  +5 lines</span>
 <span class="dim">gpt-6.1-sol · medium │ 63k/272k estimated</span></div></div>
-<figcaption>Allocation at the minimum size with a turn running, a prompt open and five messages queued: status 1, working row 1, composer 1, transcript 2, title and choices 2, queue 1 and target 4. The queue collapses to one row above the working row, and the composer to one, while the prompt is open. The target does not fit, so the allow choices stay disarmed until the user has opened the detail view with Ctrl+O, which also shows the program and directory the session grant binds; Esc still denies after the arming delay. Choosing <code>session</code> proposes the prefix <code>dart test</code>.</figcaption>
+<figcaption>Allocation at the minimum size with a turn running, a prompt open and five messages queued: status 1, working row 1, composer 1, transcript 2, title and choices 2, queue 1 and target 4. The queue collapses to one row above the working row, and the composer to one, while the prompt is open. The target does not fit, so the allow choices stay disarmed until written frames of the detail view (Ctrl+O) have together drawn every target row, the command and the program and directory the session grant binds, scrolling if it takes more than one screen; opening and closing the view alone is not enough; Esc still denies after the arming delay. Choosing <code>session</code> proposes the prefix <code>dart test</code>, and the choice row then states the scope itself, since no other row has room: <code>▸ 2 session · prefix 2 of 6 words · any workspace dir: dart…</code>. Each Left or Right redraws the count and the words; when the words do not fit they end in <code>…</code>, and the count still fixes the scope, because a prefix is always the target's leading words. Enter counts only after a frame has drawn the current count.</figcaption>
 </figure>
 <figure>
 <div class="bar"><span>kehai</span><span>100×30, after a restart</span></div>
@@ -297,14 +297,15 @@
   <tr><td>Ctrl+O</td><td>with a prompt open: the prompt's full detail · otherwise: fold or unfold all cards and /sense sections</td></tr>
   <tr><td>PgUp PgDn, Ctrl+↑ Ctrl+↓, Ctrl+Home Ctrl+End, wheel</td><td>scroll the transcript; Ctrl+End follows the tail</td></tr>
   <tr><td>Alt+/</td><td>search the transcript</td></tr>
-  <tr><td>Ctrl+C</td><td>first that applies: close an overlay · clear a typed answer · clear the draft (Up restores it) · interrupt a running turn · idle: shows "Ctrl+D or /quit exits". Never answers a prompt.</td></tr>
+  <tr><td>Ctrl+C</td><td>first that applies: close an overlay · clear a typed answer · clear the draft while the ordinary composer has input (Up restores it; in the answer editor an empty answer skips the set-aside draft) · interrupt a running turn · idle: shows "Ctrl+D or /quit exits". Never answers a prompt.</td></tr>
+  <tr><td>Alt+E</td><td>expand the paste chip before the cursor into editable text</td></tr>
   <tr><td>Alt+U</td><td>undelivered steers from earlier runs: Enter puts one in the draft, d dismisses, y copies</td></tr>
   <tr><td>Ctrl+D (empty draft)</td><td>quit</td></tr>
   <tr><td>Up (empty draft)</td><td>earlier prompt: this run's, then the session's</td></tr>
   <tr><td>Alt+L</td><td>redraw the screen</td></tr>
-  <tr><td>/sense /model /effort /help /quit</td><td>client commands; any other /name goes to the engine</td></tr>
+  <tr><td>/sense /context /model /effort /help /quit</td><td>client commands; any other /name goes to the engine. /context opens the full compaction view: policy and where it came from, calibration, and why a stopped policy stopped (the status line shows only that it stopped)</td></tr>
 </table>
-<p class="note">Ctrl+G is deliberately unbound. Week-one gate G2 checks every chord in this table on Windows Terminal, conhost and GNOME Terminal. A chord that does not arrive gets a second binding before features are built on it. A missing Alt+M, or a Windows terminal where neither Shift+Enter nor Ctrl+J arrives as a newline, goes to the owner.</p>
+<p class="note">Ctrl+G is deliberately unbound. Week-one gate G2 checks every chord in this table on Windows Terminal, conhost and GNOME Terminal. A chord that does not arrive gets a second binding before features are built on it. A missing Alt+M, a Windows terminal where neither Shift+Enter nor Ctrl+J arrives as a newline, or a GNOME Terminal where Ctrl+J does not arrive as a distinct newline, goes to the owner instead: none of these gets an automatic replacement chord or a newline hint the terminal cannot honour.</p>
 </main>
 </body>
 </html>
