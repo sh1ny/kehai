@@ -54,6 +54,7 @@ final class CliContext {
     StringSink? err,
     this.interrupts,
     this.stdinTerminalOverride,
+    this.clientInput,
     this.rpcInput,
     this.rpcOutput,
     this.engineStarter = startEngineProcess,
@@ -77,6 +78,9 @@ final class CliContext {
 
   /// Whether standard input is a terminal, or `null` to ask the process.
   final bool? stdinTerminalOverride;
+
+  /// The line client's input lines, or `null` for standard input.
+  final Stream<String>? clientInput;
 
   /// The byte stream `kehai rpc` reads commands from, or `null` for standard
   /// input.
@@ -159,6 +163,7 @@ Future<int> runCli(
   StringSink? err,
   Stream<Object?>? interrupts,
   bool? stdinIsTerminal,
+  Stream<String>? clientInput,
   Stream<List<int>>? rpcInput,
   IOSink? rpcOutput,
   EngineStarter engineStarter = startEngineProcess,
@@ -170,6 +175,7 @@ Future<int> runCli(
   err: err,
   interrupts: interrupts,
   stdinIsTerminal: stdinIsTerminal,
+  clientInput: clientInput,
   rpcInput: rpcInput,
   rpcOutput: rpcOutput,
   engineStarter: engineStarter,
@@ -186,6 +192,7 @@ Future<CliExit> runCliExit(
   StringSink? err,
   Stream<Object?>? interrupts,
   bool? stdinIsTerminal,
+  Stream<String>? clientInput,
   Stream<List<int>>? rpcInput,
   IOSink? rpcOutput,
   EngineStarter engineStarter = startEngineProcess,
@@ -198,6 +205,7 @@ Future<CliExit> runCliExit(
     err: err,
     interrupts: interrupts,
     stdinTerminalOverride: stdinIsTerminal,
+    clientInput: clientInput,
     rpcInput: rpcInput,
     rpcOutput: rpcOutput,
     engineStarter: engineStarter,
@@ -231,6 +239,7 @@ Future<int> _run(List<String> args, CliContext context) async {
 
 /// The options of `kehai` run without a subcommand.
 final ArgParser _clientParser = ArgParser()
+  ..addFlag('line', negatable: false, help: 'Run the line client.')
   ..addFlag(
     'resume',
     negatable: false,
@@ -250,10 +259,17 @@ final ArgParser _clientParser = ArgParser()
   );
 
 /// Whether [args] start the interactive client: no arguments, or only the
-/// session, model and effort options.
+/// client choice and the session, model and effort options.
 bool _startsClient(List<String> args) =>
     args.isEmpty ||
-    const ['--resume', '--session', '--model', '--effort', '--trust-vcs'].any(
+    const [
+      '--line',
+      '--resume',
+      '--session',
+      '--model',
+      '--effort',
+      '--trust-vcs',
+    ].any(
       (option) => args.first == option || args.first.startsWith('$option='),
     );
 
@@ -286,9 +302,10 @@ Future<int> _runClient(List<String> args, CliContext context) async {
       context.interrupts ?? ProcessSignal.sigint.watch().asBroadcastStream();
   // A Ctrl-C at a Windows console ends standard input; read on past it.
   final Stream<String> input =
-      owned && Platform.isWindows && context.stdinIsTerminal
-      ? windowsConsoleLines(interrupts)
-      : stdin.transform(utf8.decoder).transform(const LineSplitter());
+      context.clientInput ??
+      (owned && Platform.isWindows && context.stdinIsTerminal
+          ? windowsConsoleLines(interrupts)
+          : stdin.transform(utf8.decoder).transform(const LineSplitter()));
   try {
     return await runLineClient(
       engineArgs: [
