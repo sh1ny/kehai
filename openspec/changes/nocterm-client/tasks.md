@@ -1337,7 +1337,7 @@ Each run uses the probe from group 2 on the named terminal at S-A (100×30) and 
 
 ## 13. Client: copy and clipboard routes
 
-- [ ] 13.1 Before the first clipboard task: confirm from evidence/g2-chords.json that A6, A7 and A8 held (task 3.4). A disproved one is design drift: stop and amend D15 under the drift rule.
+- [ ] 13.1 Before the first clipboard task: confirm that evidence/g2-chords.json lists A6, A7 and A8 as not measured and that 19.5 and 19.6 hold their checks (moved from 3.4 by the owner, 2026-12-20), so the clipboard routes are built on them unverified until 19.6. A check disproved at 19.6 is design drift: stop and amend D15 under the drift rule.
 - [ ] 13.2 Write failing tests in `test/tui/client/clipboard_copies_test.dart` for terminal-client → "Clipboard copies" (4 rows: Copy unavailable; Clipboard helper hangs; Helper starts after the deadline; Helper never reads its input); run that file alone and confirm each fails for the missing behaviour, not a setup error.
 - [ ] 13.3 Implement "Clipboard copies"; verify `dart test test/tui/client/clipboard_copies_test.dart` passes and flip its 4 rows to green.
 - [ ] 13.4 Write failing tests in `test/tui/client/clipboard_copy_failures_test.dart` for terminal-client → "Clipboard copy failures" (6 rows: Helper fails to start; Broken input pipe while the helper runs; Input close fails after the helper exited; Helper exits with a nonzero status; Deadline passes while the payload is built; Input close still pending after a zero exit); run that file alone and confirm each fails for the missing behaviour, not a setup error.
