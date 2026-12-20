@@ -2,6 +2,7 @@
 /// like the engine, for the transcript and card tests.
 library;
 
+import 'package:kehai/src/tui/clipboard/clipboard_routes.dart';
 import 'package:kehai/src/tui/input/events.dart';
 import 'package:kehai/src/tui/model/client_model.dart';
 import 'package:kehai/src/tui/safe_text.dart';
@@ -14,16 +15,22 @@ String stepKey(int turn) => 's-${turn.toString().padLeft(8, '0')}';
 
 /// A model at [columns]×[rows], its clock, and the reads it sent.
 final class TreeRig {
-  TreeRig({this.columns = 100, this.rows = 30});
+  TreeRig({
+    this.columns = 100,
+    this.rows = 30,
+    this.clipboard = const NoClipboard(),
+  });
 
   final int columns;
   final int rows;
+  final ClipboardRoute clipboard;
   final clock = TestClock();
   late final ClientModel model = ClientModel(
     idBase: 't',
     clock: clock.call,
     columns: columns,
     rows: rows,
+    clipboard: clipboard,
   );
   int _offset = 1;
 

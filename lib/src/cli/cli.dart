@@ -27,6 +27,7 @@ import '../config/user_config.dart';
 import '../provider/provider.dart' show CancelToken;
 import '../tui/app/fullscreen_client.dart';
 import '../tui/app/terminal_io.dart';
+import '../tui/clipboard/system_clipboard.dart';
 import '../tui/keys/newline_keys.dart';
 import '../workspace/inventory.dart';
 import 'doctor.dart';
@@ -350,6 +351,7 @@ Future<int> runTerminalClient({
       qualifiedNewlines: terminal == null
           ? null
           : qualifiedNewlineKeys[terminal],
+      clipboard: systemClipboardRoute(),
     );
   } finally {
     await io.close();

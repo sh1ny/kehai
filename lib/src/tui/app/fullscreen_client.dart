@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:nocterm/nocterm.dart' show ValueListenable, VoidCallback;
 
 import '../../client/engine_process.dart';
+import '../clipboard/clipboard_routes.dart';
 import '../input/events.dart';
 import '../keys/newline_keys.dart';
 import '../model/client_model.dart';
@@ -21,7 +22,8 @@ import 'terminal_session.dart';
 /// [input] is the decoded terminal input and [backend] the terminal the
 /// session draws on. [clock] is the client clock the model reads.
 /// [restoreInput] runs once when the session stops. [onWritten] sees each
-/// frame once the terminal has been written.
+/// frame once the terminal has been written. Copies go through [clipboard];
+/// [shutdownGuard] bounds how long shutdown waits for a copy's helper.
 Future<int> runFullscreenClient({
   required EngineLink engine,
   required Stream<InputEvent> input,
@@ -31,14 +33,19 @@ Future<int> runFullscreenClient({
   Set<NewlineKey>? qualifiedNewlines,
   void Function()? restoreInput,
   void Function(ScreenFrame)? onWritten,
+  ClipboardRoute clipboard = const NoClipboard(),
+  Future<void> Function()? shutdownGuard,
 }) async {
   final size = backend.getSize();
+  _FullscreenClient? client;
   final model = ClientModel(
     idBase: '$pid',
     qualifiedNewlines: qualifiedNewlines,
     clock: clock,
     columns: size.width.toInt(),
     rows: size.height.toInt(),
+    clipboard: clipboard,
+    outputLost: () => client?._outputLost(),
   );
   final frame = FrameValue(layoutScreen(model.screenInput()));
   final TerminalSession session;
@@ -53,7 +60,7 @@ Future<int> runFullscreenClient({
     engine.kill();
     return 1;
   }
-  return _FullscreenClient(
+  return (client = _FullscreenClient(
     engine,
     input,
     err,
@@ -61,7 +68,8 @@ Future<int> runFullscreenClient({
     frame,
     session,
     onWritten,
-  ).run();
+    shutdownGuard ?? () => Future<void>.delayed(const Duration(seconds: 1)),
+  )).run();
 }
 
 final class _FullscreenClient {
@@ -73,6 +81,7 @@ final class _FullscreenClient {
     this.frame,
     this.session,
     this.onWritten,
+    this.shutdownGuard,
   );
 
   final EngineLink engine;
@@ -82,6 +91,7 @@ final class _FullscreenClient {
   final FrameValue frame;
   final TerminalSession session;
   final void Function(ScreenFrame)? onWritten;
+  final Future<void> Function() shutdownGuard;
 
   final _result = Completer<int>();
   StreamSubscription<Map<String, Object?>>? _events;
@@ -141,6 +151,12 @@ final class _FullscreenClient {
     });
   }
 
+  /// The terminal output was given up: shut down with a nonzero status.
+  void _outputLost() {
+    _fatal ??= 'terminal output failed';
+    unawaited(_finish(1));
+  }
+
   void _onEvent(Map<String, Object?> event) {
     if (event['type'] == 'fatal') {
       _fatal = '${event['message']}';
@@ -189,10 +205,14 @@ final class _FullscreenClient {
     _readWake?.cancel();
     _more?.cancel();
     await _input?.cancel();
+    final notes = model.copier.shutdown(shutdownGuard());
     try {
       await session.stop();
     } finally {
       if (_fatal case final message?) err.writeln(message);
+      for (final note in await notes) {
+        err.writeln(note);
+      }
       if (code != 0 && !_exiting) engine.kill();
       unawaited(_events?.cancel());
       if (!_result.isCompleted) _result.complete(code);

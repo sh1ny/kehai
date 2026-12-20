@@ -345,7 +345,11 @@ final class TranscriptWindow {
     required this.below,
     this.marker,
     this.topBlock,
+    this.positions = const [],
   });
+
+  /// Each visible row's block index and its row index in that block.
+  final List<(int, int)> positions;
 
   /// The key of the block holding the top row, or null when empty.
   final String? topBlock;
@@ -827,6 +831,7 @@ final class Transcript {
       below: below,
       marker: following ? null : linesBelowText(below),
       topBlock: all[top0.$1].key,
+      positions: _positionsFrom(all, top0, visibleRows.length),
     );
   }
 
@@ -885,6 +890,25 @@ final class Transcript {
       final rows = rowsOf(all[block], _width);
       final take = math.min(rows.length - row, limit - out.length);
       if (take > 0) out.addAll(rows.getRange(row, row + take));
+      block++;
+      row = 0;
+    }
+    return out;
+  }
+
+  /// The positions of up to [limit] rows from [position] down.
+  List<(int, int)> _positionsFrom(
+    List<Block> all,
+    _Position position,
+    int limit,
+  ) {
+    final out = <(int, int)>[];
+    var (block, row) = position;
+    while (out.length < limit && block < all.length) {
+      final length = rowsOf(all[block], _width).length;
+      for (var r = row; r < length && out.length < limit; r++) {
+        out.add((block, r));
+      }
       block++;
       row = 0;
     }
@@ -1054,11 +1078,7 @@ final class Transcript {
     final cached = _cardRows[block.key];
     if (cached != null && cached.signature == signature) return cached.rows;
     final rows = <TranscriptRow>[
-      for (final row in wrapRow([
-        ...safeRow(card.tool),
-        if (card.argument.isNotEmpty) const SafeRun(' '),
-        ...safeRow(card.argument),
-      ], width))
+      for (final row in wrapRow(safeRow(cardHead(card)), width))
         TranscriptRow(row),
     ];
     final starts = <UnitKey, int>{};
@@ -1066,13 +1086,7 @@ final class Transcript {
       starts[units[i]] = rows.length;
       rows.addAll(unitRows[i]);
     }
-    final foot = [
-      card.label,
-      ?card.summary,
-      if (card.status == 'failed') ?card.reason,
-      if (card.elapsed case final elapsed?) _seconds(elapsed),
-    ].join(' · ');
-    for (final row in wrapRow(safeRow(foot), width)) {
+    for (final row in wrapRow(safeRow(cardFoot(card)), width)) {
       rows.add(TranscriptRow(row));
     }
     _cardRows[block.key] = _Cached(signature, rows, starts: starts);
@@ -1191,6 +1205,18 @@ final class Transcript {
       for (final row in wrapRow(safeRow(text), width)) TranscriptRow(row),
   ];
 }
+
+/// A card's first row: the tool, then its argument.
+String cardHead(CardFacts card) =>
+    card.argument.isEmpty ? card.tool : '${card.tool} ${card.argument}';
+
+/// A card's foot: its status, summary, failure and time.
+String cardFoot(CardFacts card) => [
+  card.label,
+  ?card.summary,
+  if (card.status == 'failed') ?card.reason,
+  if (card.elapsed case final elapsed?) _seconds(elapsed),
+].join(' · ');
 
 String _seconds(Duration elapsed) =>
     '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}s';

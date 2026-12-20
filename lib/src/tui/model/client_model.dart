@@ -18,7 +18,10 @@ import '../../session/record.dart';
 import '../input/events.dart';
 import '../keys/key_map.dart';
 import '../keys/newline_keys.dart';
-import '../safe_text.dart' show SafeKind, SafeRun, safeRow, wrapRow;
+import '../clipboard/clipboard_routes.dart';
+import '../clipboard/copier.dart';
+import '../clipboard/selection_copy.dart';
+import '../safe_text.dart' show SafeKind, SafeRun, runColumns, safeRow, wrapRow;
 import '../view/dock_layout.dart';
 import 'draft.dart';
 import 'result_loader.dart';
@@ -167,16 +170,39 @@ final class ClientModel {
   /// A model whose request ids start `r<idBase>_`; [qualifiedNewlines] are
   /// the newline keys of the identified terminal, null when unidentified.
   ///
-  /// [clock] is the client's clock; the arming delay and the working row's
-  /// elapsed time read it.
+  /// [clock] is the client's clock; the arming delay, the working row's
+  /// elapsed time and the copy deadlines read it. Copies go through
+  /// [clipboard]; [outputLost] runs when the terminal output is given up.
   ClientModel({
     required this.idBase,
     Set<NewlineKey>? qualifiedNewlines,
     Duration Function()? clock,
     this.columns = 80,
     this.rows = 24,
+    this._clipboard = const NoClipboard(),
+    this._outputLost,
   }) : _qualified = qualifiedNewlines,
        _clock = clock ?? _stopwatchClock();
+
+  final ClipboardRoute _clipboard;
+  final void Function()? _outputLost;
+
+  /// The clipboard copier.
+  late final Copier copier = Copier(
+    route: _clipboard,
+    clock: _clock,
+    notice: (shown) => notice = shown,
+    outputLost: _outputLost,
+  );
+
+  /// Raised by every resync: a copy taken before it is changed.
+  int _generation = 0;
+
+  late final _copySource = TranscriptCopySource(transcript, () => _generation);
+
+  /// The cells a mouse drag started on and is over: block, row, column.
+  (int, int, int)? _dragFrom;
+  (int, int, int)? _dragTo;
 
   static Duration Function() _stopwatchClock() {
     final watch = Stopwatch()..start();
@@ -325,6 +351,12 @@ final class ClientModel {
       return const [];
     }
     final layer = this.layer;
+    if (event is MouseEvent &&
+        event.action != MouseAction.wheelUp &&
+        event.action != MouseAction.wheelDown) {
+      if (layer == InputLayer.composer) _mouse(event);
+      return const [];
+    }
     final routed = route(event, layer);
     if (routed == null) return const [];
     if (layer == InputLayer.tooSmall) {
@@ -517,6 +549,7 @@ final class ClientModel {
   ScreenInput screenInput({List<List<SafeRun>>? transcript}) {
     if (transcript != null) return _input(transcript);
     this.transcript.beginFrame();
+    copier.frame();
     if (searchOpen) {
       search.step();
       if (search.takeReveal() case final match?) {
@@ -538,7 +571,9 @@ final class ClientModel {
 
   /// Whether another frame has work: wrapping or a search scan.
   bool get needsFrame =>
-      transcript.rewrapping || (searchOpen && search.working);
+      transcript.rewrapping ||
+      (searchOpen && search.working) ||
+      copier.needsFrame;
 
   /// The search bar: the query, the match count and what is not searched.
   List<SafeRun> _searchBar() {
@@ -1033,14 +1068,16 @@ final class ClientModel {
   /// A read's backoff ended: the loader may read again.
   List<Effect> tick() {
     loader.wake();
+    copier.tick();
     return _viewEffects();
   }
 
-  /// How long until [tick] has work, or null.
+  /// How long until [tick] has work: a read's backoff or a copy's
+  /// deadline; null when neither waits.
   Duration? get readDelay {
-    final deadline = loader.nextDeadline;
-    if (deadline == null) return null;
-    final delay = deadline - _clock();
+    final deadlines = [?loader.nextDeadline, ?copier.nextWake];
+    if (deadlines.isEmpty) return null;
+    final delay = deadlines.reduce((a, b) => a < b ? a : b) - _clock();
     return delay.isNegative ? Duration.zero : delay;
   }
 
@@ -1048,6 +1085,166 @@ final class ClientModel {
   List<Effect> _viewEffects() {
     loader.setView(_window().loaderView);
     return [for (final command in loader.takeCommands()) SendCommand(command)];
+  }
+
+  /// A left-button drag over the transcript selects its text; releasing
+  /// the button copies it.
+  void _mouse(MouseEvent event) {
+    final cell = _cellAt(event.column, event.row);
+    switch (event.action) {
+      case MouseAction.press:
+        if (event.button != 0) return;
+        _dragFrom = cell;
+        _dragTo = cell;
+      case MouseAction.move:
+        if (_dragFrom == null || event.button != 0 || cell == null) return;
+        _dragTo = cell;
+      case MouseAction.release:
+        final from = _dragFrom;
+        final to = _dragTo;
+        _dragFrom = null;
+        _dragTo = null;
+        if (from == null || to == null || from == to) return;
+        final forward =
+            from.$1 < to.$1 ||
+            (from.$1 == to.$1 &&
+                (from.$2 < to.$2 || (from.$2 == to.$2 && from.$3 <= to.$3)));
+        final (first, last) = forward ? (from, to) : (to, from);
+        final start = _pointAt(first, end: false);
+        final end = _pointAt(last, end: true);
+        if (start == null || end == null) return;
+        copier.request(SelectionCopy(_copySource, start, end));
+      case MouseAction.wheelUp || MouseAction.wheelDown:
+        return;
+    }
+  }
+
+  /// The transcript cell under screen [column] and [row] (both from 1):
+  /// block index, row index in the block, and column; null outside it.
+  (int, int, int)? _cellAt(int column, int row) {
+    final window = transcript.lastWindow;
+    if (window == null) return null;
+    final shown =
+        window.rows.length +
+        (window.marker == null ? 0 : 1) +
+        (searchOpen ? 1 : 0);
+    final index = row - 1 - (_transcriptHeight() - shown);
+    if (index < 0 || index >= window.positions.length) return null;
+    final (block, line) = window.positions[index];
+    return (block, line, math.max(0, column - 1));
+  }
+
+  /// The selection point at [cell]: the start of the character under it,
+  /// or with [end] the offset after it.
+  SelectionPoint? _pointAt((int, int, int) cell, {required bool end}) {
+    final (b, r, column) = cell;
+    final all = transcript.blocks;
+    final width = transcript.lastWindow?.width;
+    if (b >= all.length || width == null) return null;
+    final block = all[b];
+    final rows = transcript.rowsOf(block, width);
+    if (r >= rows.length) return null;
+    final row = rows[r];
+    int pick(({int start, int end}) at) => end ? at.end : at.start;
+    final card = block.card;
+    if (card == null) {
+      final text = block.text;
+      final offset = row.offset ?? 0;
+      final lineStart = offset == 0
+          ? 0
+          : text.lastIndexOf('\n', offset - 1) + 1;
+      var lineEnd = text.indexOf('\n', offset);
+      if (lineEnd < 0) lineEnd = text.length;
+      final before = columnsOf(text, lineStart, offset, SafeKind.multiLine);
+      return SelectionPoint(
+        b,
+        pick(
+          characterAt(
+            text,
+            lineStart,
+            lineEnd,
+            SafeKind.multiLine,
+            before + column,
+          ),
+        ),
+      );
+    }
+    int columnsFrom(int first) {
+      var columns = column;
+      for (var i = first; i < r; i++) {
+        columns += runColumns(rows[i].runs);
+      }
+      return columns;
+    }
+
+    final head = cardHead(card);
+    final headRows = wrapRow(safeRow(head), width).length;
+    if (r < headRows) {
+      return SelectionPoint(
+        b,
+        pick(
+          characterAt(
+            head,
+            0,
+            head.length,
+            SafeKind.singleLine,
+            columnsFrom(0),
+          ),
+        ),
+        part: SelectionPart.head,
+      );
+    }
+    final unit = row.unit;
+    if (unit != null) {
+      final line = row.line ?? 0;
+      var first = r;
+      while (first > 0 &&
+          rows[first - 1].unit == unit &&
+          rows[first - 1].line == line) {
+        first--;
+      }
+      final String? text;
+      if (unit.isTail) {
+        final tail = _copySource.tailLines(unit.handle);
+        text = tail == null ? null : tail[line];
+      } else {
+        text = _copySource.pageLine(unit.handle, line);
+      }
+      return SelectionPoint(
+        b,
+        text == null
+            ? 0
+            : pick(
+                characterAt(
+                  text,
+                  0,
+                  text.length,
+                  SafeKind.multiLine,
+                  columnsFrom(first),
+                ),
+              ),
+        part: SelectionPart.output,
+        line: line,
+      );
+    }
+    var first = r;
+    while (first > headRows && rows[first - 1].unit == null) {
+      first--;
+    }
+    final foot = cardFoot(card);
+    return SelectionPoint(
+      b,
+      pick(
+        characterAt(
+          foot,
+          0,
+          foot.length,
+          SafeKind.singleLine,
+          columnsFrom(first),
+        ),
+      ),
+      part: SelectionPart.foot,
+    );
   }
 
   /// The transcript's window at the current size, less the search bar.
@@ -1106,6 +1303,7 @@ final class ClientModel {
         _gapOpen = true;
         transcript.invalidate();
         search.resync();
+        _generation++;
         return const [];
       case 'stream':
         _onStream(event);
