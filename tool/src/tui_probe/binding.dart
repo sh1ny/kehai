@@ -76,6 +76,14 @@ Future<Map<String, Object?>> clippedRowsCheck() => Isolate.run(() async {
   }
 });
 
+/// Whether [rows] show what [clippedRowsCheck] paints: ten 36-character
+/// lines from the fourth on, in a 20×6 area, so rows 3 to 8, each cut at
+/// column 20.
+bool clippedRowsPass(List<String> rows) =>
+    rows.length == 6 &&
+    [for (var i = 0; i < 6; i++) rows[i] == 'row ${3 + i} ${'#' * 14}']
+        .every((ok) => ok);
+
 /// The child run that ends in an uncaught error; the parent checks the
 /// terminal afterwards.
 Future<int> bindingChild() async {
@@ -113,11 +121,7 @@ Future<void> runBinding(Evidence evidence, LoggedOutput output) async {
   final rows = (clipped['rows'] as List).cast<String>();
   evidence.check(
     'a custom render object paints a clipped row range',
-    pass:
-        rows[0].startsWith('row 3 ') &&
-        rows[3].startsWith('row 6 ') &&
-        rows[4].trim().isEmpty &&
-        rows.every((r) => r.length <= 20),
+    pass: clippedRowsPass(rows),
     detail: clipped,
   );
 

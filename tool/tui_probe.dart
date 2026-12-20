@@ -62,6 +62,9 @@ ArgParser _parser() {
         ..addOption('fixture', defaultsTo: pasteFixture),
     )
     ..addCommand('binding', sub())
+    // The Linux PTY checks alone: they drive their own pseudo-terminal, so
+    // they need no keyboard and no particular terminal window.
+    ..addCommand('pty', sub())
     ..addCommand(
       'render',
       sub()
@@ -121,6 +124,13 @@ Future<int> runProbe(List<String> args) async {
       evidence = Evidence('binding', source: 'terminal');
       final output = LoggedOutput();
       await runBinding(evidence, output);
+    case 'pty':
+      if (!Platform.isLinux) {
+        stderr.writeln('pty runs on Linux only');
+        return 64;
+      }
+      evidence = Evidence('pty', source: 'pseudo-terminal');
+      await runPtyChecks(evidence);
     case 'render':
       evidence = Evidence(
         'render',
@@ -242,5 +252,5 @@ Future<Evidence> _paste(ArgResults command) async {
 
 String _usage(ArgParser parser) =>
     'usage: dart run tool/tui_probe.dart '
-    '<keys|paste|binding|render> [options]\n'
+    '<keys|paste|binding|render|pty> [options]\n'
     'Run a subcommand with --help for its options.';

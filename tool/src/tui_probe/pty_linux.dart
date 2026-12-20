@@ -204,7 +204,7 @@ final class _Child {
   /// deadline is only a hang guard.
   Future<Map<String, Object?>?> waitFor(
     bool Function(Map<String, Object?>) test, {
-    Duration guard = const Duration(seconds: 10),
+    Duration guard = _hangGuard,
   }) async {
     final watch = Stopwatch()..start();
     while (watch.elapsed < guard) {
@@ -231,14 +231,33 @@ final class _Child {
 
 String _h(String s) => hex(latin1.encode(s));
 
+final _warningBytes = latin1.decode(utf8.encode(windowTooSmall));
+
+/// How long any wait may take before it counts as hung. It only ends a
+/// wait that would otherwise never end; no check passes or fails on time.
+const _hangGuard = Duration(seconds: 60);
+
+/// The child's exit code, or null when it did not exit within the hang
+/// guard; a hung child is killed.
+Future<int?> _exitOf(_Child child) async {
+  try {
+    return await child.process.exitCode.timeout(_hangGuard);
+  } on TimeoutException {
+    child.process.kill(ProcessSignal.sigkill);
+    return null;
+  }
+}
+
 /// Runs the PTY scenarios and writes their checks.
 Future<void> runPtyChecks(Evidence evidence) async {
   final dir = Directory.systemTemp.createTempSync('kehai-tui-probe-');
   final pty = Pty.open(columns: 100, rows: 30);
   _nonBlocking(pty.master);
+  final children = <_Child>[];
   try {
     final initial = pty.settings();
     final child = await _Child.start(pty, '${dir.path}/normal.jsonl');
+    children.add(child);
 
     // Paste holding 0x03, then typed x; the turn is running and the draft
     // empty, so a Ctrl+C would interrupt.
@@ -292,7 +311,7 @@ Future<void> runPtyChecks(Evidence evidence) async {
     )['frame'];
     var reached = false;
     final watch = Stopwatch()..start();
-    while (watch.elapsed < const Duration(seconds: 5) && !reached) {
+    while (watch.elapsed < _hangGuard && !reached) {
       pty.drain();
       reached = pty.output.contains('FRAME:$frame;');
       if (!reached) await Future<void>.delayed(const Duration(milliseconds: 5));
@@ -311,7 +330,7 @@ Future<void> runPtyChecks(Evidence evidence) async {
     // Normal exit.
     pty.write(latin1.encode('Q'));
     await child.waitFor((r) => r['t'] == 'stopped');
-    await child.process.exitCode.timeout(const Duration(seconds: 10));
+    final normalCode = await _exitOf(child);
     final afterNormal = pty.settings();
 
     // Error exit.
@@ -320,34 +339,45 @@ Future<void> runPtyChecks(Evidence evidence) async {
       '${dir.path}/error.jsonl',
       error: true,
     );
+    children.add(failing);
     pty.write(latin1.encode('E'));
-    final errorCode = await failing.process.exitCode.timeout(
-      const Duration(seconds: 10),
-    );
+    final errorCode = await _exitOf(failing);
     final afterError = pty.settings();
     evidence.check(
       'PTY: terminal settings restored',
-      pass: afterNormal == initial && afterError == initial && errorCode != 0,
-      detail: {'error_exit_code': errorCode},
+      pass:
+          normalCode == 0 &&
+          afterNormal == initial &&
+          errorCode != null &&
+          errorCode != 0 &&
+          afterError == initial,
+      detail: {
+        'normal_exit_code': normalCode,
+        'error_exit_code': errorCode,
+        if (normalCode == null || errorCode == null)
+          'hang': 'a child did not exit within the hang guard and was killed',
+      },
     );
 
     // Linux resize without keyboard input: an idle PTY at 100×30.
     pty.resize(100, 30);
     final idle = await _Child.start(pty, '${dir.path}/resize.jsonl');
+    children.add(idle);
     final mark = pty.output.length;
     pty.resize(50, 10);
     final resize = await idle.waitFor((r) => r['t'] == 'resize');
     var warned = false;
     final w = Stopwatch()..start();
-    while (w.elapsed < const Duration(seconds: 5) && !warned) {
+    while (w.elapsed < _hangGuard && !warned) {
       pty.drain();
-      warned = pty.output.substring(mark).contains(windowTooSmall);
+      // The PTY output is read byte for byte as Latin-1; the warning goes
+      // out as UTF-8.
+      warned = pty.output.substring(mark).contains(_warningBytes);
       if (!warned) await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     pty.write(latin1.encode('Q'));
     final stopped = await idle.waitFor((r) => r['t'] == 'stopped');
-    await idle.process.exitCode.timeout(const Duration(seconds: 10));
-    final stopMs = stopped?['ms'] as int?;
+    final idleCode = await _exitOf(idle);
     evidence.check(
       'PTY: Linux resize without keyboard input',
       pass:
@@ -355,11 +385,29 @@ Future<void> runPtyChecks(Evidence evidence) async {
           resize['columns'] == 50 &&
           resize['rows'] == 10 &&
           warned &&
-          stopMs != null &&
-          stopMs <= 1000,
-      detail: {'resize': resize, 'warning_drawn': warned, 'stop_ms': stopMs},
+          stopped != null &&
+          stopped['guard_fired'] == false &&
+          idleCode == 0,
+      detail: {
+        'resize': resize,
+        'warning_drawn': warned,
+        'stopped': stopped,
+        'exit_code': idleCode,
+      },
+    );
+    evidence.check('PTY: checks ran to the end', pass: true);
+  } on Object catch (e) {
+    // A fault in the probe or a hung child is a failed check, never a
+    // crash before the evidence file is written.
+    evidence.check(
+      'PTY: checks ran to the end',
+      pass: false,
+      detail: {'error': '$e'},
     );
   } finally {
+    for (final c in children) {
+      c.process.kill(ProcessSignal.sigkill);
+    }
     pty.close();
     dir.deleteSync(recursive: true);
   }
@@ -374,87 +422,105 @@ Future<int> ptyChild(String reportPath, {required bool error}) async {
     report.flushSync();
   }
 
-  final restore = enterReaderInputMode(LibcTerminalSettings());
-  var columns = stdout.terminalColumns;
-  var rows = stdout.terminalLines;
-  final backend = KehaiBackend(
-    write: stdout.write,
-    size: () => Size(columns.toDouble(), rows.toDouble()),
-  );
-  final session = await TerminalSession.start(backend);
-  stdout.write(enableReporting());
-  final reader = await InputReader.start();
-  final decoder = InputDecoder();
-  final done = Completer<void>();
-  var frame = 0;
-  // An independent SIGINT is the Ctrl+C action too (C84).
-  final sigint = ProcessSignal.sigint.watch().listen(
-    (_) => send({'t': 'interrupt', 'via': 'signal'}),
-  );
-
-  final sub = reader.batches.listen((batch) {
-    for (final token in batch) {
-      for (final event in decoder.add(token)) {
-        switch (event) {
-          case PasteEvent(:final text):
-            send({'t': 'paste', 'text': hex(utf8.encode(text))});
-          case ResizeEvent(columns: final c, rows: final r):
-            columns = c;
-            rows = r;
-            session.handle(event);
-            send({'t': 'resize', 'columns': c, 'rows': r});
-          case KeyEvent():
-            // A running turn with an empty draft: Ctrl+C interrupts.
-            final action = route(event, InputLayer.composer)?.action;
-            if (action == KeyAction.cancel) {
-              send({'t': 'interrupt', 'via': 'key'});
-              continue;
-            }
-            if (event.char == 'Q' && !done.isCompleted) done.complete();
-            if (event.char == 'E' && error) {
-              Timer.run(() => throw StateError('forced uncaught error'));
-            }
-            frame++;
-            send({
-              't': 'key',
-              'char': event.char,
-              'id': identity(event),
-              'action': action?.name,
-              'frame': frame,
-            });
-            stdout.write('FRAME:$frame;');
-          default:
-            break;
-        }
-      }
-    }
-    reader.ack();
-  });
-
-  Future<void> shutdown() async {
-    final watch = Stopwatch()..start();
-    await reader.stop().timeout(const Duration(seconds: 1), onTimeout: () {});
-    send({'t': 'stopped', 'ms': watch.elapsedMilliseconds});
-    await sub.cancel();
-    await sigint.cancel();
-    stdout.write(disableReporting());
-    await session.stop();
-    restore();
-    await stdout.flush();
-    report.closeSync();
+  // Everything runs inside the guarded zone, the input listener included:
+  // an error that escaped it would end the main isolate while the reader
+  // isolate is still blocked in its read, and the process would never
+  // exit.
+  final result = Completer<int>();
+  Future<void> Function()? shutdown;
+  var stopping = false;
+  Future<void> stopOnce() async {
+    if (stopping) return;
+    stopping = true;
+    await shutdown?.call();
   }
 
-  send({'t': 'ready'});
-  return runZonedGuarded(
-        () async {
-          await done.future;
-          await shutdown();
-          return 0;
-        },
-        (e, s) async {
-          await shutdown();
-          exit(3);
-        },
-      ) ??
-      0;
+  runZonedGuarded(
+    () async {
+      final restore = enterReaderInputMode(LibcTerminalSettings());
+      var columns = stdout.terminalColumns;
+      var rows = stdout.terminalLines;
+      final backend = KehaiBackend(
+        write: stdout.write,
+        size: () => Size(columns.toDouble(), rows.toDouble()),
+      );
+      final session = await TerminalSession.start(backend);
+      stdout.write(enableReporting());
+      final reader = await InputReader.start();
+      final decoder = InputDecoder();
+      final done = Completer<void>();
+      var frame = 0;
+      // An independent SIGINT is the Ctrl+C action too (C84).
+      final sigint = ProcessSignal.sigint.watch().listen(
+        (_) => send({'t': 'interrupt', 'via': 'signal'}),
+      );
+
+      final sub = reader.batches.listen((batch) {
+        for (final token in batch) {
+          for (final event in decoder.add(token)) {
+            switch (event) {
+              case PasteEvent(:final text):
+                send({'t': 'paste', 'text': hex(utf8.encode(text))});
+              case ResizeEvent(columns: final c, rows: final r):
+                columns = c;
+                rows = r;
+                session.handle(event);
+                send({'t': 'resize', 'columns': c, 'rows': r});
+              case KeyEvent():
+                // A running turn with an empty draft: Ctrl+C interrupts.
+                final action = route(event, InputLayer.composer)?.action;
+                if (action == KeyAction.cancel) {
+                  send({'t': 'interrupt', 'via': 'key'});
+                  continue;
+                }
+                if (event.char == 'Q' && !done.isCompleted) done.complete();
+                if (event.char == 'E' && error) {
+                  Timer.run(() => throw StateError('forced uncaught error'));
+                }
+                frame++;
+                send({
+                  't': 'key',
+                  'char': event.char,
+                  'id': identity(event),
+                  'action': action?.name,
+                  'frame': frame,
+                });
+                stdout.write('FRAME:$frame;');
+              default:
+                break;
+            }
+          }
+        }
+        reader.ack();
+      });
+
+      shutdown = () async {
+        // The spec's 1 s hang guard on the reader's stop; the report says
+        // whether it fired.
+        var guardFired = false;
+        await reader.stop().timeout(
+          const Duration(seconds: 1),
+          onTimeout: () => guardFired = true,
+        );
+        send({'t': 'stopped', 'guard_fired': guardFired});
+        await sub.cancel();
+        await sigint.cancel();
+        stdout.write(disableReporting());
+        await session.stop();
+        restore();
+        await stdout.flush();
+        report.closeSync();
+      };
+
+      send({'t': 'ready'});
+      await done.future;
+      await stopOnce();
+      if (!result.isCompleted) result.complete(0);
+    },
+    (e, s) async {
+      await stopOnce();
+      exit(3);
+    },
+  );
+  return result.future;
 }
