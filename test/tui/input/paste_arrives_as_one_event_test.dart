@@ -47,6 +47,20 @@ void main() {
       expect(out, [const PasteEvent('a\nb'), ch('a')]);
     });
 
+    test('conhost paste with characters composed through Alt', () {
+      // Recorded on conhost: an em dash, an emoji and a check mark that are
+      // not on the keyboard layout each arrive on an Alt release.
+      final out = decode([
+        w32Text('$esc[200~a '),
+        w32AltComposed(0x2014),
+        w32AltComposed(0xd83d),
+        w32AltComposed(0xde00),
+        w32AltComposed(0x2713),
+        w32Text('\r\nb$esc[201~'),
+      ]);
+      expect(out, [const PasteEvent('a \u2014\u{1f600}\u2713\nb')]);
+    });
+
     test('Same input, any read boundaries', () {
       final stream = b('ab$esc[200~x\r\ny\rz$esc[201~c\r');
       final whole = InputDecoder().add(BytesToken.of(stream));

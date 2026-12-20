@@ -45,12 +45,16 @@ final class ProbeEvent {
 
 /// Output the probe writes, logged so checks can inspect it.
 final class LoggedOutput {
+  /// Output to [sink], or to stdout when it is null.
+  LoggedOutput([this._sink]);
+
+  final void Function(List<int>)? _sink;
   final log = BytesBuilder(copy: true);
 
   void write(String text) {
     final bytes = utf8.encode(text);
     log.add(bytes);
-    stdout.add(bytes);
+    (_sink ?? stdout.add)(bytes);
   }
 
   /// Whether any OSC 52 (clipboard) sequence was written.
@@ -60,9 +64,18 @@ final class LoggedOutput {
 
 /// Reads the real terminal with the production reader and decoder.
 final class LiveInput {
-  LiveInput._(this._reader, this._restore, this.output);
+  LiveInput._(this._stop, this._ack, this._restore, this.output);
 
-  final InputReader _reader;
+  /// Input from [batches] instead of the terminal, for tests.
+  LiveInput.fromBatches(Stream<List<InputToken>> batches, this.output)
+    : _stop = (() async {}),
+      _ack = (() {}),
+      _restore = (() {}) {
+    _sub = batches.listen(_batch);
+  }
+
+  final Future<void> Function() _stop;
+  final void Function() _ack;
   final void Function() _restore;
   final LoggedOutput output;
   final _decoder = InputDecoder();
@@ -88,7 +101,7 @@ final class LiveInput {
       restore();
       rethrow;
     }
-    final input = LiveInput._(reader, restore, output);
+    final input = LiveInput._(reader.stop, reader.ack, restore, output);
     input._sub = reader.batches.listen(input._batch);
     return input;
   }
@@ -107,18 +120,21 @@ final class LiveInput {
         _events.add(ProbeEvent(event, bytes));
       }
     }
-    _reader.ack();
+    _ack();
   }
 
   /// Stops reading and restores the terminal.
   Future<void> close() async {
     try {
-      await _reader.stop().timeout(const Duration(seconds: 1));
+      await _stop().timeout(const Duration(seconds: 1));
     } finally {
       await _sub?.cancel();
       output.write(disableReporting());
       _restore();
-      await _events.close();
+      // Not awaited: the future waits until a listener takes the end of
+      // the stream, and a paused iterator never does, which kept the keys
+      // and binding runs from writing their result.
+      unawaited(_events.close());
     }
   }
 }

@@ -139,6 +139,12 @@ Future<int> runProbe(List<String> args) async {
   for (final c in evidence.checks) {
     stdout.writeln('${c.pass ? 'pass' : 'FAIL'}  ${c.name}');
   }
+  if (evidence.source == 'terminal') {
+    stdout.writeln(
+      'terminal: ${terminalIdentity()['name']}, '
+      'window ${evidence.columns}x${evidence.rows}',
+    );
+  }
   stdout.writeln('${evidence.passed ? 'pass' : 'FAIL'}: $out');
   return evidence.passed ? 0 : 1;
 }

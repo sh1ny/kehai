@@ -210,15 +210,22 @@ Map<String, Object?> _hardware() {
 }
 
 /// The terminal and its version, as far as the environment says.
-Map<String, Object?> terminalIdentity() {
-  final env = Platform.environment;
+Map<String, Object?> terminalIdentity([Map<String, String>? environment]) {
+  final env = environment ?? Platform.environment;
   String name;
   String? version;
-  if (env.containsKey('WT_SESSION')) {
+  // VTE sets VTE_VERSION in the shell it starts. WT_SESSION is checked
+  // after it: Windows Terminal passes it into WSL, and a GNOME Terminal
+  // started from there inherits it.
+  if (env['VTE_VERSION'] case final vte?) {
+    name =
+        env.containsKey('GNOME_TERMINAL_SCREEN') ||
+            env.containsKey('GNOME_TERMINAL_SERVICE')
+        ? 'GNOME Terminal'
+        : 'VTE';
+    version = vte;
+  } else if (env.containsKey('WT_SESSION')) {
     name = 'Windows Terminal';
-  } else if (env.containsKey('VTE_VERSION')) {
-    name = 'VTE';
-    version = env['VTE_VERSION'];
   } else if (env['TERM_PROGRAM'] case final program?) {
     name = program;
     version = env['TERM_PROGRAM_VERSION'];
@@ -232,5 +239,17 @@ Map<String, Object?> terminalIdentity() {
     'version': version,
     'term': env['TERM'],
     'wsl': ?env['WSL_DISTRO_NAME'],
+    // Which identifying variables were set, so the evidence shows the
+    // basis of the name.
+    'markers': [
+      for (final k in const [
+        'GNOME_TERMINAL_SCREEN',
+        'GNOME_TERMINAL_SERVICE',
+        'TERM_PROGRAM',
+        'VTE_VERSION',
+        'WT_SESSION',
+      ])
+        if (env.containsKey(k)) k,
+    ],
   };
 }

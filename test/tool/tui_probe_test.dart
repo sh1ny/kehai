@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+import '../../tool/src/tui_probe/evidence.dart' show terminalIdentity;
 import '../../tool/src/tui_probe/keys.dart' show hex;
 import '../../tool/tui_probe.dart';
 
@@ -215,6 +216,39 @@ void main() {
       expect(code, 0);
     });
 
+    test(
+      'a conhost paste carried in win32-input-mode records passes',
+      () async {
+        // conhost sends every pasted character, the markers included, as a
+        // key record; characters off the keyboard layout arrive on an Alt
+        // release.
+        String record(int vk, int uc, int down, int cs) =>
+            '\x1b[$vk;0;$uc;$down;$cs;1_';
+        final records = StringBuffer();
+        final text =
+            '\x1b[200~${utf8.decode(fixture).replaceAll('\n', '\r')}'
+            '\x1b[201~';
+        for (final unit in text.codeUnits) {
+          if (unit > 0x2000) {
+            records
+              ..write(record(0x12, 0, 1, 2))
+              ..write(record(0x12, unit, 0, 0));
+          } else {
+            records
+              ..write(record(0, unit, 1, 0))
+              ..write(record(0, unit, 0, 0));
+          }
+        }
+        final (code, doc) = await probe([
+          'paste',
+          '--bytes',
+          write('p.bin', latin1.encode(records.toString())),
+        ]);
+        expect(results(doc).values, everyElement('pass'));
+        expect(code, 0);
+      },
+    );
+
     test('a paste without markers fails', () async {
       // Terminals send a pasted newline as CR, which is Enter unmarked.
       final body = [for (final b in fixture) b == 0x0a ? 0x0d : b];
@@ -271,6 +305,27 @@ void main() {
       expect(results(doc)['no submit'], 'fail');
       expect(code, 1);
     });
+  });
+
+  test('GNOME Terminal started from Windows is not taken for Windows '
+      'Terminal', () {
+    // Windows Terminal passes WT_SESSION into WSL, and a GNOME Terminal
+    // started from there inherits it; VTE sets VTE_VERSION itself.
+    final id = terminalIdentity({
+      'WT_SESSION': 'x',
+      'VTE_VERSION': '7600',
+      'GNOME_TERMINAL_SCREEN': '/org/gnome/Terminal/screen/1',
+      'TERM': 'xterm-256color',
+      'WSL_DISTRO_NAME': 'Ubuntu',
+    });
+    expect(id['name'], 'GNOME Terminal');
+    expect(id['version'], '7600');
+    expect(id['markers'], [
+      'GNOME_TERMINAL_SCREEN',
+      'VTE_VERSION',
+      'WT_SESSION',
+    ]);
+    expect(terminalIdentity({'WT_SESSION': 'x'})['name'], 'Windows Terminal');
   });
 
   test('a usage error exits 64', () async {

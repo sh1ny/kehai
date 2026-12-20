@@ -37,6 +37,13 @@ void main() {
       expect(decode([w32(0x10, 0, sc: 42, cs: 16)]), isEmpty);
     });
 
+    test('a character composed through Alt arrives on the Alt release', () {
+      expect(decode([w32AltComposed(0x2014)]), [ch('\u2014')]);
+      expect(decode([w32AltComposed(0xd83d) + w32AltComposed(0xde00)]), [
+        ch('\u{1f600}'),
+      ]);
+    });
+
     test('legacy cursor and function keys', () {
       expect(decode(['$esc[A$esc[1;5D${esc}OP$esc[3~$esc[Z']), [
         key(Key.up),

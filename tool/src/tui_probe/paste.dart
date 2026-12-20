@@ -57,9 +57,14 @@ void checkPaste(
   final expected = normaliseNewlines(utf8.decode(fixture));
   final pastes = events.whereType<PasteEvent>().toList();
   final raw = latin1.decode(rawBytes);
+  // In win32-input-mode each marker character comes as a key record of
+  // its own, so the markers are looked for in the characters the records
+  // carry as well as in the plain bytes.
+  final carried = win32Characters(raw);
+  bool marked(String s) => s.contains('\x1b[200~') && s.contains('\x1b[201~');
   evidence.check(
     'delimited by bracketed paste markers',
-    pass: raw.contains('\x1b[200~') && raw.contains('\x1b[201~'),
+    pass: marked(raw) || marked(carried),
   );
   evidence.check(
     'exactly one paste event',
@@ -103,4 +108,20 @@ void checkPaste(
     for (final e in events)
       e is PasteEvent ? 'PasteEvent(${e.text.length} chars)' : '$e',
   ];
+}
+
+final _win32Record = RegExp(r'\x1b\[(\d*);(\d*);(\d*);(\d*);(\d*);(\d*)_');
+
+/// The characters carried by the win32-input-mode key records in [raw]:
+/// each key press's character, and a character delivered on the release
+/// of Alt (virtual key 0x12).
+String win32Characters(String raw) {
+  final units = <int>[];
+  for (final m in _win32Record.allMatches(raw)) {
+    final vk = int.tryParse(m[1]!) ?? 0;
+    final uc = int.tryParse(m[3]!) ?? 0;
+    final down = (int.tryParse(m[4]!) ?? 0) != 0;
+    if (uc != 0 && (down || vk == 0x12)) units.add(uc);
+  }
+  return String.fromCharCodes(units);
 }

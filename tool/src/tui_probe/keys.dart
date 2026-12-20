@@ -47,6 +47,9 @@ Future<List<ChordResult>> collectLive(
 }) async {
   final queue = StreamIterator(input.events);
   final results = <ChordResult>[];
+  // A read that timed out stays pending and serves the next chord: the
+  // iterator allows one read at a time.
+  Future<bool>? pending;
   for (final chord in qualifiedChords) {
     input.output.write('\r\x1b[2Kpress ${chord.name} (waits 30 s)');
     ProbeEvent? first;
@@ -57,7 +60,8 @@ Future<List<ChordResult>> collectLive(
       if (left.isNegative) break;
       bool more;
       try {
-        more = await queue.moveNext().timeout(left);
+        more = await (pending ??= queue.moveNext()).timeout(left);
+        pending = null;
       } on TimeoutException {
         break;
       }
@@ -72,6 +76,7 @@ Future<List<ChordResult>> collectLive(
     }
     results.add(ChordResult(chord, first?.bytes ?? const [], events));
   }
+  await queue.cancel();
   input.output.write('\r\x1b[2K');
   return results;
 }

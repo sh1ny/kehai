@@ -211,9 +211,16 @@ final class InputDecoder {
     final sc = at(1, 0);
     var uc = at(2, 0);
     final keyDown = at(3, 0);
-    final cs = at(4, 0);
+    var cs = at(4, 0);
     var repeat = at(5, 1);
-    if (keyDown == 0) return;
+    if (keyDown == 0) {
+      // conhost delivers a character that is not on the keyboard layout
+      // (pasted or typed with Alt and the numeric keypad) on the release
+      // of Alt; every other release is dropped.
+      if (vk != _vkMenu || uc == 0) return;
+      cs = 0;
+      repeat = 1;
+    }
     if (repeat < 1) repeat = 1;
     if (repeat > 256) repeat = 256;
 
@@ -339,6 +346,9 @@ final class InputDecoder {
       }
     }
   }
+
+  // Windows' virtual-key code for Alt.
+  static const _vkMenu = 0x12;
 
   static Key? _win32Special(int vk) => switch (vk) {
     0x25 => Key.left,

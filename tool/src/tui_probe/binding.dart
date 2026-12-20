@@ -182,6 +182,7 @@ Future<void> runBinding(Evidence evidence, LoggedOutput output) async {
   );
 
   final mark = output.log.length;
+  await events.cancel();
   await session.stop();
   await input.close();
   final tail = String.fromCharCodes(output.log.toBytes().sublist(mark));
