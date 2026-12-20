@@ -7,6 +7,7 @@ environment:
   sdk: ^3.14.0
 dependencies:
   args: ^2.7.0
+  characters: ^1.4.1
   crypto: ^3.0.8
   ffi: ^2.2.0
   nocterm: 0.9.0

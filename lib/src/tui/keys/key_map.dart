@@ -103,6 +103,15 @@ enum KeyAction {
   /// End.
   lineEnd,
 
+  /// Ctrl+Left or Alt+Left: to the start of the word before the cursor.
+  wordLeft,
+
+  /// Ctrl+Right or Alt+Right: to the end of the word after the cursor.
+  wordRight,
+
+  /// Ctrl+W or Alt+Backspace: delete back to the start of the word.
+  deleteWordBackward,
+
   /// Backspace.
   deleteBackward,
 
@@ -248,11 +257,19 @@ RoutedAction? _composer(KeyEvent e) {
     return switch (e.char) {
       'j' => const RoutedAction(KeyAction.newline),
       'd' => const RoutedAction(KeyAction.quit),
+      'w' => const RoutedAction(KeyAction.deleteWordBackward),
       _ => null,
     };
   }
+  if ((e.ctrl || e.alt) && !(e.ctrl && e.alt)) {
+    if (e.key == Key.left) return const RoutedAction(KeyAction.wordLeft);
+    if (e.key == Key.right) return const RoutedAction(KeyAction.wordRight);
+  }
   if (e.alt && !e.ctrl) {
     if (e.key == Key.up) return const RoutedAction(KeyAction.pullQueued);
+    if (e.key == Key.backspace) {
+      return const RoutedAction(KeyAction.deleteWordBackward);
+    }
     if (e.key == Key.char) {
       return switch (e.char) {
         'm' => const RoutedAction(KeyAction.steer),

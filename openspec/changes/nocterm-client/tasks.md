@@ -758,43 +758,43 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | terminal-input → Resize during a paste | Linux resize without keyboard input | `evidence/g1-gnome-terminal.json` (probe `keys` check, task 2.34; run in 3.3) | Linux resize without keyboard input | red |
 | terminal-input → Paste size bound | Oversized paste | `test/tui/input/paste_size_bound_test.dart` | Oversized paste | green |
 | terminal-input → Paste size bound | Paste at the bound | `test/tui/input/paste_size_bound_test.dart` | Paste at the bound | green |
-| terminal-input → Draft size bound | Paste past the draft bound | `test/tui/input/draft_size_bound_test.dart` | Paste past the draft bound | red |
-| terminal-input → Draft size bound | Steer over the line limit | `test/tui/input/draft_size_bound_test.dart` | Steer over the line limit | red |
-| terminal-input → Oversized automatic dispatch | Deferred queue too large | `test/tui/input/oversized_automatic_dispatch_test.dart` | Deferred queue too large | red |
-| terminal-input → Composer submit and newline keys | Multi-line typed draft | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Multi-line typed draft | red |
-| terminal-input → Composer submit and newline keys | Ctrl+J where Shift+Enter is not reported | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Ctrl+J where Shift+Enter is not reported | red |
-| terminal-input → Composer submit and newline keys | Newline hint on an unidentified terminal | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Newline hint on an unidentified terminal | red |
-| terminal-input → Composer submit and newline keys | Newline hint from the qualification table | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Newline hint from the qualification table | red |
-| terminal-input → Composer submit and newline keys | Paste never submits | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Paste never submits | red |
-| terminal-input → Composer submit and newline keys | Empty draft | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Empty draft | red |
-| terminal-input → Large paste chip | Chip expands at submit | `test/tui/input/large_paste_chip_test.dart` | Chip expands at submit | red |
-| terminal-input → Large paste chip | Submit over the line limit | `test/tui/input/large_paste_chip_test.dart` | Submit over the line limit | red |
-| terminal-input → Large paste chip | Oversized chip expanded and cut | `test/tui/input/large_paste_chip_test.dart` | Oversized chip expanded and cut | red |
-| terminal-input → Large paste chip | Deleting a chip | `test/tui/input/large_paste_chip_test.dart` | Deleting a chip | red |
-| terminal-input → Recalled commands shadowed by client commands | Recalled workspace quit | `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` | Recalled workspace quit | red |
-| terminal-input → Recalled commands shadowed by client commands | Cleared and restored workspace quit | `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` | Cleared and restored workspace quit | red |
-| terminal-input → Recalled commands shadowed by client commands | Help in a fresh session | `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` | Help in a fresh session | red |
-| terminal-input → Recalled commands shadowed by client commands | Recalled workspace effort | `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` | Recalled workspace effort | red |
-| terminal-input → Draft editing and history | Recall history | `test/tui/input/draft_editing_and_history_test.dart` | Recall history | red |
-| terminal-input → Draft editing and history | Same text submitted twice | `test/tui/input/draft_editing_and_history_test.dart` | Same text submitted twice | red |
-| terminal-input → Draft editing and history | Prompt removed by a rewind | `test/tui/input/draft_editing_and_history_test.dart` | Prompt removed by a rewind | red |
-| terminal-input → Draft editing and history | Text returned between clear and restore | `test/tui/input/draft_editing_and_history_test.dart` | Text returned between clear and restore | red |
-| terminal-input → Draft editing and history | Restore a cleared draft | `test/tui/input/draft_editing_and_history_test.dart` | Restore a cleared draft | red |
-| terminal-input → Draft editing and history | History from a resumed session | `test/tui/input/draft_editing_and_history_test.dart` | History from a resumed session | red |
-| terminal-input → History traversal | Edited recall ends traversal | `test/tui/input/history_traversal_test.dart` | Edited recall ends traversal | red |
-| terminal-input → Recall from the current projection | Exchange before its admission reply | `test/tui/input/recall_from_the_current_projection_test.dart` | Exchange before its admission reply | red |
-| terminal-input → Pending submits recalled as sent | Pending escaped slash | `test/tui/input/pending_submits_recalled_as_sent_test.dart` | Pending escaped slash | red |
-| terminal-input → Pending submits recalled as sent | Pending workspace command | `test/tui/input/pending_submits_recalled_as_sent_test.dart` | Pending workspace command | red |
-| terminal-input → Recall within the editing budget | Pending submit too large to recall | `test/tui/input/recall_within_the_editing_budget_test.dart` | Pending submit too large to recall | red |
-| terminal-input → Recall within the editing budget | Clearing twice | `test/tui/input/recall_within_the_editing_budget_test.dart` | Clearing twice | red |
-| terminal-input → Recall within the editing budget | Typing after clearing a full draft | `test/tui/input/recall_within_the_editing_budget_test.dart` | Typing after clearing a full draft | red |
-| terminal-input → Recall within the editing budget | Recalling a literal slash prompt | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalling a literal slash prompt | red |
-| terminal-input → Recall within the editing budget | Recalling a workspace command | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalling a workspace command | red |
-| terminal-input → Recall within the editing budget | Recalled arguments with leading indentation | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments with leading indentation | red |
-| terminal-input → Recall within the editing budget | Recalled arguments with a blank first line | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments with a blank first line | red |
-| terminal-input → Recall within the editing budget | Recalled arguments ending in a newline | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments ending in a newline | red |
-| terminal-input → Recall within the editing budget | Recalled arguments with trailing spaces | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments with trailing spaces | red |
-| terminal-input → Recall within the editing budget | Recall over the budget | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recall over the budget | red |
+| terminal-input → Draft size bound | Paste past the draft bound | `test/tui/input/draft_size_bound_test.dart` | Paste past the draft bound | green |
+| terminal-input → Draft size bound | Steer over the line limit | `test/tui/input/draft_size_bound_test.dart` | Steer over the line limit | green |
+| terminal-input → Oversized automatic dispatch | Deferred queue too large | `test/tui/input/oversized_automatic_dispatch_test.dart` | Deferred queue too large | green |
+| terminal-input → Composer submit and newline keys | Multi-line typed draft | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Multi-line typed draft | green |
+| terminal-input → Composer submit and newline keys | Ctrl+J where Shift+Enter is not reported | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Ctrl+J where Shift+Enter is not reported | green |
+| terminal-input → Composer submit and newline keys | Newline hint on an unidentified terminal | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Newline hint on an unidentified terminal | green |
+| terminal-input → Composer submit and newline keys | Newline hint from the qualification table | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Newline hint from the qualification table | green |
+| terminal-input → Composer submit and newline keys | Paste never submits | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Paste never submits | green |
+| terminal-input → Composer submit and newline keys | Empty draft | `test/tui/input/composer_submit_and_newline_keys_test.dart` | Empty draft | green |
+| terminal-input → Large paste chip | Chip expands at submit | `test/tui/input/large_paste_chip_test.dart` | Chip expands at submit | green |
+| terminal-input → Large paste chip | Submit over the line limit | `test/tui/input/large_paste_chip_test.dart` | Submit over the line limit | green |
+| terminal-input → Large paste chip | Oversized chip expanded and cut | `test/tui/input/large_paste_chip_test.dart` | Oversized chip expanded and cut | green |
+| terminal-input → Large paste chip | Deleting a chip | `test/tui/input/large_paste_chip_test.dart` | Deleting a chip | green |
+| terminal-input → Recalled commands shadowed by client commands | Recalled workspace quit | `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` | Recalled workspace quit | green |
+| terminal-input → Recalled commands shadowed by client commands | Cleared and restored workspace quit | `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` | Cleared and restored workspace quit | green |
+| terminal-input → Recalled commands shadowed by client commands | Help in a fresh session | `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` | Help in a fresh session | green |
+| terminal-input → Recalled commands shadowed by client commands | Recalled workspace effort | `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` | Recalled workspace effort | green |
+| terminal-input → Draft editing and history | Recall history | `test/tui/input/draft_editing_and_history_test.dart` | Recall history | green |
+| terminal-input → Draft editing and history | Same text submitted twice | `test/tui/input/draft_editing_and_history_test.dart` | Same text submitted twice | green |
+| terminal-input → Draft editing and history | Prompt removed by a rewind | `test/tui/input/draft_editing_and_history_test.dart` | Prompt removed by a rewind | green |
+| terminal-input → Draft editing and history | Text returned between clear and restore | `test/tui/input/draft_editing_and_history_test.dart` | Text returned between clear and restore | green |
+| terminal-input → Draft editing and history | Restore a cleared draft | `test/tui/input/draft_editing_and_history_test.dart` | Restore a cleared draft | green |
+| terminal-input → Draft editing and history | History from a resumed session | `test/tui/input/draft_editing_and_history_test.dart` | History from a resumed session | green |
+| terminal-input → History traversal | Edited recall ends traversal | `test/tui/input/history_traversal_test.dart` | Edited recall ends traversal | green |
+| terminal-input → Recall from the current projection | Exchange before its admission reply | `test/tui/input/recall_from_the_current_projection_test.dart` | Exchange before its admission reply | green |
+| terminal-input → Pending submits recalled as sent | Pending escaped slash | `test/tui/input/pending_submits_recalled_as_sent_test.dart` | Pending escaped slash | green |
+| terminal-input → Pending submits recalled as sent | Pending workspace command | `test/tui/input/pending_submits_recalled_as_sent_test.dart` | Pending workspace command | green |
+| terminal-input → Recall within the editing budget | Pending submit too large to recall | `test/tui/input/recall_within_the_editing_budget_test.dart` | Pending submit too large to recall | green |
+| terminal-input → Recall within the editing budget | Clearing twice | `test/tui/input/recall_within_the_editing_budget_test.dart` | Clearing twice | green |
+| terminal-input → Recall within the editing budget | Typing after clearing a full draft | `test/tui/input/recall_within_the_editing_budget_test.dart` | Typing after clearing a full draft | green |
+| terminal-input → Recall within the editing budget | Recalling a literal slash prompt | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalling a literal slash prompt | green |
+| terminal-input → Recall within the editing budget | Recalling a workspace command | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalling a workspace command | green |
+| terminal-input → Recall within the editing budget | Recalled arguments with leading indentation | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments with leading indentation | green |
+| terminal-input → Recall within the editing budget | Recalled arguments with a blank first line | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments with a blank first line | green |
+| terminal-input → Recall within the editing budget | Recalled arguments ending in a newline | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments ending in a newline | green |
+| terminal-input → Recall within the editing budget | Recalled arguments with trailing spaces | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments with trailing spaces | green |
+| terminal-input → Recall within the editing budget | Recall over the budget | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recall over the budget | green |
 | tool-permissions → Allow for this session | Target moved while the prompt was open | `test/permissions/allow_for_this_session_test.dart` | Target moved while the prompt was open | green |
 | tool-permissions → Allow for this session | PowerShell offers no bash session grant | `test/permissions/allow_for_this_session_test.dart` | PowerShell offers no bash session grant | green |
 | tool-permissions → Allow for this session | File grant on Windows | `test/permissions/allow_for_this_session_test.dart` | File grant on Windows | green |
@@ -1230,26 +1230,26 @@ Each run uses the probe from group 2 on the named terminal at S-A (100×30) and 
 
 ## 9. Client: composer, draft and history
 
-- [ ] 9.1 Write failing tests in `test/tui/input/draft_size_bound_test.dart` for terminal-input → "Draft size bound" (2 rows: Paste past the draft bound; Steer over the line limit); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.2 Implement "Draft size bound"; verify `dart test test/tui/input/draft_size_bound_test.dart` passes and flip its 2 rows to green.
-- [ ] 9.3 Write failing tests in `test/tui/input/oversized_automatic_dispatch_test.dart` for terminal-input → "Oversized automatic dispatch" (1 row: Deferred queue too large); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.4 Implement "Oversized automatic dispatch"; verify `dart test test/tui/input/oversized_automatic_dispatch_test.dart` passes and flip its row to green.
-- [ ] 9.5 Write failing tests in `test/tui/input/composer_submit_and_newline_keys_test.dart` for terminal-input → "Composer submit and newline keys" (6 rows: Multi-line typed draft; Ctrl+J where Shift+Enter is not reported; Newline hint on an unidentified terminal; Newline hint from the qualification table; Paste never submits; Empty draft); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.6 Implement "Composer submit and newline keys"; verify `dart test test/tui/input/composer_submit_and_newline_keys_test.dart` passes and flip its 6 rows to green.
-- [ ] 9.7 Write failing tests in `test/tui/input/large_paste_chip_test.dart` for terminal-input → "Large paste chip" (4 rows: Chip expands at submit; Submit over the line limit; Oversized chip expanded and cut; Deleting a chip); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.8 Implement "Large paste chip"; verify `dart test test/tui/input/large_paste_chip_test.dart` passes and flip its 4 rows to green.
-- [ ] 9.9 Write failing tests in `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` for terminal-input → "Recalled commands shadowed by client commands" (4 rows: Recalled workspace quit; Cleared and restored workspace quit; Help in a fresh session; Recalled workspace effort); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.10 Implement "Recalled commands shadowed by client commands"; verify `dart test test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` passes and flip its 4 rows to green.
-- [ ] 9.11 Write failing tests in `test/tui/input/draft_editing_and_history_test.dart` for terminal-input → "Draft editing and history" (6 rows: Recall history; Same text submitted twice; Prompt removed by a rewind; Text returned between clear and restore; Restore a cleared draft; History from a resumed session); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.12 Implement "Draft editing and history"; verify `dart test test/tui/input/draft_editing_and_history_test.dart` passes and flip its 6 rows to green.
-- [ ] 9.13 Write failing tests in `test/tui/input/history_traversal_test.dart` for terminal-input → "History traversal" (1 row: Edited recall ends traversal); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.14 Implement "History traversal"; verify `dart test test/tui/input/history_traversal_test.dart` passes and flip its row to green.
-- [ ] 9.15 Write failing tests in `test/tui/input/recall_from_the_current_projection_test.dart` for terminal-input → "Recall from the current projection" (1 row: Exchange before its admission reply); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.16 Implement "Recall from the current projection"; verify `dart test test/tui/input/recall_from_the_current_projection_test.dart` passes and flip its row to green.
-- [ ] 9.17 Write failing tests in `test/tui/input/pending_submits_recalled_as_sent_test.dart` for terminal-input → "Pending submits recalled as sent" (2 rows: Pending escaped slash; Pending workspace command); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.18 Implement "Pending submits recalled as sent"; verify `dart test test/tui/input/pending_submits_recalled_as_sent_test.dart` passes and flip its 2 rows to green.
-- [ ] 9.19 Write failing tests in `test/tui/input/recall_within_the_editing_budget_test.dart` for terminal-input → "Recall within the editing budget" (10 rows: Pending submit too large to recall; Clearing twice; Typing after clearing a full draft; Recalling a literal slash prompt; Recalling a workspace command; Recalled arguments with leading indentation; Recalled arguments with a blank first line; Recalled arguments ending in a newline; Recalled arguments with trailing spaces; Recall over the budget); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 9.20 Implement "Recall within the editing budget"; verify `dart test test/tui/input/recall_within_the_editing_budget_test.dart` passes and flip its 10 rows to green.
+- [x] 9.1 Write failing tests in `test/tui/input/draft_size_bound_test.dart` for terminal-input → "Draft size bound" (2 rows: Paste past the draft bound; Steer over the line limit); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.2 Implement "Draft size bound"; verify `dart test test/tui/input/draft_size_bound_test.dart` passes and flip its 2 rows to green.
+- [x] 9.3 Write failing tests in `test/tui/input/oversized_automatic_dispatch_test.dart` for terminal-input → "Oversized automatic dispatch" (1 row: Deferred queue too large); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.4 Implement "Oversized automatic dispatch"; verify `dart test test/tui/input/oversized_automatic_dispatch_test.dart` passes and flip its row to green.
+- [x] 9.5 Write failing tests in `test/tui/input/composer_submit_and_newline_keys_test.dart` for terminal-input → "Composer submit and newline keys" (6 rows: Multi-line typed draft; Ctrl+J where Shift+Enter is not reported; Newline hint on an unidentified terminal; Newline hint from the qualification table; Paste never submits; Empty draft); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.6 Implement "Composer submit and newline keys"; verify `dart test test/tui/input/composer_submit_and_newline_keys_test.dart` passes and flip its 6 rows to green.
+- [x] 9.7 Write failing tests in `test/tui/input/large_paste_chip_test.dart` for terminal-input → "Large paste chip" (4 rows: Chip expands at submit; Submit over the line limit; Oversized chip expanded and cut; Deleting a chip); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.8 Implement "Large paste chip"; verify `dart test test/tui/input/large_paste_chip_test.dart` passes and flip its 4 rows to green.
+- [x] 9.9 Write failing tests in `test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` for terminal-input → "Recalled commands shadowed by client commands" (4 rows: Recalled workspace quit; Cleared and restored workspace quit; Help in a fresh session; Recalled workspace effort); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.10 Implement "Recalled commands shadowed by client commands"; verify `dart test test/tui/input/recalled_commands_shadowed_by_client_commands_test.dart` passes and flip its 4 rows to green.
+- [x] 9.11 Write failing tests in `test/tui/input/draft_editing_and_history_test.dart` for terminal-input → "Draft editing and history" (6 rows: Recall history; Same text submitted twice; Prompt removed by a rewind; Text returned between clear and restore; Restore a cleared draft; History from a resumed session); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.12 Implement "Draft editing and history"; verify `dart test test/tui/input/draft_editing_and_history_test.dart` passes and flip its 6 rows to green.
+- [x] 9.13 Write failing tests in `test/tui/input/history_traversal_test.dart` for terminal-input → "History traversal" (1 row: Edited recall ends traversal); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.14 Implement "History traversal"; verify `dart test test/tui/input/history_traversal_test.dart` passes and flip its row to green.
+- [x] 9.15 Write failing tests in `test/tui/input/recall_from_the_current_projection_test.dart` for terminal-input → "Recall from the current projection" (1 row: Exchange before its admission reply); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.16 Implement "Recall from the current projection"; verify `dart test test/tui/input/recall_from_the_current_projection_test.dart` passes and flip its row to green.
+- [x] 9.17 Write failing tests in `test/tui/input/pending_submits_recalled_as_sent_test.dart` for terminal-input → "Pending submits recalled as sent" (2 rows: Pending escaped slash; Pending workspace command); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.18 Implement "Pending submits recalled as sent"; verify `dart test test/tui/input/pending_submits_recalled_as_sent_test.dart` passes and flip its 2 rows to green.
+- [x] 9.19 Write failing tests in `test/tui/input/recall_within_the_editing_budget_test.dart` for terminal-input → "Recall within the editing budget" (10 rows: Pending submit too large to recall; Clearing twice; Typing after clearing a full draft; Recalling a literal slash prompt; Recalling a workspace command; Recalled arguments with leading indentation; Recalled arguments with a blank first line; Recalled arguments ending in a newline; Recalled arguments with trailing spaces; Recall over the budget); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 9.20 Implement "Recall within the editing budget"; verify `dart test test/tui/input/recall_within_the_editing_budget_test.dart` passes and flip its 10 rows to green.
 
 ## 10. Client: start, safe text and layout
 
