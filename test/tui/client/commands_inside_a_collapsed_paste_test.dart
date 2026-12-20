@@ -110,7 +110,7 @@ void main() {
     expect(rig.notice, Notices.pasteStarts('effort'));
     rig.frame();
     rig.enter();
-    expect((rig.model.overlay! as CommandOverlay).name, 'effort');
+    expect((rig.model.overlay! as PickerOverlay).name, 'effort');
   });
 
   test('Alt+M twice on a concealed command', () {

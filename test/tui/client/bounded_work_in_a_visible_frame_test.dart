@@ -48,7 +48,9 @@ void main() {
     }
     expect(frames, greaterThan(4));
     expect(rows, isNot(contains(pendingRowText)));
-    expect(rows.last, endsWith(r'\u{0301}'));
+    // The settled exchange's usage footer follows its text.
+    expect(rows.last, 'usage unknown');
+    expect(rows[rows.length - 2], endsWith(r'\u{0301}'));
 
     // The first cluster: the base and 31 marks; every later mark is a
     // marker of its own.

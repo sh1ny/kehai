@@ -34,7 +34,7 @@ void main() {
 
     rig.altM();
 
-    expect((rig.model.overlay! as CommandOverlay).name, 'effort');
+    expect((rig.model.overlay! as PickerOverlay).name, 'effort');
     expect(rig.draft, isEmpty);
     expect(rig.dismissed, [s3]);
   });

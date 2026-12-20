@@ -1259,6 +1259,8 @@ final class ExchangeDriver {
         'sensorium': {
           'text': built.blockText,
           'tokens': built.block,
+          // The cap the block was admitted under (design D23).
+          'maxTokens': runtime.config.sensorium.maxTokens,
           'mode': 'full',
           'folds': [for (final fold in built.folds) fold.name],
           'source': {

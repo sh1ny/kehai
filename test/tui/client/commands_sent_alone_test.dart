@@ -14,8 +14,8 @@ void main() {
 
     rig.altM();
 
-    expect(rig.model.overlay, isA<CommandOverlay>());
-    expect((rig.model.overlay! as CommandOverlay).name, 'effort');
+    expect(rig.model.overlay, isA<PickerOverlay>());
+    expect((rig.model.overlay! as PickerOverlay).name, 'effort');
     expect(rig.steers, isEmpty);
     expect(rig.model.queue, ['also run analyze']);
   });
@@ -27,7 +27,7 @@ void main() {
 
     rig.enter();
 
-    expect((rig.model.overlay! as CommandOverlay).name, 'effort');
+    expect((rig.model.overlay! as PickerOverlay).name, 'effort');
     expect(rig.notice, isNull);
     expect(rig.model.queue, ['also run analyze']);
   });

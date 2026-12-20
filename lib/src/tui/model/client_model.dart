@@ -29,6 +29,7 @@ import '../view/dock_layout.dart';
 import 'draft.dart';
 import 'result_loader.dart';
 import 'search.dart';
+import 'status_line.dart' hide columnsOf;
 import 'transcript.dart';
 
 /// What the model asks its caller to do.
@@ -63,11 +64,24 @@ final class HelpOverlay extends Overlay {
   final List<String> lines;
 }
 
-/// A client command's own view: `/model`, `/effort`, `/sense`, `/context`.
+/// A client command's own view: `/sense` and `/context`.
 final class CommandOverlay extends Overlay {
-  const CommandOverlay(this.name);
+  const CommandOverlay(this.name, [this.lines = const []]);
 
   final String name;
+
+  /// The view's lines, drawn in place of the transcript.
+  final List<String> lines;
+}
+
+/// The `/model` or `/effort` picker: Up and Down move, Enter picks.
+final class PickerOverlay extends Overlay {
+  PickerOverlay(this.name, this.options, this.index);
+
+  /// `model` or `effort`.
+  final String name;
+  final List<String> options;
+  int index;
 }
 
 /// The Alt+U list of undelivered steers, oldest first.
@@ -144,6 +158,10 @@ abstract final class Notices {
       'command kept as text: remove one / to run it alone';
   static const longCommand = 'long command name in paste; Alt+E expands it';
   static const copyIt = 'draft full: copy it with y';
+  static const selectionPending = 'selection pending';
+  static const selectionRefused = 'selection refused';
+  static const queueReturned = 'selection refused; queue returned to the draft';
+  static const modelAfterTurn = 'model can change after this turn';
 
   static String notDelivered(String reason) => 'steer not delivered: $reason';
 
@@ -370,9 +388,36 @@ final class ClientModel {
   int columns;
   int rows;
 
-  /// The model and session the engine's `hello` named.
+  /// The model and session the engine's `hello` named; the model and
+  /// effort follow accepted `select` replies.
   String? modelName;
   String? session;
+
+  /// The effort in force for the next exchange.
+  String? effort;
+
+  /// The models and efforts `hello` listed.
+  List<String> models = const [];
+  List<String> efforts = const [];
+
+  /// The workspace path `hello` named.
+  String? workspace;
+
+  /// The sensorium cap `hello` named.
+  int? sensoriumCap;
+
+  /// The compaction status last applied, and its `(selection, offset)`.
+  Map<String, Object?>? compaction;
+  (int, int)? _statusPair;
+
+  /// The model and effort the running exchange started with.
+  String? _turnModel;
+  String? _turnEffort;
+
+  /// When this client saw each exchange start, and how long those it also
+  /// saw end took.
+  final Map<String, Duration> _exchangeStarted = {};
+  final Map<String, Duration> _exchangeElapsed = {};
 
   /// The engine's prompts: the active one and those waiting behind it.
   final PromptState prompts = PromptState();
@@ -431,7 +476,12 @@ final class ClientModel {
   /// The transcript, built from [mirror] and the stream.
   late final Transcript transcript = Transcript(
     loader: loader,
-    blocks: () => blocksOf(mirror, streams: _streams, elapsed: _elapsed),
+    blocks: () => blocksOf(
+      mirror,
+      streams: _streams,
+      elapsed: _elapsed,
+      exchangeElapsed: _exchangeElapsed,
+    ),
   );
 
   /// The transcript search, over the same blocks.
@@ -511,9 +561,20 @@ final class ClientModel {
 
   bool _shiftEnterSeen = false;
 
+  /// A `select` was sent and its outcome is not drawn yet.
   bool _selectionOutstanding = false;
-  bool _selectionAccepted = false;
+
+  /// The outstanding `select`'s reply or refusal was applied.
+  bool _selectionReplied = false;
+
   bool _dispatchPending = false;
+
+  /// The draft revision an Enter waits to send at, while a selection is
+  /// outstanding.
+  int? _waitingEnter;
+
+  /// The refusal notice a frame must draw before what waits on it moves.
+  String? _selectionNotice;
 
   /// The dock's notice, or null.
   String? notice;
@@ -614,10 +675,7 @@ final class ClientModel {
     if (routed.action == KeyAction.cancel) return _ctrlC();
     if (layer == InputLayer.tooSmall) return const [];
     if (routed.action == KeyAction.escape) return _esc(event);
-    if (layer == InputLayer.overlay) {
-      _overlayAction(routed);
-      return const [];
-    }
+    if (layer == InputLayer.overlay) return _overlayAction(routed);
     if (layer == InputLayer.prompt) return _promptAction(routed, event);
     if (searchOpen) return _searchAction(routed);
     if (_answering != null) return _answerAction(routed, event);
@@ -675,20 +733,21 @@ final class ClientModel {
 
   /// Keys while an overlay is open: Ctrl+O closes the detail view, and the
   /// detail view scrolls.
-  void _overlayAction(RoutedAction action) {
+  List<Effect> _overlayAction(RoutedAction action) {
     final open = overlay;
     if (open is UndeliveredOverlay) {
       _undeliveredAction(open, action);
-      return;
+      return const [];
     }
-    if (open is! DetailOverlay) return;
+    if (open is PickerOverlay) return _pickerAction(open, action);
+    if (open is! DetailOverlay) return const [];
     final room = rows - 1;
     final prompt = dockPrompt;
     final content = prompt == null ? 0 : detailRowsOf(prompt, columns);
     switch (action.action) {
       case KeyAction.detailOrFold:
         _closeOverlay();
-        return;
+        return const [];
       case KeyAction.selectPrevious || KeyAction.lineUp:
         open.top -= 1;
       case KeyAction.selectNext || KeyAction.lineDown:
@@ -702,13 +761,34 @@ final class ClientModel {
       case KeyAction.scrollEnd:
         open.top = content;
       default:
-        return;
+        return const [];
     }
     open.top = detailTopFor(content, room, open.top);
+    return const [];
   }
 
   /// Keys in the Alt+U list: Enter restores the selected steer to the
   /// front of the draft, `d` dismisses it, `y` copies its text.
+  /// Keys in a `/model` or `/effort` picker.
+  List<Effect> _pickerAction(PickerOverlay open, RoutedAction action) {
+    switch (action.action) {
+      case KeyAction.selectPrevious:
+        if (open.index > 0) open.index--;
+      case KeyAction.selectNext:
+        if (open.index < open.options.length - 1) open.index++;
+      case KeyAction.choose:
+        _closeOverlay();
+        if (open.options.isEmpty) return const [];
+        final choice = open.options[open.index];
+        return open.name == 'model'
+            ? select(model: choice)
+            : select(effort: choice);
+      default:
+        break;
+    }
+    return const [];
+  }
+
   void _undeliveredAction(UndeliveredOverlay open, RoutedAction action) {
     if (_undelivered.isEmpty) {
       _closeOverlay();
@@ -1309,20 +1389,65 @@ final class ClientModel {
     return 'working ${(_clock() - since).inSeconds}s · Esc to stop';
   }
 
-  /// The status line's text.
-  String get statusText => [
-    'kehai',
-    ?modelName,
-    if (session case final id?) 'session $id',
-    if (_undelivered.isNotEmpty)
-      '${_undelivered.length} undelivered steers (Alt+U)',
-  ].join(' · ');
+  /// The status line's text at the window's width.
+  String get statusText {
+    final running = _runningSince != null;
+    return statusLine(
+      width: columns,
+      model: modelName,
+      effort: effort,
+      modelNextTurn: running && _turnModel != modelName,
+      effortNextTurn: running && _turnEffort != effort,
+      models: models,
+      context: contextSegment(compaction),
+      notices: [
+        if (compactionStopped(compaction)) 'compaction: stopped (/context)',
+        if (_undelivered.isNotEmpty)
+          '${_undelivered.length} undelivered steers (Alt+U)',
+      ],
+      workspace: workspace,
+      jobs: _runningJobs(),
+      session: session,
+    );
+  }
+
+  /// The jobs the tree holds that have not ended, or null without a tree.
+  int? _runningJobs() {
+    if (!mirror.isValid) return null;
+    final jobs = mirror.get('jobs');
+    if (jobs is! Map) return 0;
+    return jobs.values
+        .where(
+          (job) =>
+              job is Map &&
+              !const {'settled', 'failed', 'cancelled'}.contains(job['state']),
+        )
+        .length;
+  }
+
+  /// The lines an overlay draws in place of the transcript, or null.
+  List<String>? get overlayLines => switch (overlay) {
+    HelpOverlay(:final lines) => lines,
+    CommandOverlay(:final lines) => lines,
+    PickerOverlay(:final name, :final options, :final index) => [
+      'pick the $name (Enter picks, Esc closes)',
+      for (var i = 0; i < options.length; i++)
+        '${i == index ? '>' : ' '} ${options[i]}',
+    ],
+    _ => null,
+  };
 
   /// What the screen draws now: [transcript] rows when given, else one
   /// frame of the transcript. A frame scans a slice of the search, wraps
   /// the visible rows within its budget, then a slice of the rest.
   ScreenInput screenInput({List<List<SafeRun>>? transcript}) {
     if (transcript != null) return _input(transcript);
+    if (overlayLines case final lines?) {
+      return _input([
+        for (final line in lines.take(math.max(0, this.rows - 2)))
+          ...wrapRow(safeRow(line), columns).take(1),
+      ]);
+    }
     this.transcript.beginFrame();
     copier.frame();
     if (searchOpen) {
@@ -1430,7 +1555,7 @@ final class ClientModel {
       _ => 0,
     },
     transcript: transcript,
-    notice: notice,
+    notice: notice ?? _selectionNotice,
     draftRevision: _answering != null ? null : draft.revision,
   );
 
@@ -1442,6 +1567,8 @@ final class ClientModel {
         if (!draft.isEmpty) return const [];
         beginShutdown();
         return const [ExitClient()];
+      case KeyAction.insertText when action.text == '\t' && _complete():
+        break;
       case KeyAction.insertText:
         _edit(action.text ?? '', Notices.draftLimit);
       case KeyAction.newline:
@@ -1683,10 +1810,48 @@ final class ClientModel {
         return const [ExitClient()];
       case 'help':
         overlay = HelpOverlay(helpLines);
+      case 'model':
+        if (_turnRunning) {
+          notice = Notices.modelAfterTurn;
+          return const [];
+        }
+        overlay = PickerOverlay(
+          'model',
+          models,
+          math.max(0, models.indexOf(modelName ?? '')),
+        );
+      case 'effort':
+        overlay = PickerOverlay(
+          'effort',
+          efforts,
+          math.max(0, efforts.indexOf(effort ?? '')),
+        );
+      case 'sense':
+        final steps = mirror.isValid ? mirror.get('body/steps') : null;
+        overlay = CommandOverlay(
+          name,
+          senseLines(steps is Map ? steps : const {}, currentCap: sensoriumCap),
+        );
+      case 'context':
+        overlay = CommandOverlay(name, contextLines(compaction));
       default:
         overlay = CommandOverlay(name);
     }
     return const [];
+  }
+
+  /// Tab on a draft that is a prefix of one client command completes it.
+  bool _complete() {
+    final text = draft.text;
+    final match = RegExp(r'^/([a-z]*)$').firstMatch(text);
+    if (match == null) return false;
+    final names = [
+      for (final name in clientCommands)
+        if (name.startsWith(match[1]!)) name,
+    ];
+    if (names.length != 1 || names.single == match[1]) return false;
+    _edit(names.single.substring(match[1]!.length), Notices.draftLimit);
+    return true;
   }
 
   /// The refusal for a recalled command shadowed by a client command, or
@@ -1707,6 +1872,12 @@ final class ClientModel {
     if (command != null) return _runClientCommand(command);
     if (text.trim().isEmpty) return const [];
     if (_submit != null || _dispatchPending) return _queueDraft();
+    if (_selectionOutstanding) {
+      // Sent once the selection's outcome is drawn, if the draft is
+      // unchanged then (design D11).
+      _waitingEnter = draft.revision;
+      return const [];
+    }
     final sent = _sendSubmit(text, ids: _draftIds);
     if (sent == null) {
       notice = _withChipHint(Notices.promptTooLarge);
@@ -1749,6 +1920,10 @@ final class ClientModel {
     if (command != null) return _runClientCommand(command);
     final submit = _submit;
     if (submit == null && !_dispatchPending) return _enter();
+    if (submit == null) {
+      // The queue waits on a selection: the draft joins it, as with Enter.
+      return draft.text.trim().isEmpty ? const [] : _queueDraft();
+    }
     // Command isolation first.
     final draftEmpty = draft.text.trim().isEmpty;
     final queuedCommand = _queue.isNotEmpty && isCommandEntry(_queue.first);
@@ -1759,10 +1934,6 @@ final class ClientModel {
     if (queuedCommand) {
       notice = Notices.sentAlone;
       return const [];
-    }
-    if (submit == null) {
-      // The queue waits on a selection: the draft joins it.
-      return draftEmpty ? const [] : _queueDraft();
     }
     final exchange = submit.exchange;
     if (!submit.admitted || exchange == null || !_running(exchange, submit)) {
@@ -1819,6 +1990,7 @@ final class ClientModel {
     if (_queue.isEmpty) {
       _draftIds.addAll(_queueIds);
       _queueIds.clear();
+      _dispatchPending = false;
     }
     // Behind the entry, the draft's leading `//` loses its escape.
     if (draft.text.startsWith('//')) draft.spliceFront(1, '');
@@ -1931,8 +2103,12 @@ final class ClientModel {
   /// Asks the engine for [model] or [effort]; the queue then waits for the
   /// reply to be drawn before an automatic dispatch (design D11).
   List<Effect> select({String? model, String? effort}) {
+    if (_selectionOutstanding) {
+      notice = Notices.selectionPending;
+      return const [];
+    }
     _selectionOutstanding = true;
-    _selectionAccepted = false;
+    _selectionReplied = false;
     return [
       SendCommand({'type': 'select', 'model': ?model, 'effort': ?effort}),
     ];
@@ -1957,12 +2133,27 @@ final class ClientModel {
       _frames.removeFirst();
     }
     if (frame != null) _drew(frame, mark);
-    if (!_selectionAccepted) return const [];
-    _selectionAccepted = false;
+    return _selectionDrawn();
+  }
+
+  /// A frame drew the outstanding selection's outcome: the queue marked
+  /// `dispatch pending` goes, or else a waiting Enter whose draft did not
+  /// change since.
+  List<Effect> _selectionDrawn() {
+    if (!_selectionOutstanding || !_selectionReplied) return const [];
     _selectionOutstanding = false;
-    if (!_dispatchPending) return const [];
+    _selectionReplied = false;
+    notice ??= _selectionNotice;
+    _selectionNotice = null;
+    final waiting = _waitingEnter;
+    _waitingEnter = null;
+    final dispatch = _dispatchPending;
     _dispatchPending = false;
-    return _dispatchQueue();
+    // Once shutdown starts nothing more is sent.
+    if (_shuttingDown) return const [];
+    if (dispatch) return _dispatchQueue();
+    if (waiting != null && waiting == draft.revision) return _enter();
+    return const [];
   }
 
   /// The frame log entry of the frames the terminal holds.
@@ -2232,6 +2423,20 @@ final class ClientModel {
         final session = event['session'];
         if (model is String) modelName = model;
         if (session is String) this.session = session;
+        if (event['effort'] case final String value) effort = value;
+        if (event['workspace'] case final String value) workspace = value;
+        if (event['models'] case final List<Object?> list) {
+          models = list.whereType<String>().toList();
+        }
+        if (event['efforts'] case final List<Object?> list) {
+          efforts = list.whereType<String>().toList();
+        }
+        if (event['sensorium'] case {'maxTokens': final int cap}) {
+          sensoriumCap = cap;
+        }
+        return const [];
+      case 'compaction_status':
+        _applyStatus(event, always: false);
         return const [];
       case 'prompt':
         final prompt = OpenPrompt.fromJson(event['item']);
@@ -2260,6 +2465,7 @@ final class ClientModel {
         final tree = event['tree'];
         if (offset is int && turn is int && tree is Map<String, Object?>) {
           mirror.applySnapshot(offset, turn, tree);
+          _applyStatus(event, always: true);
           _listUndelivered();
           if (_gapOpen) {
             _gapOpen = false;
@@ -2296,8 +2502,10 @@ final class ClientModel {
     final running = mirror.isValid && _newestExchangeRunning();
     if (!running) {
       _runningSince = null;
-    } else {
-      _runningSince ??= _clock();
+    } else if (_runningSince == null) {
+      _runningSince = _clock();
+      _turnModel = modelName;
+      _turnEffort = effort;
     }
   }
 
@@ -2326,6 +2534,7 @@ final class ClientModel {
     final segments = path.split('/');
     if (segments.length >= 3 && segments[0] == 'body') {
       if (segments[1] == 'calls') _timeCall(segments[2]);
+      if (segments[1] == 'exchanges') _timeExchange(segments[2]);
       if (segments[1] == 'steps') _dropCommittedStream(segments[2]);
     }
   }
@@ -2341,6 +2550,36 @@ final class ClientModel {
     }
     final started = _callStarted.remove(key);
     if (started != null) _elapsed[key] = _clock() - started;
+  }
+
+  /// Notes when this client saw exchange [key] start and end.
+  void _timeExchange(String key) {
+    final node = mirror.get('body/exchanges/$key');
+    if (node is! Map) return;
+    if (node['state'] == 'running') {
+      _exchangeStarted.putIfAbsent(key, _clock);
+      return;
+    }
+    final started = _exchangeStarted.remove(key);
+    if (started != null) _exchangeElapsed[key] = _clock() - started;
+  }
+
+  /// Applies the compaction status [event] carries: a `compaction_status`
+  /// whose `(selection, offset)` is below the last one applied is dropped
+  /// unless [always].
+  void _applyStatus(Map<String, Object?> event, {required bool always}) {
+    final selection = event['selection'];
+    final offset = event['offset'];
+    final status = event['compaction'];
+    if (selection is! int || offset is! int) return;
+    final last = _statusPair;
+    if (!always &&
+        last != null &&
+        (selection < last.$1 || (selection == last.$1 && offset < last.$2))) {
+      return;
+    }
+    _statusPair = (selection, offset);
+    if (status is Map<String, Object?>) compaction = status;
   }
 
   /// A step that committed its output no longer shows its stream.
@@ -2366,7 +2605,10 @@ final class ClientModel {
     final to = event['to'];
     switch (to) {
       case 'select':
-        if (_selectionOutstanding) _selectionAccepted = true;
+        if (event['model'] case final String value) modelName = value;
+        if (event['effort'] case final String value) effort = value;
+        _applyStatus(event, always: true);
+        if (_selectionOutstanding) _selectionReplied = true;
         return;
       case 'answer':
         // The answer was accepted: its prompt is settled and closes.
@@ -2424,11 +2666,19 @@ final class ClientModel {
     }
     if (_dismissals.remove(to) != null) return;
     if (to == 'select') {
-      if (message is String) notice = message;
-      _selectionOutstanding = false;
-      _selectionAccepted = false;
-      if (_dispatchPending) {
+      if (!_selectionOutstanding) return;
+      // Drawn before anything waiting on it moves; a waiting Enter's text
+      // stays in the draft.
+      _selectionReplied = true;
+      _waitingEnter = null;
+      notice = _selectionNotice = message is String
+          ? '${Notices.selectionRefused}: $message'
+          : Notices.selectionRefused;
+      if (_dispatchPending && !_shuttingDown) {
+        // Marked before this refusal, so `done` came first: the queue
+        // goes back, unsent.
         _dispatchPending = false;
+        notice = Notices.queueReturned;
         _returnQueue();
       }
       return;
@@ -2440,7 +2690,10 @@ final class ClientModel {
       if (!_shuttingDown) _returnQueue();
     }
     _returnSend(send);
-    if (send.steer && message is String) notice = message;
+    // The refusal shows, unless a returned command was kept as text.
+    if (message is String && (send.steer || notice != Notices.keptAsText)) {
+      notice = message;
+    }
   }
 
   /// Settles the pending steers whose request the mirror shows: delivered

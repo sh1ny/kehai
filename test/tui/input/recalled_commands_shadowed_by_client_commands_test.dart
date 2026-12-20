@@ -95,8 +95,8 @@ void main() {
 
     // After an edit, Enter follows the ordinary rules: the client command.
     feed(model, [backspace, ...typed('h'), enter]);
-    expect(model.overlay, isA<CommandOverlay>());
-    expect((model.overlay! as CommandOverlay).name, 'effort');
+    expect(model.overlay, isA<PickerOverlay>());
+    expect((model.overlay! as PickerOverlay).name, 'effort');
     expect(model.draft.isEmpty, isTrue);
   });
 }

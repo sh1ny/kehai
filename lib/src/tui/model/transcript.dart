@@ -15,6 +15,7 @@ import '../../client/mirror.dart';
 import '../../client/render.dart' show argumentText;
 import '../safe_text.dart';
 import 'result_loader.dart';
+import 'status_line.dart' show usageFooter;
 
 /// The row under an unfolded card's line that is not loaded yet.
 const loadingText = 'loading…';
@@ -70,6 +71,9 @@ enum BlockKind {
 
   /// A tool call.
   card,
+
+  /// A settled exchange's usage footer.
+  footer,
 }
 
 /// The facts a card shows about its call.
@@ -187,11 +191,14 @@ final class Block {
 /// then per step its steers, its text and its calls in output order.
 ///
 /// A step with no committed text shows [streams] for its turn. [elapsed]
-/// gives the time the client saw each call take, by call key.
+/// gives the time the client saw each call take, by call key, and
+/// [exchangeElapsed] each exchange's, by exchange key. A settled exchange
+/// ends with its usage footer.
 List<Block> blocksOf(
   TreeMirror mirror, {
   Map<int, String> streams = const {},
   Map<String, Duration> elapsed = const {},
+  Map<String, Duration> exchangeElapsed = const {},
 }) {
   if (!mirror.isValid) return const [];
   final exchanges = _map(mirror.get('body/exchanges'));
@@ -215,9 +222,24 @@ List<Block> blocksOf(
         active: node['state'] == 'running',
       ),
     );
-    for (final stepKey in stepsOf[key] ?? const <String>[]) {
+    final keys = stepsOf[key] ?? const <String>[];
+    for (final stepKey in keys) {
       blocks.addAll(
         _stepBlocks(stepKey, _map(steps[stepKey]), calls, streams, elapsed),
+      );
+    }
+    final state = node['state'];
+    if (keys.isNotEmpty && state is String && state != 'running') {
+      blocks.add(
+        Block(
+          key: 'body/exchanges/$key/footer',
+          kind: BlockKind.footer,
+          title: '',
+          text: usageFooter([
+            for (final stepKey in keys) _map(steps[stepKey]),
+          ], elapsed: exchangeElapsed[key]),
+          active: false,
+        ),
       );
     }
   }

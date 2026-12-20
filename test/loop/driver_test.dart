@@ -286,6 +286,8 @@ void main() {
         final block = (request.items.last as UserMessage).text;
         expect(observation['text'], block);
         expect(observation['tokens'], estimateText(block));
+        // The cap in force is recorded with the block (design D23).
+        expect(observation['maxTokens'], SensoriumAllocations.defaultMaxTokens);
         expect(observation['mode'], 'full');
         expect((step['context']! as Map)['block'], observation['tokens']);
         final source = observation['source']! as Map;

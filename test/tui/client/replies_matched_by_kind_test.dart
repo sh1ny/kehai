@@ -1,6 +1,7 @@
 /// terminal-client → Replies matched by kind.
 library;
 
+import 'package:kehai/src/tui/model/client_model.dart' show Notices;
 import 'package:test/test.dart';
 
 import '../../tui/input/composer_support.dart' show exchangeEnds, update;
@@ -110,7 +111,7 @@ void main() {
       'to': 'select',
       'message': 'busy: an exchange is running',
     });
-    expect(model.notice, 'busy: an exchange is running');
+    expect(model.notice, Notices.queueReturned);
     expect(model.dispatchPending, isFalse);
     expect(model.queue, isEmpty);
     expect(model.draft.text, 'waiting');
