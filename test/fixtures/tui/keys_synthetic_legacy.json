@@ -1,0 +1,25 @@
+{
+  "synthetic": true,
+  "terminal": "xterm-compatible without key reporting extensions",
+  "chords": {
+    "Enter": "0d",
+    "Shift+Enter": "0d",
+    "Ctrl+J": "0a",
+    "Alt+M": "1b6d",
+    "Alt+U": "1b75",
+    "Alt+E": "1b65",
+    "Alt+Up": "1b5b313b3341",
+    "Alt+/": "1b2f",
+    "Alt+L": "1b6c",
+    "Esc": "1b",
+    "Ctrl+C": "03",
+    "Ctrl+O": "0f",
+    "Ctrl+D": "04",
+    "PgUp": "1b5b357e",
+    "PgDn": "1b5b367e",
+    "Ctrl+Up": "1b5b313b3541",
+    "Ctrl+Down": "1b5b313b3542",
+    "Ctrl+Home": "1b5b313b3548",
+    "Ctrl+End": "1b5b313b3546"
+  }
+}

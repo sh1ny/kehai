@@ -1,0 +1,954 @@
+{
+  "schema": 1,
+  "probe": "render",
+  "source": "synthetic workloads",
+  "result": "fail",
+  "build": {
+    "revision": "8e6194026cae849d94c896051550babfe21cca11",
+    "dirty": true,
+    "from": "git",
+    "source_sha256": "f65412e44c3e5600d29d67b05536b205e76d3fbb1e98de43d39513e946b694bc",
+    "source_from": "define"
+  },
+  "pubspec_lock": {
+    "_fe_analyzer_shared": "111.0.0",
+    "analyzer": "14.7.0",
+    "ansi_escape_codes": "2.2.1",
+    "archive": "4.7.1",
+    "args": "2.7.0",
+    "async": "2.13.1",
+    "boolean_selector": "2.1.2",
+    "characters": "1.4.1",
+    "cli_config": "0.2.0",
+    "cli_util": "0.6.2",
+    "collection": "1.19.1",
+    "convert": "3.1.2",
+    "coverage": "1.16.2",
+    "crypto": "3.0.8",
+    "equatable": "2.1.0",
+    "ffi": "2.2.0",
+    "ffi_leak_tracker": "0.1.2",
+    "file": "7.0.1",
+    "frontend_server_client": "4.2.0",
+    "glob": "2.2.0",
+    "hotreloader": "4.5.0",
+    "http_multi_server": "3.2.3",
+    "http_parser": "4.1.2",
+    "image": "4.13.1",
+    "io": "1.1.0",
+    "lints": "6.1.0",
+    "logging": "1.3.0",
+    "markdown": "7.4.0",
+    "matcher": "0.12.20",
+    "meta": "1.19.0",
+    "mime": "2.1.0",
+    "nocterm": "0.9.0",
+    "package_config": "3.0.0",
+    "path": "1.9.1",
+    "pointycastle": "4.0.0",
+    "pool": "1.5.3",
+    "posix": "6.5.4",
+    "pub_semver": "2.2.1",
+    "quiver": "3.2.2",
+    "shelf": "1.4.3",
+    "shelf_packages_handler": "3.0.3",
+    "shelf_static": "1.2.1",
+    "shelf_web_socket": "3.0.0",
+    "source_map_stack_trace": "2.1.2",
+    "source_maps": "0.10.14",
+    "source_span": "1.10.2",
+    "stack_trace": "1.12.2",
+    "stream_channel": "2.1.4",
+    "stream_transform": "2.1.2",
+    "string_scanner": "1.4.1",
+    "term_glyph": "1.2.2",
+    "test": "1.34.0",
+    "test_api": "0.7.16",
+    "test_core": "0.6.22",
+    "typed_data": "1.4.0",
+    "vm_service": "15.4.0",
+    "watcher": "1.2.1",
+    "web": "1.1.2",
+    "web_socket": "1.0.1",
+    "web_socket_channel": "3.0.3",
+    "webkit_inspection_protocol": "1.2.1",
+    "win32": "6.4.0",
+    "yaml": "3.1.4",
+    "zmodem": "0.0.6"
+  },
+  "executable": {
+    "path": "F:\\temp\\claude\\s\\242462572004\\scratchpad\\aot\\tui_probe.exe",
+    "sha256": "8938887a7cc61798bc52e7d0d4eeaf2f9a45860ad4b50b9d64be218fb279add2",
+    "script": "F:\\Temp\\claude\\s\\242462572004\\scratchpad\\aot\\tui_probe.exe",
+    "script_sha256": "8938887a7cc61798bc52e7d0d4eeaf2f9a45860ad4b50b9d64be218fb279add2",
+    "aot": true
+  },
+  "renderer": "lazy-list",
+  "workload": {
+    "fixtures": []
+  },
+  "hardware": {
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_processors": 24
+  },
+  "os": {
+    "name": "windows",
+    "version": "\"Windows 11 Pro\" 10.0 (Build 26300)"
+  },
+  "terminal": {
+    "name": "none (null sink)"
+  },
+  "window": {
+    "columns": null,
+    "rows": null
+  },
+  "recorded_at": "2026-12-20T00:07:47.114045Z",
+  "checks": [
+    {
+      "name": "S-A (a) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 665
+      }
+    },
+    {
+      "name": "S-A (b) p95 append ≤ 1 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 323
+      }
+    },
+    {
+      "name": "S-A (c) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 507
+      }
+    },
+    {
+      "name": "S-A (d) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 259
+      }
+    },
+    {
+      "name": "S-A (e) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 259
+      }
+    },
+    {
+      "name": "S-A (f) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 270
+      }
+    },
+    {
+      "name": "S-A (g) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 8746
+      }
+    },
+    {
+      "name": "S-A (h) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 251
+      }
+    },
+    {
+      "name": "S-A (i) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 7029
+      }
+    },
+    {
+      "name": "S-A (j) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 404
+      }
+    },
+    {
+      "name": "S-B (a) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 2153
+      }
+    },
+    {
+      "name": "S-B (b) p95 append ≤ 1 ms",
+      "result": "fail",
+      "detail": {
+        "p95_us": 1436
+      }
+    },
+    {
+      "name": "S-B (c) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 1534
+      }
+    },
+    {
+      "name": "S-B (d) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 940
+      }
+    },
+    {
+      "name": "S-B (e) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 806
+      }
+    },
+    {
+      "name": "S-B (f) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 1223
+      }
+    },
+    {
+      "name": "S-B (g) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 9753
+      }
+    },
+    {
+      "name": "S-B (h) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 1238
+      }
+    },
+    {
+      "name": "S-B (i) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 6700
+      }
+    },
+    {
+      "name": "S-B (j) p95 redraw ≤ 16 ms",
+      "result": "pass",
+      "detail": {
+        "p95_us": 531
+      }
+    }
+  ],
+  "data": {
+    "workloads": [
+      {
+        "workload": "a",
+        "describe": "many short blocks, 5,000 lines, scrolled a page per frame",
+        "digest": "b3d86ffb4e24da12185fc691962ccbdb84799e1b9456af8617b9f0eb8e7ac0b2",
+        "columns": 100,
+        "rows": 30,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 201,
+          "p95": 442,
+          "max": 1096
+        },
+        "paint_us": {
+          "p50": 109,
+          "p95": 152,
+          "max": 941
+        },
+        "diff_us": {
+          "p50": 215,
+          "p95": 252,
+          "max": 683
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 422,
+          "p95": 665,
+          "max": 1339
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "b",
+        "describe": "one 2,000-line block streaming, the others settled (append)",
+        "digest": "09ec6a9701fb60b01055cd7c1b6673c2c703cf140960c46f16d2e6988d439855",
+        "columns": 100,
+        "rows": 30,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 193,
+          "p95": 217,
+          "max": 1184
+        },
+        "paint_us": {
+          "p50": 81,
+          "p95": 89,
+          "max": 99
+        },
+        "diff_us": {
+          "p50": 73,
+          "p95": 104,
+          "max": 124
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 268,
+          "p95": 323,
+          "max": 1262
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "c",
+        "describe": "folded and unfolded cards, toggled per frame",
+        "digest": "f294014b93ad4216dbfa33d8a278301eaf82205d5b3630c0be5c5be616e159eb",
+        "columns": 100,
+        "rows": 30,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 175,
+          "p95": 245,
+          "max": 747
+        },
+        "paint_us": {
+          "p50": 95,
+          "p95": 117,
+          "max": 672
+        },
+        "diff_us": {
+          "p50": 196,
+          "p95": 234,
+          "max": 314
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 372,
+          "p95": 507,
+          "max": 942
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "d",
+        "describe": "a width change per frame",
+        "digest": "f9bc6ec0cdd5ea072a5a566187d52d4e6d4f5deff45d52224daa67a04c52e94d",
+        "columns": 100,
+        "rows": 30,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 178,
+          "p95": 195,
+          "max": 580
+        },
+        "paint_us": {
+          "p50": 101,
+          "p95": 111,
+          "max": 133
+        },
+        "diff_us": {
+          "p50": 56,
+          "p95": 62,
+          "max": 922
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 236,
+          "p95": 259,
+          "max": 1098
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "e",
+        "describe": "ten width changes in a row",
+        "digest": "30eeb1a09b5c485bbadb4ffefcb0bc2d8fb5a9c7923be21069747c8e5b6ebf05",
+        "columns": 100,
+        "rows": 30,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 177,
+          "p95": 192,
+          "max": 594
+        },
+        "paint_us": {
+          "p50": 100,
+          "p95": 110,
+          "max": 316
+        },
+        "diff_us": {
+          "p50": 55,
+          "p95": 61,
+          "max": 344
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 231,
+          "p95": 259,
+          "max": 654
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "f",
+        "describe": "search with no match over 5,000 lines with one 2,000-line block",
+        "digest": "e374475325fb672ec79db29e449ee3cc0af6c14a7bd698d723fb13477a1c832d",
+        "columns": 100,
+        "rows": 30,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 144,
+          "p95": 197,
+          "max": 916
+        },
+        "paint_us": {
+          "p50": 106,
+          "p95": 135,
+          "max": 876
+        },
+        "diff_us": {
+          "p50": 62,
+          "p95": 73,
+          "max": 108
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 207,
+          "p95": 270,
+          "max": 982
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "g",
+        "describe": "one block holding a single 4 MiB line, scrolled, resized and searched",
+        "digest": "71c762f9bdcf1653c068c9108f9963abc46d20e0efe9a61be225bd6cbc9e3e0d",
+        "columns": 100,
+        "rows": 30,
+        "frames": 30,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 6563,
+          "p95": 8618,
+          "max": 9323
+        },
+        "paint_us": {
+          "p50": 184,
+          "p95": 310,
+          "max": 359
+        },
+        "diff_us": {
+          "p50": 65,
+          "p95": 81,
+          "max": 124
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 6628,
+          "p95": 8746,
+          "max": 9393
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "h",
+        "describe": "search with no match over 200,000 one-character blocks",
+        "digest": "83d10921e04da595d825e6e37aee5b31dffd9dd4763100fb2a816bdbdccf4749",
+        "columns": 100,
+        "rows": 30,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 48,
+          "p95": 189,
+          "max": 9145
+        },
+        "paint_us": {
+          "p50": 8,
+          "p95": 16,
+          "max": 9084
+        },
+        "diff_us": {
+          "p50": 60,
+          "p95": 70,
+          "max": 100
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 110,
+          "p95": 251,
+          "max": 9248
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "i",
+        "describe": "one block: a base character and 1 MiB of combining marks, scrolled and resized",
+        "digest": "f4498556326bff462656dc611728ff29c4cddd29be00ac87378fa0b2e7eaa77a",
+        "columns": 100,
+        "rows": 30,
+        "frames": 30,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 4312,
+          "p95": 6951,
+          "max": 7269
+        },
+        "paint_us": {
+          "p50": 186,
+          "p95": 308,
+          "max": 621
+        },
+        "diff_us": {
+          "p50": 67,
+          "p95": 102,
+          "max": 111
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 4385,
+          "p95": 7029,
+          "max": 7363
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "j",
+        "describe": "a width change over 200,000 one-character blocks",
+        "digest": "83d10921e04da595d825e6e37aee5b31dffd9dd4763100fb2a816bdbdccf4749",
+        "columns": 100,
+        "rows": 30,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 63,
+          "p95": 338,
+          "max": 3516
+        },
+        "paint_us": {
+          "p50": 4,
+          "p95": 7,
+          "max": 1363
+        },
+        "diff_us": {
+          "p50": 57,
+          "p95": 129,
+          "max": 4894
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 123,
+          "p95": 404,
+          "max": 4961
+        },
+        "size": "S-A"
+      },
+      {
+        "workload": "a",
+        "describe": "many short blocks, 5,000 lines, scrolled a page per frame",
+        "digest": "b3d86ffb4e24da12185fc691962ccbdb84799e1b9456af8617b9f0eb8e7ac0b2",
+        "columns": 200,
+        "rows": 60,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 391,
+          "p95": 1286,
+          "max": 2235
+        },
+        "paint_us": {
+          "p50": 222,
+          "p95": 261,
+          "max": 1842
+        },
+        "diff_us": {
+          "p50": 549,
+          "p95": 746,
+          "max": 2182
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 944,
+          "p95": 2153,
+          "max": 3491
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "b",
+        "describe": "one 2,000-line block streaming, the others settled (append)",
+        "digest": "09ec6a9701fb60b01055cd7c1b6673c2c703cf140960c46f16d2e6988d439855",
+        "columns": 200,
+        "rows": 60,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 351,
+          "p95": 1192,
+          "max": 1474
+        },
+        "paint_us": {
+          "p50": 161,
+          "p95": 232,
+          "max": 1080
+        },
+        "diff_us": {
+          "p50": 263,
+          "p95": 404,
+          "max": 436
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 627,
+          "p95": 1436,
+          "max": 1799
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "c",
+        "describe": "folded and unfolded cards, toggled per frame",
+        "digest": "f294014b93ad4216dbfa33d8a278301eaf82205d5b3630c0be5c5be616e159eb",
+        "columns": 200,
+        "rows": 60,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 394,
+          "p95": 1032,
+          "max": 1113
+        },
+        "paint_us": {
+          "p50": 189,
+          "p95": 211,
+          "max": 236
+        },
+        "diff_us": {
+          "p50": 497,
+          "p95": 531,
+          "max": 629
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 894,
+          "p95": 1534,
+          "max": 1614
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "d",
+        "describe": "a width change per frame",
+        "digest": "f9bc6ec0cdd5ea072a5a566187d52d4e6d4f5deff45d52224daa67a04c52e94d",
+        "columns": 200,
+        "rows": 60,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 398,
+          "p95": 733,
+          "max": 1331
+        },
+        "paint_us": {
+          "p50": 204,
+          "p95": 231,
+          "max": 1138
+        },
+        "diff_us": {
+          "p50": 210,
+          "p95": 227,
+          "max": 241
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 610,
+          "p95": 940,
+          "max": 1558
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "e",
+        "describe": "ten width changes in a row",
+        "digest": "30eeb1a09b5c485bbadb4ffefcb0bc2d8fb5a9c7923be21069747c8e5b6ebf05",
+        "columns": 200,
+        "rows": 60,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 401,
+          "p95": 579,
+          "max": 925
+        },
+        "paint_us": {
+          "p50": 198,
+          "p95": 256,
+          "max": 550
+        },
+        "diff_us": {
+          "p50": 209,
+          "p95": 288,
+          "max": 837
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 614,
+          "p95": 806,
+          "max": 1764
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "f",
+        "describe": "search with no match over 5,000 lines with one 2,000-line block",
+        "digest": "e374475325fb672ec79db29e449ee3cc0af6c14a7bd698d723fb13477a1c832d",
+        "columns": 200,
+        "rows": 60,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 346,
+          "p95": 991,
+          "max": 1352
+        },
+        "paint_us": {
+          "p50": 226,
+          "p95": 248,
+          "max": 373
+        },
+        "diff_us": {
+          "p50": 234,
+          "p95": 259,
+          "max": 282
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 582,
+          "p95": 1223,
+          "max": 1588
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "g",
+        "describe": "one block holding a single 4 MiB line, scrolled, resized and searched",
+        "digest": "71c762f9bdcf1653c068c9108f9963abc46d20e0efe9a61be225bd6cbc9e3e0d",
+        "columns": 200,
+        "rows": 60,
+        "frames": 30,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 7432,
+          "p95": 9517,
+          "max": 9559
+        },
+        "paint_us": {
+          "p50": 689,
+          "p95": 1656,
+          "max": 1679
+        },
+        "diff_us": {
+          "p50": 240,
+          "p95": 268,
+          "max": 512
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "total_us": {
+          "p50": 7674,
+          "p95": 9753,
+          "max": 9818
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "h",
+        "describe": "search with no match over 200,000 one-character blocks",
+        "digest": "83d10921e04da595d825e6e37aee5b31dffd9dd4763100fb2a816bdbdccf4749",
+        "columns": 200,
+        "rows": 60,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 124,
+          "p95": 919,
+          "max": 1993
+        },
+        "paint_us": {
+          "p50": 12,
+          "p95": 17,
+          "max": 314
+        },
+        "diff_us": {
+          "p50": 228,
+          "p95": 248,
+          "max": 1797
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 0,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 354,
+          "p95": 1238,
+          "max": 2236
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "i",
+        "describe": "one block: a base character and 1 MiB of combining marks, scrolled and resized",
+        "digest": "f4498556326bff462656dc611728ff29c4cddd29be00ac87378fa0b2e7eaa77a",
+        "columns": 200,
+        "rows": 60,
+        "frames": 30,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 5103,
+          "p95": 6456,
+          "max": 6582
+        },
+        "paint_us": {
+          "p50": 704,
+          "p95": 1366,
+          "max": 1410
+        },
+        "diff_us": {
+          "p50": 237,
+          "p95": 303,
+          "max": 916
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 5380,
+          "p95": 6700,
+          "max": 6831
+        },
+        "size": "S-B"
+      },
+      {
+        "workload": "j",
+        "describe": "a width change over 200,000 one-character blocks",
+        "digest": "83d10921e04da595d825e6e37aee5b31dffd9dd4763100fb2a816bdbdccf4749",
+        "columns": 200,
+        "rows": 60,
+        "frames": 100,
+        "warmup": 20,
+        "layout_paint_us": {
+          "p50": 126,
+          "p95": 246,
+          "max": 1055
+        },
+        "paint_us": {
+          "p50": 8,
+          "p95": 10,
+          "max": 12
+        },
+        "diff_us": {
+          "p50": 208,
+          "p95": 229,
+          "max": 353
+        },
+        "emission_us": {
+          "p50": 0,
+          "p95": 1,
+          "max": 1
+        },
+        "total_us": {
+          "p50": 335,
+          "p95": 531,
+          "max": 1264
+        },
+        "size": "S-B"
+      }
+    ],
+    "measured_boundaries": "one monotonic stopwatch per frame: layout_paint = frame start to the end of the root paint (build included); diff = to the first backend write; emission = time inside the backend writes; total = the whole frame",
+    "terminal_flush": "not measured here: null sink; flush time is per terminal"
+  }
+}

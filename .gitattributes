@@ -1,3 +1,6 @@
 # Check out every text file with LF endings on every platform, whatever
 # core.autocrlf says: test fixtures are byte-exact and `dart format` writes LF.
 * text=auto eol=lf
+
+# Recorded terminal input is raw bytes (CR, ESC): never normalise it.
+*.bin binary
