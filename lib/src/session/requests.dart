@@ -7,20 +7,29 @@ library;
 /// recorded node, which holds its `state` and any `outcome` or `reason`, and
 /// gives no permission to execute.
 final class Admission {
-  /// The request was recorded as `admitted` by this call.
-  const Admission.newlyAdmitted() : node = null;
+  /// The request was recorded by this call: as `admitted`, or as `failed`
+  /// with [dropped] when the admission's own decision dropped it.
+  const Admission.newlyAdmitted({this.dropped}) : node = null;
 
   /// The request was already recorded; [node] is a copy of its record.
-  const Admission.existing(Map<String, Object?> this.node);
+  const Admission.existing(Map<String, Object?> this.node) : dropped = null;
+
+  /// The reason a new record was written `failed` instead of `admitted`.
+  final String? dropped;
 
   /// The recorded node of an existing request, or `null` when newly admitted.
   final Map<String, Object?>? node;
 
-  /// Whether this call recorded the admission and may execute the request.
+  /// Whether this call recorded the request. Only one recorded `admitted`
+  /// may be executed.
   bool get isNew => node == null;
 
-  /// The recorded state of an existing request, or `admitted` when new.
-  String get state => node == null ? 'admitted' : node!['state']! as String;
+  /// The recorded state: of an existing request, or of the new record.
+  String get state => node != null
+      ? node!['state']! as String
+      : dropped == null
+      ? 'admitted'
+      : 'failed';
 }
 
 /// A request id that is already recorded under a different fingerprint.
@@ -41,3 +50,31 @@ final class RequestCollision implements Exception {
   @override
   String toString() => 'RequestCollision: $message';
 }
+
+/// A new request refused by the caller's check in the admission's own
+/// decision; nothing was appended.
+final class AdmissionRefused implements Exception {
+  /// Creates the refusal with [reason].
+  const AdmissionRefused(this.reason);
+
+  /// Why the request was not admitted.
+  final String reason;
+
+  @override
+  String toString() => 'AdmissionRefused: $reason';
+}
+
+/// How a steered step's attachment ended at the writer's queue head.
+enum AttachOutcome {
+  /// The step record and every listed steer's completion were appended.
+  attached,
+
+  /// The cancel token had fired: no step, the exchange's steers dropped.
+  cancelled,
+
+  /// The exchange was no longer running: no step, its steers dropped.
+  stale,
+}
+
+/// The text a steer is dropped with: `dropped: <why>`.
+String droppedReason(String why) => 'dropped: $why';

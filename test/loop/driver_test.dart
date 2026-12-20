@@ -143,7 +143,7 @@ ProviderFailure _failure(
 
 void main() {
   group('Sensorium admission', () {
-    test('rewind during build removes captured step without observation or provider call', () async {
+    test('removal during build removes captured step without observation or provider call', () async {
       final captured = Completer<void>();
       final release = Completer<void>();
       final provider = FakeProvider.steps([
@@ -167,7 +167,26 @@ void main() {
         expect(rig.step(1)['state'], 'running');
         expect(rig.step(1), isNot(contains('sensorium')));
         expect(provider.requests, isEmpty);
-        await rig.writer.rewind(0);
+        // A rewind is refused while the turn runs (design D12); the owning
+        // nodes are removed by plain records instead.
+        await expectLater(
+          rig.writer.rewind(0),
+          throwsA(
+            isA<SessionError>().having(
+              (e) => e.reason,
+              'reason',
+              'cannot rewind while a turn runs',
+            ),
+          ),
+        );
+        for (final path in [
+          'body/steps/s-00000001',
+          'body/exchanges/x-00000001',
+        ]) {
+          await rig.writer.apply(
+            JournalRecord(turn: rig.writer.currentTurn, path: path, op: Op.del),
+          );
+        }
         expect(rig.at('body/steps/s-00000001'), isNull);
         expect(rig.at('body/exchanges/x-00000001'), isNull);
       } finally {
@@ -267,6 +286,8 @@ void main() {
         final block = (request.items.last as UserMessage).text;
         expect(observation['text'], block);
         expect(observation['tokens'], estimateText(block));
+        // The cap in force is recorded with the block (design D23).
+        expect(observation['maxTokens'], SensoriumAllocations.defaultMaxTokens);
         expect(observation['mode'], 'full');
         expect((step['context']! as Map)['block'], observation['tokens']);
         final source = observation['source']! as Map;

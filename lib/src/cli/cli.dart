@@ -25,8 +25,13 @@ import '../client/engine_process.dart';
 import '../config/effort.dart';
 import '../config/user_config.dart';
 import '../provider/provider.dart' show CancelToken;
+import '../tui/app/fullscreen_client.dart';
+import '../tui/app/terminal_io.dart';
+import '../tui/clipboard/system_clipboard.dart';
+import '../tui/keys/newline_keys.dart';
 import '../workspace/inventory.dart';
 import 'doctor.dart';
+import 'entry.dart';
 import 'rpc_command.dart';
 import 'settings.dart';
 
@@ -53,10 +58,14 @@ final class CliContext {
     StringSink? err,
     this.interrupts,
     this.stdinTerminalOverride,
+    this.stdoutTerminalOverride,
+    this.fullscreenRunner = runTerminalClient,
+    this.clientInput,
     this.rpcInput,
     this.rpcOutput,
     this.engineStarter = startEngineProcess,
     this.rpcRunner = runRpc,
+    this.rpcWorkspace,
   }) : environment = environment ?? Platform.environment,
        out = out ?? stdout,
        err = err ?? stderr;
@@ -76,6 +85,16 @@ final class CliContext {
   /// Whether standard input is a terminal, or `null` to ask the process.
   final bool? stdinTerminalOverride;
 
+  /// Whether standard output is a terminal, or `null` to ask the process
+  /// (an injected [out] is not one).
+  final bool? stdoutTerminalOverride;
+
+  /// Runs the fullscreen client.
+  final FullscreenRunner fullscreenRunner;
+
+  /// The line client's input lines, or `null` for standard input.
+  final Stream<String>? clientInput;
+
   /// The byte stream `kehai rpc` reads commands from, or `null` for standard
   /// input.
   final Stream<List<int>>? rpcInput;
@@ -89,6 +108,26 @@ final class CliContext {
   /// Starts the RPC engine after command-line validation.
   final RpcRunner rpcRunner;
 
+  /// The workspace `kehai rpc` serves, or `null` for the current directory.
+  final Directory? rpcWorkspace;
+
+  /// The standard destinations whose writes failed; the entry point does not
+  /// flush them again.
+  final Set<StdDestination> abandoned = {};
+
+  /// Whether standard output is a terminal.
+  bool get stdoutIsTerminal {
+    final explicit = stdoutTerminalOverride;
+    if (explicit != null) return explicit;
+    // Output injected in place of standard output is never a terminal.
+    if (!identical(out, stdout)) return false;
+    try {
+      return stdout.hasTerminal;
+    } on Object {
+      return false;
+    }
+  }
+
   /// Whether standard input is a terminal.
   bool get stdinIsTerminal {
     final explicit = stdinTerminalOverride;
@@ -100,6 +139,43 @@ final class CliContext {
     }
   }
 }
+
+/// The executable's main: runs the command line with [args], flushes the
+/// standard destinations that did not fail, and exits with the code.
+///
+/// The process ends explicitly: on Windows a cancelled read of standard input
+/// (login's paste listener) can stay pending and keep it alive. [out], [err],
+/// [input], [environment], [workspace] and [exit] replace the process's own
+/// for tests.
+Future<void> runExecutable(
+  List<String> args, {
+  IOSink? out,
+  IOSink? err,
+  Stream<List<int>>? input,
+  Map<String, String>? environment,
+  Directory? workspace,
+  void Function(int code)? exit,
+}) async {
+  final output = out ?? stdout;
+  final errors = err ?? stderr;
+  final result = await runCliExit(
+    args,
+    environment: environment,
+    out: output,
+    err: errors,
+    rpcInput: input,
+    rpcOutput: output,
+    rpcWorkspace: workspace,
+  );
+  await finishProcess(
+    result,
+    out: output,
+    err: errors,
+    exit: exit ?? _exitProcess,
+  );
+}
+
+void _exitProcess(int code) => exit(code);
 
 /// Runs the `kehai` command line with [args] and returns the exit code.
 ///
@@ -113,10 +189,47 @@ Future<int> runCli(
   StringSink? err,
   Stream<Object?>? interrupts,
   bool? stdinIsTerminal,
+  bool? stdoutIsTerminal,
+  FullscreenRunner fullscreenRunner = runTerminalClient,
+  Stream<String>? clientInput,
   Stream<List<int>>? rpcInput,
   IOSink? rpcOutput,
   EngineStarter engineStarter = startEngineProcess,
   RpcRunner rpcRunner = runRpc,
+}) async => (await runCliExit(
+  args,
+  environment: environment,
+  out: out,
+  err: err,
+  interrupts: interrupts,
+  stdinIsTerminal: stdinIsTerminal,
+  stdoutIsTerminal: stdoutIsTerminal,
+  fullscreenRunner: fullscreenRunner,
+  clientInput: clientInput,
+  rpcInput: rpcInput,
+  rpcOutput: rpcOutput,
+  engineStarter: engineStarter,
+  rpcRunner: rpcRunner,
+)).code;
+
+/// Runs the `kehai` command line like [runCli], and also reports the standard
+/// destinations whose writes failed, which the entry point must not flush
+/// again (spec *Engine exit skips its failed output*).
+Future<CliExit> runCliExit(
+  List<String> args, {
+  Map<String, String>? environment,
+  StringSink? out,
+  StringSink? err,
+  Stream<Object?>? interrupts,
+  bool? stdinIsTerminal,
+  bool? stdoutIsTerminal,
+  FullscreenRunner fullscreenRunner = runTerminalClient,
+  Stream<String>? clientInput,
+  Stream<List<int>>? rpcInput,
+  IOSink? rpcOutput,
+  EngineStarter engineStarter = startEngineProcess,
+  RpcRunner rpcRunner = runRpc,
+  Directory? rpcWorkspace,
 }) async {
   final context = CliContext(
     environment: environment,
@@ -124,11 +237,20 @@ Future<int> runCli(
     err: err,
     interrupts: interrupts,
     stdinTerminalOverride: stdinIsTerminal,
+    stdoutTerminalOverride: stdoutIsTerminal,
+    fullscreenRunner: fullscreenRunner,
+    clientInput: clientInput,
     rpcInput: rpcInput,
     rpcOutput: rpcOutput,
     engineStarter: engineStarter,
     rpcRunner: rpcRunner,
+    rpcWorkspace: rpcWorkspace,
   );
+  final code = await _run(args, context);
+  return (code: code, abandoned: Set.of(context.abandoned));
+}
+
+Future<int> _run(List<String> args, CliContext context) async {
   if (_startsClient(args)) return _runClient(args, context);
   final runner =
       CommandRunner<int>('kehai', 'Kehai headless coding-agent engine.')
@@ -151,6 +273,7 @@ Future<int> runCli(
 
 /// The options of `kehai` run without a subcommand.
 final ArgParser _clientParser = ArgParser()
+  ..addFlag('line', negatable: false, help: 'Run the line client.')
   ..addFlag(
     'resume',
     negatable: false,
@@ -170,14 +293,74 @@ final ArgParser _clientParser = ArgParser()
   );
 
 /// Whether [args] start the interactive client: no arguments, or only the
-/// session, model and effort options.
+/// client choice and the session, model and effort options.
 bool _startsClient(List<String> args) =>
     args.isEmpty ||
-    const ['--resume', '--session', '--model', '--effort', '--trust-vcs'].any(
+    const [
+      '--line',
+      '--resume',
+      '--session',
+      '--model',
+      '--effort',
+      '--trust-vcs',
+    ].any(
       (option) => args.first == option || args.first.startsWith('$option='),
     );
 
-/// Runs the line client, which starts `kehai rpc` as its engine (design D1).
+/// Runs the fullscreen client with the `rpc` options [engineArgs].
+typedef FullscreenRunner = Future<int> Function({
+  required List<String> engineArgs,
+  required EngineStarter starter,
+  required StringSink err,
+  required Map<String, String> environment,
+});
+
+/// Runs the fullscreen client on the process's terminal, with `kehai rpc`
+/// as its engine.
+Future<int> runTerminalClient({
+  required List<String> engineArgs,
+  required EngineStarter starter,
+  required StringSink err,
+  required Map<String, String> environment,
+}) async {
+  final EngineLink engine;
+  try {
+    engine = await starter(engineArgs);
+  } on ProcessException catch (e) {
+    err.writeln('cannot start the engine: ${e.message}');
+    return 1;
+  }
+  final terminal = identifyTerminal(
+    environment,
+    windowsConsole: Platform.isWindows,
+  );
+  final TerminalIo io;
+  try {
+    io = await TerminalIo.open();
+  } on Object catch (e) {
+    engine.kill();
+    err.writeln('cannot open the terminal: $e');
+    return 1;
+  }
+  try {
+    return await runFullscreenClient(
+      engine: engine,
+      input: io.events,
+      backend: io.backend,
+      err: err,
+      qualifiedNewlines: terminal == null
+          ? null
+          : qualifiedNewlineKeys[terminal],
+      clipboard: systemClipboardRoute(),
+    );
+  } finally {
+    await io.close();
+  }
+}
+
+/// Runs the fullscreen client when standard input and output are both
+/// terminals and `--line` is absent, else the line client; either starts
+/// `kehai rpc` as its engine (design D1).
 Future<int> _runClient(List<String> args, CliContext context) async {
   final ArgResults results;
   try {
@@ -199,6 +382,23 @@ Future<int> _runClient(List<String> args, CliContext context) async {
       ..writeln(_clientParser.usage);
     return exitUsage;
   }
+  final engineArgs = [
+    if (results.flag('trust-vcs')) '--trust-vcs',
+    if (results.flag('resume')) '--resume',
+    if (results.option('session') case final id?) ...['--session', id],
+    if (results.option('model') case final model?) ...['--model', model],
+    if (results.option('effort') case final effort?) ...['--effort', effort],
+  ];
+  if (!results.flag('line') &&
+      context.stdinIsTerminal &&
+      context.stdoutIsTerminal) {
+    return context.fullscreenRunner(
+      engineArgs: engineArgs,
+      starter: context.engineStarter,
+      err: context.err,
+      environment: context.environment,
+    );
+  }
   // Only the real process owns the console; an injected run must not touch it.
   final owned = context.interrupts == null;
   final restoreConsole = owned ? useUtf8ConsoleIfAttached() : () {};
@@ -206,21 +406,13 @@ Future<int> _runClient(List<String> args, CliContext context) async {
       context.interrupts ?? ProcessSignal.sigint.watch().asBroadcastStream();
   // A Ctrl-C at a Windows console ends standard input; read on past it.
   final Stream<String> input =
-      owned && Platform.isWindows && context.stdinIsTerminal
-      ? windowsConsoleLines(interrupts)
-      : stdin.transform(utf8.decoder).transform(const LineSplitter());
+      context.clientInput ??
+      (owned && Platform.isWindows && context.stdinIsTerminal
+          ? windowsConsoleLines(interrupts)
+          : stdin.transform(utf8.decoder).transform(const LineSplitter()));
   try {
     return await runLineClient(
-      engineArgs: [
-        if (results.flag('trust-vcs')) '--trust-vcs',
-        if (results.flag('resume')) '--resume',
-        if (results.option('session') case final id?) ...['--session', id],
-        if (results.option('model') case final model?) ...['--model', model],
-        if (results.option('effort') case final effort?) ...[
-          '--effort',
-          effort,
-        ],
-      ],
+      engineArgs: engineArgs,
       input: input,
       out: context.out,
       err: context.err,
@@ -486,11 +678,16 @@ class _RpcCommand extends _KehaiCommand {
       context.err.writeln(e.message);
       return exitFailure;
     }
+    // A failed RPC output is abandoned: the entry point never awaits it again.
+    final output = WatchedSink(
+      context.rpcOutput ?? stdout,
+      () => context.abandoned.add(StdDestination.stdout),
+    );
     return context.rpcRunner(
       settings: settings,
-      workspace: Directory.current,
+      workspace: context.rpcWorkspace ?? Directory.current,
       input: context.rpcInput ?? stdin,
-      output: context.rpcOutput ?? stdout,
+      output: output,
       resume: results.flag('resume'),
       sessionId: results.option('session'),
       modelFlag: results.option('model'),

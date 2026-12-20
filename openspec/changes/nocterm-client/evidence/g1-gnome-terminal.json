@@ -1,0 +1,637 @@
+{
+  "schema": 1,
+  "gate": "G1",
+  "task": "3.8",
+  "terminal": "GNOME Terminal",
+  "result": "fail",
+  "judged_by": "replay of the recorded bytes through the probe at 0f9ac50; the live verdicts are kept beside it",
+  "notes": [
+    "Both runs end the pasted text without the fixture's two trailing newlines: the recorded bytes show the end marker directly after the last word, so GNOME Terminal (or the WSLg clipboard bridge) never sent them. The client decoded exactly what arrived.",
+    "The window stayed at 100x30 for both runs, so S-B (200x60) was not reached on GNOME Terminal.",
+    "The live runs named the terminal \"Windows Terminal\": the probe at 269f2ea read a WT_SESSION variable inherited from the WSL launcher before VTE_VERSION. The keys run at 0f9ac50 identifies GNOME Terminal 7600 in the same setup."
+  ],
+  "runs": [
+    {
+      "requested_size": "S-A",
+      "window": {
+        "columns": 100,
+        "rows": 30
+      },
+      "live_result": "fail",
+      "live_failed": [
+        "text equals the fixture after CR LF and CR become LF"
+      ],
+      "replay_result": "fail",
+      "replay_failed": [
+        "text equals the fixture after CR LF and CR become LF"
+      ],
+      "recording": "recordings/gnome-paste-100x30.bin",
+      "recording_sha256": "4b6a05ab69ba9504403962ac42aab3e47bf490a7d8872e8b15a7390aa6b87618",
+      "live": {
+        "schema": 1,
+        "probe": "paste",
+        "source": "terminal",
+        "result": "fail",
+        "build": {
+          "revision": "269f2ea3d9a4ea85bcce403c672137ffe21d074d",
+          "from": "define",
+          "source_sha256": "27ac0c3fd213fe1c575f7b51f60c4103b2054e8d659a8e771a85728f60eca046",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "owner-run/tui_probe-linux",
+          "sha256": "610e6d10e9382ba07655a61c359336279e0f277160825ef8280b9011bdd3c952",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": [
+            {
+              "name": "test/fixtures/tui/paste_200.txt",
+              "sha256": "fb16f73af8f1f271f462d021bdb331df24660214882eedc4525d8f2461741e1e"
+            }
+          ]
+        },
+        "hardware": {
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13700K",
+          "logical_processors": 6
+        },
+        "os": {
+          "name": "linux",
+          "version": "Linux 6.18.33.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026"
+        },
+        "terminal": {
+          "name": "Windows Terminal",
+          "version": null,
+          "term": "xterm-256color",
+          "wsl": "Ubuntu"
+        },
+        "window": {
+          "columns": 100,
+          "rows": 30
+        },
+        "recorded_at": "2026-12-20T10:27:49.833724Z",
+        "checks": [
+          {
+            "name": "delimited by bracketed paste markers",
+            "result": "pass"
+          },
+          {
+            "name": "exactly one paste event",
+            "result": "pass",
+            "detail": {
+              "paste_events": 1
+            }
+          },
+          {
+            "name": "text equals the fixture after CR LF and CR become LF",
+            "result": "fail",
+            "detail": {
+              "expected_length": 11054,
+              "actual_length": 11052,
+              "first_difference": 11052
+            }
+          },
+          {
+            "name": "no submit",
+            "result": "pass"
+          },
+          {
+            "name": "no OSC 52 in the output bytes",
+            "result": "pass"
+          }
+        ],
+        "data": {
+          "events": [
+            "PasteEvent(11052 chars)"
+          ]
+        }
+      },
+      "replay": {
+        "schema": 1,
+        "probe": "paste",
+        "source": "fixture",
+        "result": "fail",
+        "build": {
+          "revision": "0f9ac503ac05ff4afeab00cb8664dbe3b969e2d8",
+          "from": "define",
+          "source_sha256": "70ef7b2c3ac3a6858d9f09056c140cc1eea7b0db7f3dd246ca56447ec9d28a4e",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "tui_probe.exe (replay build of 0f9ac50)",
+          "sha256": "4f711353e405d9fcc433cd51af25bb6ea604d83b75762fb64996ac4d9446dcdb",
+          "script": "tui_probe.exe (replay build of 0f9ac50)",
+          "script_sha256": "4f711353e405d9fcc433cd51af25bb6ea604d83b75762fb64996ac4d9446dcdb",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": [
+            {
+              "name": "test/fixtures/tui/paste_200.txt",
+              "sha256": "fb16f73af8f1f271f462d021bdb331df24660214882eedc4525d8f2461741e1e"
+            },
+            {
+              "name": "owner-run/evidence/gnome-paste-100x30.bin",
+              "sha256": "4b6a05ab69ba9504403962ac42aab3e47bf490a7d8872e8b15a7390aa6b87618"
+            }
+          ]
+        },
+        "hardware": {
+          "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+          "logical_processors": 24
+        },
+        "os": {
+          "name": "windows",
+          "version": "\"Windows 11 Pro\" 10.0 (Build 26300)"
+        },
+        "terminal": {
+          "name": "none (replay of the recorded bytes)"
+        },
+        "recorded_at": "2026-12-20T11:12:35.549977Z",
+        "checks": [
+          {
+            "name": "delimited by bracketed paste markers",
+            "result": "pass"
+          },
+          {
+            "name": "exactly one paste event",
+            "result": "pass",
+            "detail": {
+              "paste_events": 1
+            }
+          },
+          {
+            "name": "text equals the fixture after CR LF and CR become LF",
+            "result": "fail",
+            "detail": {
+              "expected_length": 11054,
+              "actual_length": 11052,
+              "first_difference": 11052
+            }
+          },
+          {
+            "name": "no submit",
+            "result": "pass"
+          },
+          {
+            "name": "no OSC 52 in the output bytes",
+            "result": "pass"
+          }
+        ],
+        "data": {
+          "events": [
+            "Focus(true)",
+            "Focus(false)",
+            "Focus(true)",
+            "PasteEvent(11052 chars)"
+          ]
+        }
+      }
+    },
+    {
+      "requested_size": "S-B",
+      "window": {
+        "columns": 100,
+        "rows": 30
+      },
+      "live_result": "fail",
+      "live_failed": [
+        "text equals the fixture after CR LF and CR become LF"
+      ],
+      "replay_result": "fail",
+      "replay_failed": [
+        "text equals the fixture after CR LF and CR become LF"
+      ],
+      "recording": "recordings/gnome-paste-200x60.bin",
+      "recording_sha256": "4b6a05ab69ba9504403962ac42aab3e47bf490a7d8872e8b15a7390aa6b87618",
+      "live": {
+        "schema": 1,
+        "probe": "paste",
+        "source": "terminal",
+        "result": "fail",
+        "build": {
+          "revision": "269f2ea3d9a4ea85bcce403c672137ffe21d074d",
+          "from": "define",
+          "source_sha256": "27ac0c3fd213fe1c575f7b51f60c4103b2054e8d659a8e771a85728f60eca046",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "owner-run/tui_probe-linux",
+          "sha256": "610e6d10e9382ba07655a61c359336279e0f277160825ef8280b9011bdd3c952",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": [
+            {
+              "name": "test/fixtures/tui/paste_200.txt",
+              "sha256": "fb16f73af8f1f271f462d021bdb331df24660214882eedc4525d8f2461741e1e"
+            }
+          ]
+        },
+        "hardware": {
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13700K",
+          "logical_processors": 6
+        },
+        "os": {
+          "name": "linux",
+          "version": "Linux 6.18.33.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026"
+        },
+        "terminal": {
+          "name": "Windows Terminal",
+          "version": null,
+          "term": "xterm-256color",
+          "wsl": "Ubuntu"
+        },
+        "window": {
+          "columns": 100,
+          "rows": 30
+        },
+        "recorded_at": "2026-12-20T10:29:02.741243Z",
+        "checks": [
+          {
+            "name": "delimited by bracketed paste markers",
+            "result": "pass"
+          },
+          {
+            "name": "exactly one paste event",
+            "result": "pass",
+            "detail": {
+              "paste_events": 1
+            }
+          },
+          {
+            "name": "text equals the fixture after CR LF and CR become LF",
+            "result": "fail",
+            "detail": {
+              "expected_length": 11054,
+              "actual_length": 11052,
+              "first_difference": 11052
+            }
+          },
+          {
+            "name": "no submit",
+            "result": "pass"
+          },
+          {
+            "name": "no OSC 52 in the output bytes",
+            "result": "pass"
+          }
+        ],
+        "data": {
+          "events": [
+            "PasteEvent(11052 chars)"
+          ]
+        }
+      },
+      "replay": {
+        "schema": 1,
+        "probe": "paste",
+        "source": "fixture",
+        "result": "fail",
+        "build": {
+          "revision": "0f9ac503ac05ff4afeab00cb8664dbe3b969e2d8",
+          "from": "define",
+          "source_sha256": "70ef7b2c3ac3a6858d9f09056c140cc1eea7b0db7f3dd246ca56447ec9d28a4e",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "tui_probe.exe (replay build of 0f9ac50)",
+          "sha256": "4f711353e405d9fcc433cd51af25bb6ea604d83b75762fb64996ac4d9446dcdb",
+          "script": "tui_probe.exe (replay build of 0f9ac50)",
+          "script_sha256": "4f711353e405d9fcc433cd51af25bb6ea604d83b75762fb64996ac4d9446dcdb",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": [
+            {
+              "name": "test/fixtures/tui/paste_200.txt",
+              "sha256": "fb16f73af8f1f271f462d021bdb331df24660214882eedc4525d8f2461741e1e"
+            },
+            {
+              "name": "owner-run/evidence/gnome-paste-200x60.bin",
+              "sha256": "4b6a05ab69ba9504403962ac42aab3e47bf490a7d8872e8b15a7390aa6b87618"
+            }
+          ]
+        },
+        "hardware": {
+          "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+          "logical_processors": 24
+        },
+        "os": {
+          "name": "windows",
+          "version": "\"Windows 11 Pro\" 10.0 (Build 26300)"
+        },
+        "terminal": {
+          "name": "none (replay of the recorded bytes)"
+        },
+        "recorded_at": "2026-12-20T11:12:36.553275Z",
+        "checks": [
+          {
+            "name": "delimited by bracketed paste markers",
+            "result": "pass"
+          },
+          {
+            "name": "exactly one paste event",
+            "result": "pass",
+            "detail": {
+              "paste_events": 1
+            }
+          },
+          {
+            "name": "text equals the fixture after CR LF and CR become LF",
+            "result": "fail",
+            "detail": {
+              "expected_length": 11054,
+              "actual_length": 11052,
+              "first_difference": 11052
+            }
+          },
+          {
+            "name": "no submit",
+            "result": "pass"
+          },
+          {
+            "name": "no OSC 52 in the output bytes",
+            "result": "pass"
+          }
+        ],
+        "data": {
+          "events": [
+            "Focus(true)",
+            "Focus(false)",
+            "Focus(true)",
+            "PasteEvent(11052 chars)"
+          ]
+        }
+      }
+    }
+  ]
+}

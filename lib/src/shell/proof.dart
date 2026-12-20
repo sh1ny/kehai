@@ -37,6 +37,10 @@ const String _forbidden = ';&|<>()\$`\n\r~#\\';
 /// Glob characters; they are not allowed anywhere in a command.
 const String _glob = '*?[]{}';
 
+/// One word of a simple command: its text with quotes removed, and whether
+/// any part of it was quoted.
+typedef ShellWord = ({String text, bool quoted});
+
 /// The argv of [command] when it is one simple command, else null.
 ///
 /// This is the shape check of the proof without the program tables: words
@@ -45,10 +49,16 @@ const String _glob = '*?[]{}';
 /// forbidden character outside single quotes, a glob character anywhere, an
 /// unterminated quote, an empty command or a leading `NAME=value` assignment
 /// gives null.
-List<String>? tokenizeSimple(String command) {
-  final words = <String>[];
+List<String>? tokenizeSimple(String command) =>
+    tokenizeWords(command)?.map((w) => w.text).toList();
+
+/// The words of [command] as [tokenizeSimple] reads them, each with whether
+/// any part of it was quoted; null exactly when [tokenizeSimple] gives null.
+List<ShellWord>? tokenizeWords(String command) {
+  final words = <ShellWord>[];
   final word = StringBuffer();
   var inWord = false;
+  var quoted = false;
   var i = 0;
   while (i < command.length) {
     final c = command[i];
@@ -56,23 +66,26 @@ List<String>? tokenizeSimple(String command) {
     if (c == "'") {
       final end = command.indexOf("'", i + 1);
       if (end < 0) return null;
-      final quoted = command.substring(i + 1, end);
-      if (quoted.split('').any(_glob.contains)) return null;
-      word.write(quoted);
+      final inner = command.substring(i + 1, end);
+      if (inner.split('').any(_glob.contains)) return null;
+      word.write(inner);
       inWord = true;
+      quoted = true;
       i = end + 1;
     } else if (c == '"') {
       final end = command.indexOf('"', i + 1);
       if (end < 0) return null;
-      final quoted = command.substring(i + 1, end);
-      if (quoted.split('').any((ch) => r'$`\'.contains(ch))) return null;
-      word.write(quoted);
+      final inner = command.substring(i + 1, end);
+      if (inner.split('').any((ch) => r'$`\'.contains(ch))) return null;
+      word.write(inner);
       inWord = true;
+      quoted = true;
       i = end + 1;
     } else if (c == ' ' || c == '\t') {
-      if (inWord) words.add(word.toString());
+      if (inWord) words.add((text: word.toString(), quoted: quoted));
       word.clear();
       inWord = false;
+      quoted = false;
       i++;
     } else if (_forbidden.contains(c)) {
       return null;
@@ -82,8 +95,8 @@ List<String>? tokenizeSimple(String command) {
       i++;
     }
   }
-  if (inWord) words.add(word.toString());
-  if (words.isEmpty || _assignment.hasMatch(words.first)) return null;
+  if (inWord) words.add((text: word.toString(), quoted: quoted));
+  if (words.isEmpty || _assignment.hasMatch(words.first.text)) return null;
   return words;
 }
 

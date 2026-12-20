@@ -1,0 +1,1720 @@
+{
+  "schema": 1,
+  "gate": "G2",
+  "task": "3.9",
+  "result": "pass",
+  "not_measured": [
+    "A3 DEC 2026 synchronized output",
+    "A4 OSC 52 handling",
+    "A6 clipboard route, arrival, successive and killed-helper copies",
+    "A7 recovery after a partial ESC [ 2 and a partial OSC 52 string",
+    "A8 Win32 copy read back with Get-Clipboard"
+  ],
+  "notes": [
+    "The probe has no checks for A3, A4, A6, A7 and A8: the clipboard and output code they exercise is built in later groups.",
+    "GNOME Terminal sends 0x0d for Shift+Enter, so Ctrl+J is its only newline key distinct from Enter.",
+    "The GNOME run also holds the seven Linux PTY checks of task 3.3; all pass."
+  ],
+  "terminals": [
+    {
+      "terminal": "Windows Terminal",
+      "result": "pass",
+      "failed": [],
+      "newline_keys": [
+        "Shift+Enter",
+        "Ctrl+J"
+      ],
+      "enter_bytes": "1b5b31333b32383b31333b313b303b315f1b5b31333b32383b31333b303b303b315f",
+      "ctrl_j_bytes": "1b5b3130363b3575",
+      "recording": "recordings/wt-keys-bytes.json",
+      "live": {
+        "schema": 1,
+        "probe": "keys",
+        "source": "terminal",
+        "result": "pass",
+        "build": {
+          "revision": "fae23caeac7b3b1b524408a36433645c2beec905",
+          "from": "define",
+          "source_sha256": "52e20de1193fe47e2d0d43b8ba906332affed2ec4649d2936cb7c914f5d60aff",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "owner-run/tui_probe.exe",
+          "sha256": "50657678f71b5ffaad93a70c2b5f6c408fc7211e6b0b81cd0f529d122a610d86",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": []
+        },
+        "hardware": {
+          "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+          "logical_processors": 24
+        },
+        "os": {
+          "name": "windows",
+          "version": "\"Windows 11 Pro\" 10.0 (Build 26300)"
+        },
+        "terminal": {
+          "name": "Windows Terminal",
+          "version": null,
+          "term": null,
+          "markers": [
+            "WT_SESSION"
+          ]
+        },
+        "window": {
+          "columns": 100,
+          "rows": 30
+        },
+        "recorded_at": "2026-12-20T10:50:19.657519Z",
+        "checks": [
+          {
+            "name": "Enter arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Enter reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Enter is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Esc arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Esc reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Esc is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp arrives",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn arrives",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "a newline key arrives distinct from Enter",
+            "result": "pass",
+            "detail": {
+              "newline_keys": [
+                "Shift+Enter",
+                "Ctrl+J"
+              ]
+            }
+          }
+        ],
+        "data": {
+          "chords": {
+            "Enter": {
+              "bytes": "1b5b31333b32383b31333b313b303b315f1b5b31333b32383b31333b303b303b315f",
+              "event": "enter::",
+              "actions": {
+                "composer": "submit",
+                "prompt": "choose",
+                "overlay": "choose",
+                "tooSmall": null
+              }
+            },
+            "Shift+Enter": {
+              "bytes": "1b0d",
+              "event": "enter::A",
+              "actions": {
+                "composer": "newline",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Ctrl+J": {
+              "bytes": "1b5b3130363b3575",
+              "event": "char:j:C",
+              "actions": {
+                "composer": "newline",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+M": {
+              "bytes": "1b5b3130393b3375",
+              "event": "char:m:A",
+              "actions": {
+                "composer": "steer",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+U": {
+              "bytes": "1b5b3131373b3375",
+              "event": "char:u:A",
+              "actions": {
+                "composer": "undeliveredSteers",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+E": {
+              "bytes": "1b5b3130313b3375",
+              "event": "char:e:A",
+              "actions": {
+                "composer": "expandChip",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+Up": {
+              "bytes": "1b5b313b3341",
+              "event": "up::A",
+              "actions": {
+                "composer": "pullQueued",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+/": {
+              "bytes": "1b5b34373b3375",
+              "event": "char:/:A",
+              "actions": {
+                "composer": "search",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+L": {
+              "bytes": "1b5b3130383b3375",
+              "event": "char:l:A",
+              "actions": {
+                "composer": "redraw",
+                "prompt": "redraw",
+                "overlay": "redraw",
+                "tooSmall": null
+              }
+            },
+            "Esc": {
+              "bytes": "1b5b32373b31323975",
+              "event": "escape::",
+              "actions": {
+                "composer": "escape",
+                "prompt": "escape",
+                "overlay": "escape",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+C": {
+              "bytes": "1b5b39393b3575",
+              "event": "char:c:C",
+              "actions": {
+                "composer": "cancel",
+                "prompt": "cancel",
+                "overlay": "cancel",
+                "tooSmall": "cancel"
+              }
+            },
+            "Ctrl+O": {
+              "bytes": "1b5b3131313b3575",
+              "event": "char:o:C",
+              "actions": {
+                "composer": "detailOrFold",
+                "prompt": "detailOrFold",
+                "overlay": "detailOrFold",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+D": {
+              "bytes": "1b5b3130303b3575",
+              "event": "char:d:C",
+              "actions": {
+                "composer": "quit",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "PgUp": {
+              "bytes": "1b5b357e",
+              "event": "pageUp::",
+              "actions": {
+                "composer": "pageUp",
+                "prompt": "pageUp",
+                "overlay": "pageUp",
+                "tooSmall": null
+              }
+            },
+            "PgDn": {
+              "bytes": "1b5b367e",
+              "event": "pageDown::",
+              "actions": {
+                "composer": "pageDown",
+                "prompt": "pageDown",
+                "overlay": "pageDown",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Up": {
+              "bytes": "1b5b313b3541",
+              "event": "up::C",
+              "actions": {
+                "composer": "lineUp",
+                "prompt": "lineUp",
+                "overlay": "lineUp",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Down": {
+              "bytes": "1b5b313b3542",
+              "event": "down::C",
+              "actions": {
+                "composer": "lineDown",
+                "prompt": "lineDown",
+                "overlay": "lineDown",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Home": {
+              "bytes": "1b5b313b3548",
+              "event": "home::C",
+              "actions": {
+                "composer": "scrollTop",
+                "prompt": "scrollTop",
+                "overlay": "scrollTop",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+End": {
+              "bytes": "1b5b313b3546",
+              "event": "end::C",
+              "actions": {
+                "composer": "scrollEnd",
+                "prompt": "scrollEnd",
+                "overlay": "scrollEnd",
+                "tooSmall": null
+              }
+            }
+          },
+          "enter_bytes": "1b5b31333b32383b31333b313b303b315f1b5b31333b32383b31333b303b303b315f",
+          "ctrl_j_bytes": "1b5b3130363b3575",
+          "newline_keys": [
+            "Shift+Enter",
+            "Ctrl+J"
+          ]
+        }
+      }
+    },
+    {
+      "terminal": "conhost",
+      "result": "pass",
+      "failed": [],
+      "newline_keys": [
+        "Shift+Enter",
+        "Ctrl+J"
+      ],
+      "enter_bytes": "1b5b31333b32383b31333b313b33323b315f",
+      "ctrl_j_bytes": "1b5b37343b33363b31303b313b34303b315f",
+      "recording": "recordings/conhost-keys-bytes.json",
+      "live": {
+        "schema": 1,
+        "probe": "keys",
+        "source": "terminal",
+        "result": "pass",
+        "build": {
+          "revision": "fae23caeac7b3b1b524408a36433645c2beec905",
+          "from": "define",
+          "source_sha256": "52e20de1193fe47e2d0d43b8ba906332affed2ec4649d2936cb7c914f5d60aff",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "owner-run/tui_probe.exe",
+          "sha256": "50657678f71b5ffaad93a70c2b5f6c408fc7211e6b0b81cd0f529d122a610d86",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": []
+        },
+        "hardware": {
+          "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+          "logical_processors": 24
+        },
+        "os": {
+          "name": "windows",
+          "version": "\"Windows 11 Pro\" 10.0 (Build 26300)"
+        },
+        "terminal": {
+          "name": "conhost",
+          "version": null,
+          "term": null,
+          "markers": []
+        },
+        "window": {
+          "columns": 120,
+          "rows": 30
+        },
+        "recorded_at": "2026-12-20T10:51:36.760588Z",
+        "checks": [
+          {
+            "name": "Enter arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Enter reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Enter is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Esc arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Esc reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Esc is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp arrives",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn arrives",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "a newline key arrives distinct from Enter",
+            "result": "pass",
+            "detail": {
+              "newline_keys": [
+                "Shift+Enter",
+                "Ctrl+J"
+              ]
+            }
+          }
+        ],
+        "data": {
+          "chords": {
+            "Enter": {
+              "bytes": "1b5b31333b32383b31333b313b33323b315f",
+              "event": "enter::",
+              "actions": {
+                "composer": "submit",
+                "prompt": "choose",
+                "overlay": "choose",
+                "tooSmall": null
+              }
+            },
+            "Shift+Enter": {
+              "bytes": "1b5b31333b32383b31333b313b34383b315f",
+              "event": "enter::S",
+              "actions": {
+                "composer": "newline",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Ctrl+J": {
+              "bytes": "1b5b37343b33363b31303b313b34303b315f",
+              "event": "char:j:C",
+              "actions": {
+                "composer": "newline",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+M": {
+              "bytes": "1b5b37373b35303b3130393b313b33343b315f",
+              "event": "char:m:A",
+              "actions": {
+                "composer": "steer",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+U": {
+              "bytes": "1b5b38353b32323b3131373b313b33343b315f",
+              "event": "char:u:A",
+              "actions": {
+                "composer": "undeliveredSteers",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+E": {
+              "bytes": "1b5b36393b31383b3130313b313b33343b315f",
+              "event": "char:e:A",
+              "actions": {
+                "composer": "expandChip",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+Up": {
+              "bytes": "1b5b33383b37323b303b313b3239303b315f",
+              "event": "up::A",
+              "actions": {
+                "composer": "pullQueued",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+/": {
+              "bytes": "1b5b3139313b35333b34373b313b33343b315f",
+              "event": "char:/:A",
+              "actions": {
+                "composer": "search",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+L": {
+              "bytes": "1b5b37363b33383b3130383b313b33343b315f",
+              "event": "char:l:A",
+              "actions": {
+                "composer": "redraw",
+                "prompt": "redraw",
+                "overlay": "redraw",
+                "tooSmall": null
+              }
+            },
+            "Esc": {
+              "bytes": "1b5b32373b313b32373b313b33323b315f",
+              "event": "escape::",
+              "actions": {
+                "composer": "escape",
+                "prompt": "escape",
+                "overlay": "escape",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+C": {
+              "bytes": "1b5b36373b34363b333b313b34303b315f",
+              "event": "char:c:C",
+              "actions": {
+                "composer": "cancel",
+                "prompt": "cancel",
+                "overlay": "cancel",
+                "tooSmall": "cancel"
+              }
+            },
+            "Ctrl+O": {
+              "bytes": "1b5b37393b32343b31353b313b34303b315f",
+              "event": "char:o:C",
+              "actions": {
+                "composer": "detailOrFold",
+                "prompt": "detailOrFold",
+                "overlay": "detailOrFold",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+D": {
+              "bytes": "1b5b36383b33323b343b313b34303b315f",
+              "event": "char:d:C",
+              "actions": {
+                "composer": "quit",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "PgUp": {
+              "bytes": "1b5b33333b37333b303b313b3238383b315f",
+              "event": "pageUp::",
+              "actions": {
+                "composer": "pageUp",
+                "prompt": "pageUp",
+                "overlay": "pageUp",
+                "tooSmall": null
+              }
+            },
+            "PgDn": {
+              "bytes": "1b5b33343b38313b303b313b3238383b315f",
+              "event": "pageDown::",
+              "actions": {
+                "composer": "pageDown",
+                "prompt": "pageDown",
+                "overlay": "pageDown",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Up": {
+              "bytes": "1b5b33383b37323b303b313b3239363b315f",
+              "event": "up::C",
+              "actions": {
+                "composer": "lineUp",
+                "prompt": "lineUp",
+                "overlay": "lineUp",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Down": {
+              "bytes": "1b5b34303b38303b303b313b3239363b315f",
+              "event": "down::C",
+              "actions": {
+                "composer": "lineDown",
+                "prompt": "lineDown",
+                "overlay": "lineDown",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Home": {
+              "bytes": "1b5b33363b37313b303b313b3239363b315f",
+              "event": "home::C",
+              "actions": {
+                "composer": "scrollTop",
+                "prompt": "scrollTop",
+                "overlay": "scrollTop",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+End": {
+              "bytes": "1b5b33353b37393b303b313b3239363b315f",
+              "event": "end::C",
+              "actions": {
+                "composer": "scrollEnd",
+                "prompt": "scrollEnd",
+                "overlay": "scrollEnd",
+                "tooSmall": null
+              }
+            }
+          },
+          "enter_bytes": "1b5b31333b32383b31333b313b33323b315f",
+          "ctrl_j_bytes": "1b5b37343b33363b31303b313b34303b315f",
+          "newline_keys": [
+            "Shift+Enter",
+            "Ctrl+J"
+          ]
+        }
+      }
+    },
+    {
+      "terminal": "GNOME Terminal",
+      "result": "pass",
+      "failed": [],
+      "newline_keys": [
+        "Ctrl+J"
+      ],
+      "enter_bytes": "0d",
+      "ctrl_j_bytes": "0a",
+      "recording": "recordings/gnome-keys-bytes.json",
+      "live": {
+        "schema": 1,
+        "probe": "keys",
+        "source": "terminal",
+        "result": "pass",
+        "build": {
+          "revision": "0f9ac503ac05ff4afeab00cb8664dbe3b969e2d8",
+          "from": "define",
+          "source_sha256": "70ef7b2c3ac3a6858d9f09056c140cc1eea7b0db7f3dd246ca56447ec9d28a4e",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "owner-run/tui_probe-linux",
+          "sha256": "0ab1bd202b1650059c731318c331bfe931a340bf8c2c43e7fb9ac7c40d145a6f",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": []
+        },
+        "hardware": {
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13700K",
+          "logical_processors": 6
+        },
+        "os": {
+          "name": "linux",
+          "version": "Linux 6.18.33.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026"
+        },
+        "terminal": {
+          "name": "GNOME Terminal",
+          "version": "7600",
+          "term": "xterm-256color",
+          "wsl": "Ubuntu",
+          "markers": [
+            "GNOME_TERMINAL_SCREEN",
+            "GNOME_TERMINAL_SERVICE",
+            "VTE_VERSION"
+          ]
+        },
+        "window": {
+          "columns": 100,
+          "rows": 30
+        },
+        "recorded_at": "2026-12-20T11:10:39.090104Z",
+        "checks": [
+          {
+            "name": "Enter arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Enter reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Enter is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+M is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+U is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+E is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+Up is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+/ is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Alt+L is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Esc arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Esc reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Esc is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+C is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+O is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+D is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp arrives",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "PgUp is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn arrives",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "PgDn is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Up is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Down is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+Home is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End arrives",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End reaches its action in each layer",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+End is distinct",
+            "result": "pass"
+          },
+          {
+            "name": "Ctrl+J arrives as a distinct newline",
+            "result": "pass",
+            "detail": {
+              "newline_keys": [
+                "Ctrl+J"
+              ]
+            }
+          },
+          {
+            "name": "PTY: pasted interrupt character",
+            "result": "pass",
+            "detail": {
+              "reports": [
+                {
+                  "t": "paste",
+                  "text": "610362"
+                },
+                {
+                  "t": "key",
+                  "char": "x",
+                  "id": "char:x:",
+                  "action": "insertText",
+                  "frame": 1
+                }
+              ]
+            }
+          },
+          {
+            "name": "PTY: Ctrl+C outside a paste",
+            "result": "pass",
+            "detail": {
+              "reports": [
+                {
+                  "t": "interrupt",
+                  "via": "key"
+                },
+                {
+                  "t": "key",
+                  "char": "y",
+                  "id": "char:y:",
+                  "action": "insertText",
+                  "frame": 2
+                }
+              ]
+            }
+          },
+          {
+            "name": "PTY: pasted flow-control characters",
+            "result": "pass",
+            "detail": {
+              "reports": [
+                {
+                  "t": "paste",
+                  "text": "6113621163"
+                },
+                {
+                  "t": "key",
+                  "char": "z",
+                  "id": "char:z:",
+                  "action": "insertText",
+                  "frame": 3
+                }
+              ]
+            }
+          },
+          {
+            "name": "PTY: pasted stop character without a restart character",
+            "result": "pass",
+            "detail": {
+              "frame": 4,
+              "frame_reached_master": true
+            }
+          },
+          {
+            "name": "PTY: terminal settings restored",
+            "result": "pass",
+            "detail": {
+              "normal_exit_code": 0,
+              "error_exit_code": 3
+            }
+          },
+          {
+            "name": "PTY: Linux resize without keyboard input",
+            "result": "pass",
+            "detail": {
+              "resize": {
+                "t": "resize",
+                "columns": 50,
+                "rows": 10
+              },
+              "warning_drawn": true,
+              "stopped": {
+                "t": "stopped",
+                "guard_fired": false
+              },
+              "exit_code": 0
+            }
+          },
+          {
+            "name": "PTY: checks ran to the end",
+            "result": "pass"
+          }
+        ],
+        "data": {
+          "chords": {
+            "Enter": {
+              "bytes": "0d",
+              "event": "enter::",
+              "actions": {
+                "composer": "submit",
+                "prompt": "choose",
+                "overlay": "choose",
+                "tooSmall": null
+              }
+            },
+            "Shift+Enter": {
+              "bytes": "0d",
+              "event": "enter::",
+              "actions": {
+                "composer": "submit",
+                "prompt": "choose",
+                "overlay": "choose",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+J": {
+              "bytes": "0a",
+              "event": "char:j:C",
+              "actions": {
+                "composer": "newline",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+M": {
+              "bytes": "1b6d",
+              "event": "char:m:A",
+              "actions": {
+                "composer": "steer",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+U": {
+              "bytes": "1b75",
+              "event": "char:u:A",
+              "actions": {
+                "composer": "undeliveredSteers",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+E": {
+              "bytes": "1b65",
+              "event": "char:e:A",
+              "actions": {
+                "composer": "expandChip",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+Up": {
+              "bytes": "1b5b313b3341",
+              "event": "up::A",
+              "actions": {
+                "composer": "pullQueued",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+/": {
+              "bytes": "1b2f",
+              "event": "char:/:A",
+              "actions": {
+                "composer": "search",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "Alt+L": {
+              "bytes": "1b6c",
+              "event": "char:l:A",
+              "actions": {
+                "composer": "redraw",
+                "prompt": "redraw",
+                "overlay": "redraw",
+                "tooSmall": null
+              }
+            },
+            "Esc": {
+              "bytes": "1b",
+              "event": "escape::",
+              "actions": {
+                "composer": "escape",
+                "prompt": "escape",
+                "overlay": "escape",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+C": {
+              "bytes": "03",
+              "event": "char:c:C",
+              "actions": {
+                "composer": "cancel",
+                "prompt": "cancel",
+                "overlay": "cancel",
+                "tooSmall": "cancel"
+              }
+            },
+            "Ctrl+O": {
+              "bytes": "0f",
+              "event": "char:o:C",
+              "actions": {
+                "composer": "detailOrFold",
+                "prompt": "detailOrFold",
+                "overlay": "detailOrFold",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+D": {
+              "bytes": "04",
+              "event": "char:d:C",
+              "actions": {
+                "composer": "quit",
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              }
+            },
+            "PgUp": {
+              "bytes": "1b5b357e",
+              "event": "pageUp::",
+              "actions": {
+                "composer": "pageUp",
+                "prompt": "pageUp",
+                "overlay": "pageUp",
+                "tooSmall": null
+              }
+            },
+            "PgDn": {
+              "bytes": "1b5b367e",
+              "event": "pageDown::",
+              "actions": {
+                "composer": "pageDown",
+                "prompt": "pageDown",
+                "overlay": "pageDown",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Up": {
+              "bytes": "1b5b313b3541",
+              "event": "up::C",
+              "actions": {
+                "composer": "lineUp",
+                "prompt": "lineUp",
+                "overlay": "lineUp",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Down": {
+              "bytes": "1b5b313b3542",
+              "event": "down::C",
+              "actions": {
+                "composer": "lineDown",
+                "prompt": "lineDown",
+                "overlay": "lineDown",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+Home": {
+              "bytes": "1b5b313b3548",
+              "event": "home::C",
+              "actions": {
+                "composer": "scrollTop",
+                "prompt": "scrollTop",
+                "overlay": "scrollTop",
+                "tooSmall": null
+              }
+            },
+            "Ctrl+End": {
+              "bytes": "1b5b313b3546",
+              "event": "end::C",
+              "actions": {
+                "composer": "scrollEnd",
+                "prompt": "scrollEnd",
+                "overlay": "scrollEnd",
+                "tooSmall": null
+              }
+            }
+          },
+          "enter_bytes": "0d",
+          "ctrl_j_bytes": "0a",
+          "newline_keys": [
+            "Ctrl+J"
+          ]
+        }
+      }
+    }
+  ]
+}

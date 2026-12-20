@@ -185,6 +185,8 @@ All seven ADRs accepted on 2026-10-28 after [amendment review, round 4 and requi
 | [0017](../docs/adr/0017-vcs-observation-baselines-and-provenance-attribution.md) | Deadline-bounded jj/git observation, admitted content-addressed baselines and hash-verified mutation provenance across cancellation, rewind and fork | None; supplements ADRs 0007, 0010 and 0016 |
 | [0018](../docs/adr/0018-atomic-temporary-path-provenance.md) | Actual atomic temporary paths share durable mutation uncertainty; sparse-aware private Git capture requires Git 2.34+ | Only ADR 0017's single-path mutation footprint and literal Git capture command |
 | [0019](../docs/adr/0019-vcs-repository-trust.md) | Startup-bound VCS invocation trust, original-binding child handoff, typed inactive carry and bounded legacy refit | Only ADR 0017's unattended default/opt-out configured-program policy |
+| [0020](../docs/adr/0020-rpc-v1-additions-selection-grants-steering.md) | RPC v1 commands `select`, `steer`, `result`, `dismiss` and prompt choices; per-exchange model and effort selection; run-local session grants; steers delivered by the step record | Only the named clauses of ADRs 0001, 0002, 0005, 0008, 0011, 0013 and 0015 |
+| [0021](../docs/adr/0021-terminal-client-on-nocterm.md) | Fullscreen client on an unmodified, pinned nocterm: binding without `runApp`, Kehai-owned input and paste markers, safe text at every write, renderer fallback, no client history file | None; supplements ADR 0004 |
 
 ## Source reference map
 

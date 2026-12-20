@@ -258,43 +258,22 @@ final class AgentTool implements Tool {
     Map<String, Object?> item,
   ) async {
     if (relayEnd.isCancelled) return;
-    final key = item['key'];
-    final input = item['input'];
-    final kind = switch (item['kind']) {
-      'permission' => PromptKind.permission,
-      'question' => PromptKind.question,
-      _ => null,
-    };
-    final tool = item['tool'];
-    if (key is! String || kind == null || tool is! String) return;
+    final relayed = relayedPrompt(role, jobId, item);
+    if (relayed == null) return;
+    final key = item['key']! as String;
     final prompts = context.prompts;
     if (prompts == null || !prompts.hasAnswerer) {
       // Nobody to ask: a permission is refused, so the child goes on.
-      if (kind == PromptKind.permission) run.answer(key, 'deny');
+      if (relayed.item.kind == PromptKind.permission) run.answer(key, 'deny');
       return;
     }
-    final fields = input is Map<String, Object?> ? input : <String, Object?>{};
-    final choices = kind == PromptKind.permission
-        ? const ['allow', 'deny']
-        : [
-            for (final c in (fields['choices'] as List<Object?>? ?? const []))
-              if (c is String) c,
-          ];
     final String? answer;
     try {
       answer = await prompts.open(
-        PromptItem(
-          key: '$jobId.$key',
-          kind: kind,
-          tool: tool,
-          input: fields,
-          agent: {'role': role, 'job': jobId},
-        ),
+        relayed.item,
         relayEnd,
-        choices: choices,
-        acceptText:
-            kind == PromptKind.question &&
-            (fields['allow_text'] as bool? ?? choices.isEmpty),
+        choices: relayed.choices,
+        acceptText: relayed.acceptText,
       );
     } on StateError {
       // The same child key twice: the first prompt stays the open one.
@@ -401,4 +380,47 @@ void _validateNativeCommand(String executable, List<String> arguments) {
       );
     }
   }
+}
+
+/// The parent's prompt for a child engine's relayed prompt [item], from the
+/// agent [role] running as job [jobId]; null when [item] is malformed.
+///
+/// A relayed permission prompt offers `allow` and `deny` only, whatever the
+/// child offered, so no session grant is ever made through a relay. A
+/// relayed question keeps its own choices and whether it takes typed text.
+({PromptItem item, List<String> choices, bool acceptText})? relayedPrompt(
+  String role,
+  String jobId,
+  Map<String, Object?> item,
+) {
+  final key = item['key'];
+  final input = item['input'];
+  final kind = switch (item['kind']) {
+    'permission' => PromptKind.permission,
+    'question' => PromptKind.question,
+    _ => null,
+  };
+  final tool = item['tool'];
+  if (key is! String || kind == null || tool is! String) return null;
+  final fields = input is Map<String, Object?> ? input : <String, Object?>{};
+  final offered = item['choices'] ?? fields['choices'];
+  final choices = kind == PromptKind.permission
+      ? const ['allow', 'deny']
+      : [
+          for (final c in (offered is List<Object?> ? offered : const []))
+            if (c is String) c,
+        ];
+  final text = item['allow_text'] ?? fields['allow_text'];
+  return (
+    item: PromptItem(
+      key: '$jobId.$key',
+      kind: kind,
+      tool: tool,
+      input: fields,
+      agent: {'role': role, 'job': jobId},
+    ),
+    choices: choices,
+    acceptText:
+        kind == PromptKind.question && (text is bool ? text : choices.isEmpty),
+  );
 }

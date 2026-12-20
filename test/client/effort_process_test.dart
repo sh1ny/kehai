@@ -11,7 +11,7 @@ import 'package:test/test.dart';
 import '../support/fake_openai.dart';
 import '../support/login_support.dart';
 import '../support/session_support.dart';
-import 'process_test.dart' as client_process;
+import '../support/client_process_support.dart' as client_process;
 
 List<ScriptStep> _toolTurn(
   String id,

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kehai terminal client: screens and states</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --ink: #1d1d1b; --muted: #6b675f;
+    --term: #16181d; --fg: #d9dce3; --dim: #7c8392; --line: #2c3038;
+    --accent: #7fb2ff; --ok: #8fd18a; --err: #f08a7e; --warn: #e8c46a; --user: #c9a6ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 18px; margin: 48px 0 6px; }
+  p.lead { color: var(--muted); max-width: 760px; margin: 0 0 8px; }
+  .note { color: var(--muted); font-size: 14px; max-width: 820px; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 14px 0 0; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; max-width: 560px; }
+  .term { background: var(--term); color: var(--fg); border-radius: 8px;
+    font: 13px/1.38 "Cascadia Mono", "DejaVu Sans Mono", Consolas, monospace;
+    white-space: pre; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.18);
+    border: 1px solid #0b0c0f; }
+  .bar { background: #23262d; color: var(--dim); font: 12px system-ui, sans-serif;
+    padding: 6px 12px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; }
+  .scr { padding: 8px 12px; }
+  .w100 { width: calc(100ch + 26px); }
+  .w60 { width: calc(60ch + 26px); }
+  .dim { color: var(--dim); } .acc { color: var(--accent); } .ok { color: var(--ok); }
+  .err { color: var(--err); } .warn { color: var(--warn); } .usr { color: var(--user); }
+  .b { font-weight: 700; }
+  .inv { background: var(--accent); color: var(--term); }
+  .sel { background: #33405a; }
+  .dock { border-top: 1px solid var(--line); }
+  .chip { background: #2b3350; color: var(--accent); border-radius: 3px; }
+  .legend { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px; margin-top: 10px; }
+  .legend code { font: 13px Consolas, monospace; background: #e7e3db; padding: 1px 5px; border-radius: 3px; }
+  .keys { font-size: 14px; border-collapse: collapse; margin-top: 10px; }
+  .keys td { padding: 3px 14px 3px 0; vertical-align: top; }
+  .keys td:first-child { font: 13px Consolas, monospace; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<h1>Kehai terminal client: screens and states</h1>
+<p class="lead">Drawings for the <code>nocterm-client</code> design, at 100×30 (size S-A) and 60×12 (a small window). Each screen is a character grid. Colour only marks state; every state also reads in monochrome.</p>
+<p class="note">Layout from top to bottom: transcript window (app-owned scroll), then the dock: queued messages, working row, open prompt, composer, status line. The composer never moves while the transcript changes.</p>
+
+<h2>1. Main layout, a turn running, cards folded</h2>
+<div class="row">
+<figure>
+<div class="bar"><span>kehai: ~/src/kehai</span><span>100×30</span></div>
+<div class="term w100"><div class="scr"><span class="usr b">› you</span>
+<span class="usr">  make the paste test use the fake clock</span>
+
+<span class="acc b">◆ kehai</span>
+  I'll look at the paste test first, then switch it to the injected clock.
+
+  <span class="dim">╭─</span> <span class="b">read</span> test/tui/paste_test.dart <span class="dim">──────────────────────────────────────────── 142 lines ─╮</span>
+  <span class="dim">│</span>       expect(events.whereType&lt;Enter&gt;(), isEmpty);                                    <span class="dim">│</span>
+  <span class="dim">│</span>     });                                                                               <span class="dim">│</span>
+  <span class="dim">│</span>   });                                                                                 <span class="dim">│</span>
+  <span class="dim">│</span>   }                                                                                   <span class="dim">│</span>
+  <span class="dim">│</span>   <span class="dim">+138 lines (Ctrl+O)</span>                                                                 <span class="dim">│</span>
+  <span class="dim">╰─────────────────────────────────────────────────────────────────── <span class="ok">ok</span> · 0.0 s ─╯</span>
+  <span class="dim">╭─</span> <span class="b">bash</span> dart test test/tui/paste_test.dart <span class="dim">─────────────────────────────────────────────╮</span>
+  <span class="dim">│</span>   00:02 +10: paste end marker split across reads                                      <span class="dim">│</span>
+  <span class="dim">│</span>   00:02 +11: paste never submits                                                     <span class="dim">│</span>
+  <span class="dim">│</span>   00:02 +11 -1: arming delay ignores Enter at 100 ms <span class="err">[E]</span>                                <span class="dim">│</span>
+  <span class="dim">│</span>   00:03 +12 -1: Some tests failed.                                                    <span class="dim">│</span>
+  <span class="dim">│</span>   <span class="dim">+116 lines (Ctrl+O)</span>                                                                 <span class="dim">│</span>
+  <span class="dim">╰──────────────────────────────────────────────── <span class="err">error</span> · exit 1 · 1 failed · 3.4 s ─╯</span>
+  <span class="dim">╭─</span> <span class="b">edit</span> test/tui/paste_test.dart <span class="dim">─────────────────────────────────────────────── +6 −3 ─╮</span>
+  <span class="dim">│</span>   <span class="warn">⠹ running</span>                                                                           <span class="dim">│</span>
+  <span class="dim">╰──────────────────────────────────────────────────────────────────────────────────────╯</span>
+
+<span class="dock">                                                                                                    </span>
+<span class="warn">⠹</span> working 00:41 · step 3 · <span class="b">Esc</span> to stop
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · medium │ ctx 61k / 272k estimated │ ~/src/kehai │ 1 job │ s-7f3a…</span></div></div>
+<figcaption>A folded card keeps its head (tool and main argument), the last output lines, a <code>+N lines (Ctrl+O)</code> hint, and a foot with status and summary. The foot shows a time only when this client saw the call start and end; a running card shows only its live state, and the working row carries the turn's time and names the stop key. The status line marks an estimated capacity with <code>estimated</code>.</figcaption>
+</figure>
+</div>
+
+<h2>2. The same card unfolded (Ctrl+O)</h2>
+<div class="row">
+<figure>
+<div class="bar"><span>kehai</span><span>100×30, scrolled</span></div>
+<div class="term w100"><div class="scr">  <span class="dim">╭─</span> <span class="b">bash</span> dart test test/tui/paste_test.dart <span class="dim">───────────────────────────────── 120 lines ─╮</span>
+  <span class="dim">│</span>   00:00 +0: loading test/tui/paste_test.dart                                          <span class="dim">│</span>
+  <span class="dim">│</span>   00:01 +1: bracketed multi-line paste                                                <span class="dim">│</span>
+  <span class="dim">│</span>   00:01 +2: paste end marker split across reads                                       <span class="dim">│</span>
+  <span class="dim">│</span>   00:01 +3: no clipboard write on paste                                               <span class="dim">│</span>
+  <span class="dim">│</span>   …                                                                                   <span class="dim">│</span>
+  <span class="dim">│</span>   00:02 +11 -1: arming delay ignores Enter at 100 ms <span class="err">[E]</span>                                <span class="dim">│</span>
+  <span class="dim">│</span>     Expected: no answer sent                                                          <span class="dim">│</span>
+  <span class="dim">│</span>       Actual: answer allow at 100 ms                                                  <span class="dim">│</span>
+  <span class="dim">│</span>   <span class="dim">lines 1-40 of 120 · PgDn for more (read through the engine)</span>                          <span class="dim">│</span>
+  <span class="dim">╰──────────────────────────────────────────────── <span class="err">error</span> · exit 1 · 1 failed · 3.4 s ─╯</span>
+
+                                                                          <span class="acc">▼ 37 lines below</span>
+<span class="dock">                                                                                                    </span>
+<span class="warn">⠹</span> working 00:52 · step 4 · <span class="b">Esc</span> to stop
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · medium │ ctx 63k / 272k estimated │ ~/src/kehai │ 1 job</span></div></div>
+<figcaption>Ctrl+O unfolds every card. An unfolded card pages its output through the engine's <code>result</code> command, 40 lines at a time. While the user is scrolled up, new output does not move the view: the marker counts the lines below, and Ctrl+End follows the tail again.</figcaption>
+</figure>
+</div>
+
+<h2>3. Approval prompt in the dock, with a session grant</h2>
+<div class="row">
+<figure>
+<div class="bar"><span>kehai</span><span>100×30</span></div>
+<div class="term w100"><div class="scr">  <span class="dim">╰──────────────────────────────────────────────────────────────────── <span class="ok">ok</span> · 0.6 s ─╯</span>
+  I'll run the whole TUI suite now.
+
+<span class="dock">                                                                                                    </span>
+<span class="warn">⠸</span> working 01:02 · step 5 · <span class="b">Esc</span> to stop
+<span class="warn">┃</span> <span class="b">Allow bash?</span>  <span class="dim">(step 5)</span>
+<span class="warn">┃</span>   dart test test/tui/
+<span class="warn">┃</span>   <span class="dim">in</span> ~/src/kehai
+<span class="warn">┃</span>   <span class="dim">program</span> /usr/lib/dart/bin/dart
+<span class="warn">┃</span>   1  allow once
+<span class="warn">┃</span> <span class="sel"> ▸ 2  session · prefix 2 of 3 words · any workspace dir: <span class="acc b">dart test</span><span class="dim"> test/tui/</span>  <span class="dim">→ ←</span></span>
+<span class="warn">┃</span>   3  deny                                                                <span class="dim">Esc denies</span>
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · medium │ ctx 66k / 272k estimated │ ~/src/kehai │ 1 job</span></div></div>
+<figcaption>The prompt sits in the dock above the composer, so the transcript stays readable. Choices come from the engine. When a session grant is offered for <code>bash</code>, the prompt shows the canonical program it binds and the working directory, so the user sees which installation the grant covers. For <code>bash</code>, the selected session choice states its scope in words, not only by colour: <code>prefix 2 of 3 words</code>, or <code>exact 3 words</code> once Right reaches the whole command, followed by <code>any workspace dir</code>, because a command grant runs in every working directory inside the workspace while the <code>in</code> line shows only this call's directory, then the prefix (bright) and the rest of the command (dim). For a file tool the row reads <code>▸ 2  session · write lib/src/…/transcript_view.dart</code>, the path cut in the middle when it does not fit, and a cut path keeps allow disarmed until the detail view has shown it whole. Right lengthens the prefix one word, up to the whole command, which makes an exact grant; Left goes back, never below the proposal. The prefix covers later single simple commands that start with it, never chains, pipes or redirections. For 300 ms after the first frame that drew the prompt, Enter, digits and Esc do nothing; arrows work at once. A target that does not fit shows <code>target continues (Ctrl+O)</code>, and the allow choices stay disarmed until written frames of the detail view have together drawn every target row; deny and Esc need only the 300 ms. Ctrl+O opens the whole target and input in a scrollable detail view, and closing it answers nothing.</figcaption>
+</figure>
+<figure>
+<div class="bar"><span>kehai</span><span>100×30, PowerShell session</span></div>
+<div class="term w100"><div class="scr"><span class="warn">⠸</span> working 01:02 · step 5 · <span class="b">Esc</span> to stop
+<span class="warn">┃</span> <span class="b">Allow bash?</span>  <span class="dim">(step 5)</span>
+<span class="warn">┃</span>   Get-ChildItem -Recurse test | Measure-Object
+<span class="warn">┃</span>   <span class="dim">in</span> C:\src\kehai
+<span class="warn">┃</span>
+<span class="warn">┃</span> <span class="sel"> ▸ 1  allow once                                                                       </span>
+<span class="warn">┃</span>   2  deny                                                                <span class="dim">Esc denies</span>
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · medium │ ctx 66k / 272k estimated │ C:\src\kehai</span></div></div>
+<figcaption>Under PowerShell, Kehai cannot prove that a command is one simple command, so no session grant is offered for <code>bash</code>: only allow once and deny. File tools still offer one. The same holds for a chained, piped or redirected POSIX command.</figcaption>
+</figure>
+</div>
+
+<h2>4. Queued message and the steer shortcut</h2>
+<div class="row">
+<figure>
+<div class="bar"><span>kehai</span><span>100×30</span></div>
+<div class="term w100"><div class="scr">  <span class="dim">╭─</span> <span class="b">bash</span> dart test test/tui/ <span class="dim">──────────────────────────────────────────────────────────╮</span>
+  <span class="dim">│</span>   <span class="warn">⠼ running</span>                                                                          <span class="dim">│</span>
+  <span class="dim">╰──────────────────────────────────────────────────────────────────────────────────────╯</span>
+
+<span class="dock">                                                                                                    </span>
+<span class="dim">queued</span>  use the injected clock, not Stopwatch, in the arming test
+<span class="dim">queued</span>  and keep the 300 ms constant in one place
+<span class="warn">⠼</span> working 01:07 · step 5 · <span class="b">Esc</span> to stop · <span class="b">Alt+M</span> steer now · <span class="b">Alt+↑</span> edit last
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · medium │ ctx 68k / 272k estimated │ ~/src/kehai │ 1 job</span></div></div>
+<figcaption>During a turn, Enter queues the draft. When the turn ends <code>done</code>, the queue goes out as one prompt. After an interrupt or a failure, it comes back into the draft instead. Alt+M sends it now as a steer: the engine delivers it at the next step boundary, without cancelling the running call.</figcaption>
+</figure>
+<figure>
+<div class="bar"><span>kehai</span><span>100×30</span></div>
+<div class="term w100"><div class="scr"><span class="dock">                                                                                                    </span>
+<span class="acc">steering</span>  use the injected clock, not Stopwatch, in the arming test
+<span class="acc">        </span>  and keep the 300 ms constant in one place
+<span class="warn">⠴</span> working 01:09 · step 5 · <span class="b">Esc</span> to stop
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · medium │ ctx 68k / 272k estimated │ ~/src/kehai │ 1 job</span>
+
+
+<span class="dim">── after step 5's call finishes ──</span>
+
+<span class="usr b">› you (steer, step 6)</span>
+<span class="usr">  use the injected clock, not Stopwatch, in the arming test</span>
+<span class="usr">  and keep the 300 ms constant in one place</span></div></div>
+<figcaption>The queue row reads <code>steering</code> until a step's record lists the steer. Then it shows in the transcript before that step's output. If the exchange ends first, or the steer is refused, the text returns to the draft, never to the queue, with "steer not delivered: &lt;reason&gt;"; only the queue is ever sent without a key press.</figcaption>
+</figure>
+</div>
+
+<h2>5. Multi-line draft with a paste chip</h2>
+<div class="row">
+<figure>
+<div class="bar"><span>kehai</span><span>100×30</span></div>
+<div class="term w100"><div class="scr"><span class="dock">                                                                                                    </span>
+<span class="acc">›</span> why does this fail on conhost only?
+  <span class="chip">[paste: 214 lines, 9,812 chars]</span>
+  look at the CR handling first<span class="inv"> </span>
+<span class="dim">Enter send · Shift+Enter / Ctrl+J newline · Backspace removes a chip · Alt+E expands it</span>
+<span class="dim">gpt-6.1-sol · medium │ ctx 12k / 272k estimated │ C:\src\kehai</span></div></div>
+<figcaption>A paste never submits. A paste over 10 lines or 2,000 characters becomes one chip, and Enter sends the full text in its place, byte for byte. Drawn on a terminal where both Shift+Enter and Ctrl+J qualified as newline keys; the hint names only the keys qualified for the identified terminal. On Windows, Alt+Enter is the terminal's fullscreen key.</figcaption>
+</figure>
+</div>
+
+<h2>6. /sense</h2>
+<div class="row">
+<figure>
+<div class="bar"><span>kehai</span><span>100×30</span></div>
+<div class="term w100"><div class="scr"><span class="dim">┌ /sense ─────────────────────────────────────────────────────────────────────────────────────┐</span>
+<span class="dim">│</span> <span class="b">admitted for step 7</span> · 812 / 2000 tokens · folds: none · source turn 6                       <span class="dim">│</span>
+<span class="dim">│</span>                                                                                              <span class="dim">│</span>
+<span class="dim">│</span> <span class="acc">▾ turn</span>         turn 7 · exchange x-00000005 · step 3 of exchange                               <span class="dim">│</span>
+<span class="dim">│</span> <span class="acc">▾ budget</span>       context 61,204 / 272,000 (estimated) · compaction available                     <span class="dim">│</span>
+<span class="dim">│</span> <span class="acc">▸ changes</span>      3 files changed since last turn <span class="dim">(Ctrl+O)</span>                                          <span class="dim">│</span>
+<span class="dim">│</span> <span class="acc">▸ notices</span>      1 notice <span class="dim">(Ctrl+O)</span>                                                                <span class="dim">│</span>
+<span class="dim">│</span> <span class="acc">▸ scratch</span>      2 entries <span class="dim">(Ctrl+O)</span>                                                               <span class="dim">│</span>
+<span class="dim">│</span>                                                                                              <span class="dim">│</span>
+<span class="dim">│</span> <span class="dim">This is the block admitted for step 7, not the current state.            Esc closes</span>  <span class="dim">│</span>
+<span class="dim">└──────────────────────────────────────────────────────────────────────────────────────────────┘</span></div></div>
+<figcaption><code>/sense</code> is client-only. It reads the block the engine recorded on the latest step that has one, and labels it with that step. It never calls the block current, and never says the model received it. Sections fold like cards.</figcaption>
+</figure>
+</div>
+
+<h2>7. Small window (60×12)</h2>
+<div class="row">
+<figure>
+<div class="bar"><span>kehai</span><span>60×12, prompt open</span></div>
+<div class="term w60"><div class="scr">  <span class="dim">│</span> 1 test failed                                            
+  <span class="dim">╰──────────────────────────── <span class="err">error</span> · exit 1 · 3.4 s ─╯</span>
+<span class="warn">⠸</span> working 01:12 · <span class="b">Esc</span> to stop
+<span class="warn">┃</span> <span class="b">Allow edit?</span>
+<span class="warn">┃</span>   test/tui/paste_test.dart
+<span class="warn">┃</span>   <span class="err">- </span>  final clock = Stopwatch()..start();
+<span class="warn">┃</span>   <span class="ok">+ </span>  final clock = FakeClock();
+<span class="warn">┃</span>   <span class="err">- </span>  await Future.delayed(arming);
+<span class="warn">┃</span>   <span class="dim">+6 rows (Ctrl+O)</span>
+<span class="warn">┃</span> <span class="sel"> ▸ 1 allow once  </span> 2 session  3 deny
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · medium │ 63k/272k estimated</span></div></div>
+<figcaption>60×12 is the minimum size; below it the client shows only <code>window too small (60×12 minimum)</code> and the status line. One allocation reserves the status line, the working row, one composer row, two transcript rows, the prompt's title and choices, one queue row and one target row; spare rows go to the target and preview first. Here the title, target, choices, working row, composer, status line and two transcript rows take 8 rows, so the preview gets the other 4: three diff rows and the fold line. The rest folds behind <code>+N rows (Ctrl+O)</code>, and choices go on one line. A target too long to fit shows <code>target continues (Ctrl+O)</code>, and its allow choices stay disarmed until written frames of the detail view have together drawn every target row; deny and Esc are not held back. The status line drops the session id, then jobs, then the path, and keeps model and context.</figcaption>
+</figure>
+<figure>
+<div class="bar"><span>kehai</span><span>60×12, idle</span></div>
+<div class="term w60"><div class="scr"><span class="acc b">◆ you</span>
+  Make the arming test use the injected clock.
+
+<span class="acc b">◆ kehai</span>
+  Switched the arming test to the injected clock.
+  <span class="dim">╭─</span> <span class="b">bash</span> dart test test/tui/ <span class="dim">───────────────────╮</span>
+  <span class="dim">╰──────────────────────────────── <span class="ok">ok</span> · 3.1 s ─╯</span>
+  <span class="dim">1m 52s · in 71,204 · cached 58,000 · out 2,310</span>
+
+
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · high │ 63k/272k estimated</span></div></div>
+<figcaption>The usage footer comes from the steps' recorded usage, and never shows a cost. The effort reads <code>high</code> here after a <code>/effort</code> switch made during the previous turn: the switch was accepted at once, that turn kept <code>medium</code>, and the status line read <code>high (next turn)</code> until it ended.</figcaption>
+</figure>
+</div>
+
+<h2>8. Everything at once at 60×12</h2>
+<div class="row">
+<figure>
+<div class="bar"><span>kehai</span><span>60×12, turn running, 5 queued, long target</span></div>
+<div class="term w60"><div class="scr">  I'll run the affected suites together.
+  <span class="dim">╰──────────────────────────────── <span class="ok">ok</span> · 0.6 s ─╯</span>
+<span class="dim">5 queued</span>
+<span class="warn">⠸</span> working 02:14 · <span class="b">Esc</span> to stop
+<span class="warn">┃</span> <span class="b">Allow bash?</span>  <span class="dim">(step 9)</span>
+<span class="warn">┃</span>   dart test test/rpc/server_test.dart test/rpc/steer_te
+<span class="warn">┃</span>   st.dart test/rpc/select_test.dart test/permissions/ga
+<span class="warn">┃</span>   te_test.dart test/shell/proof_test.dart test/session/
+<span class="warn">┃</span>   <span class="dim">target continues (Ctrl+O)</span>
+<span class="warn">┃</span> <span class="sel"> ▸ 1 once </span> 2 session  3 deny     <span class="dim">Ctrl+O first</span>
+<span class="acc">›</span> also check the snapshot dir<span class="dim">  +5 lines</span>
+<span class="dim">gpt-6.1-sol · medium │ 63k/272k estimated</span></div></div>
+<figcaption>Allocation at the minimum size with a turn running, a prompt open and five messages queued: status 1, working row 1, composer 1, transcript 2, title and choices 2, queue 1 and target 4. The queue collapses to one row above the working row, and the composer to one, while the prompt is open. The target does not fit, so the allow choices stay disarmed until written frames of the detail view (Ctrl+O) have together drawn every target row, the command and the program and directory the session grant binds, scrolling if it takes more than one screen; opening and closing the view alone is not enough; Esc still denies after the arming delay. Choosing <code>session</code> proposes the prefix <code>dart test</code>, and the choice row then states the scope itself, since no other row has room: <code>▸ 2 session · prefix 2 of 6 words · any workspace dir: dart…</code>. Each Left or Right redraws the count and the words; when the words do not fit they end in <code>…</code>, and the count still fixes the scope, because a prefix is always the target's leading words. Enter counts only after a frame has drawn the current count.</figcaption>
+</figure>
+<figure>
+<div class="bar"><span>kehai</span><span>100×30, after a restart</span></div>
+<div class="term w100"><div class="scr"><span class="dim">┌ undelivered steers ──────────────────────────────────────────────────────────────────────────┐</span>
+<span class="dim">│</span> <span class="sel"> ▸ x-00000012 · dropped: interrupted · use the injected clock, not Stopwatch, in the arming…  </span><span class="dim">│</span>
+<span class="dim">│</span>   x-00000012 · dropped: interrupted · and keep the 300 ms constant in one place              <span class="dim">│</span>
+<span class="dim">│</span>                                                                                              <span class="dim">│</span>
+<span class="dim">│</span> <span class="b">Enter</span> put in draft · <span class="b">d</span> dismiss · <span class="b">y</span> copy                                        <span class="dim">Esc closes</span> <span class="dim">│</span>
+<span class="dim">└──────────────────────────────────────────────────────────────────────────────────────────────┘</span>
+<span class="acc">›</span> <span class="inv"> </span>
+<span class="dim">gpt-6.1-sol · medium │ ctx 68k / 272k estimated │ ~/src/kehai │ 2 undelivered steers (Alt+U)</span></div></div>
+<figcaption>Steers the engine admitted but never delivered stay listed in the session until dismissed, whichever run dropped them. Nothing is sent by itself: Enter moves one steer's text into the draft and dismisses it. A text that would push the draft past 4 MiB stays here, with "draft full: copy it with y".</figcaption>
+</figure>
+</div>
+
+<h2>9. Esc, layer by layer</h2><table class="keys">
+  <tr><td>Esc (1st)</td><td>closes the innermost layer: completion popup, then overlay (/sense, help, search, picker)</td></tr>
+  <tr><td>Esc (next)</td><td>open permission prompt: answers deny (an open question is not answered by Esc)</td></tr>
+  <tr><td>Esc (next)</td><td>running turn: sends interrupt; queued messages return to the draft</td></tr>
+  <tr><td>Esc (idle)</td><td>does nothing</td></tr>
+</table>
+
+<h2>Key map (named actions)</h2>
+<table class="keys">
+  <tr><td>Enter</td><td>submit (idle) · queue (running) · choose (prompt, after arming)</td></tr>
+  <tr><td>Shift+Enter, Ctrl+J</td><td>newline (Alt+Enter also, where the terminal passes it). The hint names the newline keys qualified for the identified terminal; on an unknown one, Ctrl+J until a Shift+Enter has arrived.</td></tr>
+  <tr><td>Alt+M</td><td>steer now (running) · submit (idle)</td></tr>
+  <tr><td>Alt+↑</td><td>pull the last queued message back into the draft</td></tr>
+  <tr><td>Ctrl+O</td><td>with a prompt open: the prompt's full detail · otherwise: fold or unfold all cards and /sense sections</td></tr>
+  <tr><td>PgUp PgDn, Ctrl+↑ Ctrl+↓, Ctrl+Home Ctrl+End, wheel</td><td>scroll the transcript; Ctrl+End follows the tail</td></tr>
+  <tr><td>Alt+/</td><td>search the transcript</td></tr>
+  <tr><td>Ctrl+C</td><td>first that applies: close an overlay · clear a typed answer · clear the draft while the ordinary composer has input (Up restores it; in the answer editor an empty answer skips the set-aside draft) · interrupt a running turn · idle: shows "Ctrl+D or /quit exits". Never answers a prompt.</td></tr>
+  <tr><td>Alt+E</td><td>expand the paste chip before the cursor into editable text</td></tr>
+  <tr><td>Alt+U</td><td>undelivered steers from earlier runs: Enter puts one in the draft, d dismisses, y copies</td></tr>
+  <tr><td>Ctrl+D (empty draft)</td><td>quit</td></tr>
+  <tr><td>Up (empty draft)</td><td>earlier prompt: this run's, then the session's</td></tr>
+  <tr><td>Alt+L</td><td>redraw the screen</td></tr>
+  <tr><td>/sense /context /model /effort /help /quit</td><td>client commands; any other /name goes to the engine. /context opens the full compaction view: policy and where it came from, calibration, and why a stopped policy stopped (the status line shows only that it stopped)</td></tr>
+</table>
+<p class="note">Ctrl+G is deliberately unbound. Week-one gate G2 checks every chord in this table on Windows Terminal, conhost and GNOME Terminal. A chord that does not arrive gets a second binding before features are built on it. A missing Alt+M, a Windows terminal where neither Shift+Enter nor Ctrl+J arrives as a newline, or a GNOME Terminal where Ctrl+J does not arrive as a distinct newline, goes to the owner instead: none of these gets an automatic replacement chord or a newline hint the terminal cannot honour.</p>
+</main>
+</body>
+</html>

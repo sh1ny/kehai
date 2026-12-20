@@ -68,7 +68,15 @@ void _admitted(Map<String, Object?> step, ModelRequest request, int turn) {
   final observation = step['sensorium']! as Map<String, Object?>;
   expect(
     observation.keys,
-    unorderedEquals(['text', 'tokens', 'mode', 'folds', 'source', 'vcs']),
+    unorderedEquals([
+      'text',
+      'tokens',
+      'maxTokens',
+      'mode',
+      'folds',
+      'source',
+      'vcs',
+    ]),
   );
   expect(observation['vcs'], isA<Map<String, Object?>>());
   expect(observation['text'], _block(request));

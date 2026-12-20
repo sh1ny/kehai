@@ -1,0 +1,25 @@
+{
+  "synthetic": true,
+  "terminal": "xterm-compatible with the kitty keyboard protocol",
+  "chords": {
+    "Enter": "0d",
+    "Shift+Enter": "1b5b31333b3275",
+    "Ctrl+J": "1b5b3130363b3575",
+    "Alt+M": "1b5b3130393b3375",
+    "Alt+U": "1b5b3131373b3375",
+    "Alt+E": "1b5b3130313b3375",
+    "Alt+Up": "1b5b313b3341",
+    "Alt+/": "1b5b34373b3375",
+    "Alt+L": "1b5b3130383b3375",
+    "Esc": "1b5b323775",
+    "Ctrl+C": "1b5b39393b3575",
+    "Ctrl+O": "1b5b3131313b3575",
+    "Ctrl+D": "1b5b3130303b3575",
+    "PgUp": "1b5b357e",
+    "PgDn": "1b5b367e",
+    "Ctrl+Up": "1b5b313b3541",
+    "Ctrl+Down": "1b5b313b3542",
+    "Ctrl+Home": "1b5b313b3548",
+    "Ctrl+End": "1b5b313b3546"
+  }
+}

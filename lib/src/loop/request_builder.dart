@@ -275,11 +275,15 @@ final class RequestBuilder {
   }
 
   /// Builds the request for the step at journal [turn] from [tree].
+  ///
+  /// [steers] are the texts the step will list (design D12): they follow
+  /// the history as user messages, before the sensorium item.
   Future<BuiltRequest> build(
     SessionTree tree, {
     required int turn,
     String? contextKey,
     int? sourceOffset,
+    List<String> steers = const [],
   }) async {
     // The caller may retain and mutate its acknowledged copy across awaits.
     // Own one frozen copy, and read the clock exactly once for this build.
@@ -327,6 +331,9 @@ final class RequestBuilder {
       identity,
       lineage,
     );
+    for (final text in steers) {
+      items.add(BuiltItem(UserMessage(text), turn, ItemRole.prompt));
+    }
 
     final notice = compactionRecoveryNotice(tree, lineage);
     if (notice != null) {
@@ -567,6 +574,26 @@ final class RequestBuilder {
         }
       }
     }
+    // A reasoning item of a step recorded under another model is left out,
+    // whatever else in its lineage differs (design D11); its messages, calls
+    // and outputs stay. With no boundary that is any step whose provider,
+    // route or model differs; at or after a boundary, one whose model
+    // differs on the same provider and route. A step with no recorded model
+    // counts as differing.
+    bool otherModel(Map<String, Object?> step) {
+      final recorded = step['lineage'];
+      final stepLineage = recorded is Map<String, Object?> ? recorded : null;
+      final stepModel = stepLineage?['model'] ?? step['model'];
+      final sameRoute =
+          stepLineage == null ||
+          (stepLineage['provider'] == lineage['provider'] &&
+              stepLineage['route'] == lineage['route']);
+      if (boundary == null) {
+        return stepModel == null || stepModel != lineage['model'] || !sameRoute;
+      }
+      return stepLineage != null && sameRoute && stepModel != lineage['model'];
+    }
+
     // Validate the selected boundary and all opaque suffix metadata before
     // composing any result. An older compatible cut is never a fallback.
     var inSuffix = false;
@@ -578,6 +605,7 @@ final class RequestBuilder {
       if (!inSuffix) continue;
       for (var i = key == cutStep ? cutIndex : 0; i < output.length; i++) {
         final entry = output[i] as Map<String, Object?>;
+        if (entry['type'] == 'reasoning' && otherModel(step)) continue;
         if ((entry['type'] == 'compaction' || entry['type'] == 'reasoning') &&
             !_same(step['lineage'], lineage) &&
             (boundary != null || step['lineage'] != null)) {
@@ -604,6 +632,18 @@ final class RequestBuilder {
       for (final MapEntry(key: stepKey, value: step)
           in byExchange[exchangeKey] ??
               const <MapEntry<String, Map<String, Object?>>>[]) {
+        // A step's steers are user input to it whatever its final state;
+        // those at or before a selected boundary stay compacted (D12).
+        final steers = step['steers'];
+        if (retaining && steers is List<Object?>) {
+          for (final steer in steers) {
+            if (steer case {'text': final String text}) {
+              items.add(
+                BuiltItem(UserMessage(text), _turnOf(stepKey), ItemRole.prompt),
+              );
+            }
+          }
+        }
         if (step['state'] != 'completed') continue;
         final turn = _turnOf(stepKey);
         final selected = stepKey == cutStep;
@@ -647,6 +687,8 @@ final class RequestBuilder {
                   ItemRole.response,
                 ),
               );
+            case 'reasoning' when otherModel(step):
+              continue;
             case 'reasoning':
             case 'compaction':
               final json = entry['item'];

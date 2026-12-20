@@ -223,7 +223,8 @@ void main() {
     'rewind to an exchange\'s first turn drops later steps from the request',
     () async {
       final (writer, store) = await _session();
-      await seedExchange(writer, 1, 'go', state: 'running');
+      // A rewind runs only while idle (design D12): the exchange ended.
+      await seedExchange(writer, 1, 'go', state: 'done');
       await seedStep(
         writer,
         1,
@@ -499,16 +500,20 @@ void main() {
           estimateRequest: (_) => 0,
         ).build(writer.tree, turn: 2);
         expect(rebuilt.boundary, isNull);
+        // A reasoning item recorded under another model is left out
+        // (design D11); the rest of the history stays.
         expect(_describe(rebuilt.request), [
           'user:first prompt',
-          'reasoning:rs-full-history',
+          if (change != 'model') 'reasoning:rs-full-history',
           'assistant:first answer',
           'user:second prompt',
         ]);
-        expect(
-          rebuilt.request.items.whereType<OpaqueReasoningItem>().single.json,
-          reasoning,
-        );
+        if (change != 'model') {
+          expect(
+            rebuilt.request.items.whereType<OpaqueReasoningItem>().single.json,
+            reasoning,
+          );
+        }
         expect(
           rebuilt.request.instructions,
           contains(

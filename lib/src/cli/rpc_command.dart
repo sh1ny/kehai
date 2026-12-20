@@ -251,6 +251,7 @@ Future<int> runRpc({
       contextWindow: models
           .firstWhere((info) => info.id == model)
           .contextWindow,
+      models: models,
       childRole: role == null
           ? null
           : ChildRole(name: role.name, digest: role.digest, body: role.body),

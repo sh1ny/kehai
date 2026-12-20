@@ -18,6 +18,7 @@ export 'src/session/writer.dart';
 export 'src/session/write_gate.dart';
 export 'src/results/composer.dart';
 export 'src/results/descriptor.dart';
+export 'src/results/line_pages.dart';
 export 'src/results/line_scanner.dart';
 export 'src/results/live_result.dart' show LiveResult;
 export 'src/results/reader.dart';
@@ -52,7 +53,7 @@ export 'src/tools/edit.dart' show EditTool, fileChangedRefusal, maxEditBytes;
 export 'src/tools/read.dart'
     show ReadSeams, ReadSource, ReadSourceOpener, ReadTool;
 export 'src/tools/bash.dart' show BashTool, defaultForegroundBudget;
-export 'src/tools/agent.dart' show AgentTool;
+export 'src/tools/agent.dart' show AgentTool, relayedPrompt;
 export 'src/tools/job_tool.dart' show JobTool, defaultJobWait;
 export 'src/tools/result_tools.dart' show ReadMoreTool, SearchResultTool;
 export 'src/tools/write.dart' show WriteTool;
@@ -74,18 +75,38 @@ export 'src/tools/ask.dart'
         PromptChannel,
         PromptItem,
         PromptKind,
+        PromptReply,
+        ReplyCheck,
         askRules;
 export 'src/permissions/credentials.dart'
     show isCredentialPath, isCredentialTarget;
 export 'src/permissions/gate.dart'
     show PermissionGate, targetMovedRefusal, unresolvedRefusal;
+export 'src/permissions/grants.dart'
+    show
+        CheckedStart,
+        GrantReservation,
+        GrantTicket,
+        PathGrant,
+        PrefixGrant,
+        SessionGrant,
+        SessionGrants,
+        directoryChangedRefusal,
+        grantCancelledReason,
+        grantRevokedReason,
+        grantTableFullNotice,
+        grantTableFullReason,
+        maxSessionGrants,
+        programChangedRefusal;
 export 'src/permissions/workspace_paths.dart' show isInside, realPath;
-export 'src/shell/proof.dart' show ProvenCommand, proveReadOnly, tokenizeSimple;
+export 'src/shell/proof.dart'
+    show ProvenCommand, ShellWord, proveReadOnly, tokenizeSimple, tokenizeWords;
 export 'src/shell/detect.dart'
     show ShellDetection, ShellInfo, ShellKind, detectShell;
 export 'src/shell/direct_exec.dart'
     show
         DirectExecRefused,
+        DirectStart,
         DirectResult,
         resolveProgram,
         runDirect,
@@ -101,6 +122,8 @@ export 'src/loop/instructions.dart';
 export 'src/loop/request_builder.dart';
 export 'src/loop/retry.dart';
 export 'src/loop/sensorium.dart';
+export 'src/loop/selection.dart';
+export 'src/loop/steering.dart';
 export 'src/client/client.dart';
 export 'src/client/engine_process.dart';
 export 'src/rpc/codec.dart';
