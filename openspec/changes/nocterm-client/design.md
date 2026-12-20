@@ -348,6 +348,10 @@ The proposal covers the motivation and the owner decisions. This section lists o
     - on Linux, through a PTY driven by the production backend (not tokens injected into the decoder), with signal processing and `IXON` initially enabled: a paste holding bytes 0x13 and 0x11 arrives whole with no key actions, and one holding 0x13 alone is followed by typed text and a frame that reaches the PTY master without Ctrl+Q; a paste holding byte 0x03 arrives as one paste with no interrupt and the following typed key arrives after it; 0x03 outside a paste sends exactly one interrupt; and the original signal, flow-control and input-translation settings are restored on normal and error exits; an idle PTY resized from 100×30 to 50×10 with no input written delivers the resize and draws the minimum-window warning (this acquisition check stays separate from the decoder-ordering fixtures)
 
     A terminal that fails stops the change, and the owner gets the evidence.
+
+    Recorded outcome (owner, 2026-12-20): G1 passed on all three terminals.
+    - GNOME Terminal under WSLg delivers a paste without the fixture's two trailing newlines: the recorded bytes show the end marker directly after the last word, so the newlines are lost before the client reads anything. The owner accepted this as terminal behaviour; the text check on GNOME Terminal compares 11,052 of 11,054 characters.
+    - conhost and GNOME Terminal were measured at S-A only (the windows stayed at 122×30 and 100×30). The owner accepted S-A there, since the paste path does not depend on the window size and Windows Terminal passed at both sizes.
   - **G2, go/no-go: chords.** On each terminal:
     - the bytes Enter and Ctrl+J send (CR or LF) are recorded
     - a newline key: on Windows terminals at least one of Shift+Enter and Ctrl+J arrives distinct from Enter (the owner's choice, S8); on GNOME Terminal Ctrl+J does. Which of them arrive is recorded, and the composer hint shows only those (D3)
@@ -355,6 +359,8 @@ The proposal covers the motivation and the owner decisions. This section lists o
     - after a partial `ESC [ 2` and after a partial OSC 52 string, the recovery write (`CAN`, `ESC \`, the reset baseline and a repaint) leaves the screen drawn correctly with no cleared screen or stray characters (A7)
     - the clipboard route used for a copy, and whether the text arrived; on a helper route, two successive copies leave the second text in the clipboard, and a copy whose launched process is killed after its input was handed over, followed by a new copy, leaves the newer text in the clipboard after the earlier provider has had 2 s to act (A6); on Windows Terminal and conhost, a Win32 copy is read back by another process (`Get-Clipboard`) after the client destroyed its owner window, and holds the copied text (A8)
     - every other chord in the key map arrives distinctly: Alt+M, Alt+U, Alt+E, Alt+Up, Alt+/, Alt+L, Esc, Ctrl+O, Ctrl+D, PgUp, PgDn, Ctrl+Up, Ctrl+Down, Ctrl+Home and Ctrl+End
+
+    The A7 recovery, A6 clipboard and A8 read-back checks above need the client's output and clipboard code, so the owner moved them on 2026-12-20 to task 19.6, run after groups 13 and 17 and before the pre-ship review; G2 passed at gate 3.11 on the chord checks.
 
     A Windows terminal with neither newline key, a GNOME Terminal on which Ctrl+J does not arrive as a distinct newline action (it sends the same input as Enter, is intercepted, or delivers nothing), or a missing Alt+M on any terminal, stops for an owner choice: no replacement chord is selected automatically and no newline hint is published for that terminal. So a GNOME Terminal where Ctrl+J delivers no input and Shift+Enter is indistinguishable from Enter stops qualification rather than taking a second binding; the client does not substitute a chord the owner did not choose. Any other missing chord gets a second binding recorded in the key map.
   - **G3, go/no-go: binding start-up.** No file under `~/.nocterm`, no listening socket created by the process, Ctrl+G inert, the terminal restored after a normal exit and after a forced uncaught error, and a minimal custom render object painting a clipped row range.
@@ -373,7 +379,7 @@ The proposal covers the motivation and the owner decisions. This section lists o
     For (e) to (j) the budget applies to every frame while the work runs in slices (D5). The first experiment and the final measurement of the production projection use the same `render` subcommand, fixtures, warm-up and measurement boundaries, so the renderer decision rests on one harness.
 
     The hardware and OS are recorded. Pass keeps the lazy list. A miss means building the one-pass render object (D6) and measuring again; a second miss goes to the owner. Terminal flush time is measured per terminal and reported separately, outside the budget. The selected renderer is measured again with the production projection before the exit criterion is claimed, including a pass that scrolls through card pages charging more than 4 MiB, so that eviction and refetch are measured.
-  - **G5, record only:** binary size, cold start to first frame, and DEC 2026 support and tearing (D7).
+  - **G5, record only:** binary size, cold start to first frame, and DEC 2026 support and tearing (D7). The DEC 2026 and tearing record moved with the A3 and A4 checks to task 19.6; until it exists, D7 keeps synchronized output off on every terminal.
 - **Rejected:** Building features first and measuring at the end. Then a paste or renderer failure would cost the whole change.
 - **Reversal cost:** low
 - **Important:** yes, it changes what users see (the gates can stop the change)
@@ -521,11 +527,11 @@ S12 to S23 were agent choices; the owner accepted them as listed on 2026-12-19, 
 
 - **A1:** Windows Terminal and conhost, in VT input mode, mark a paste with bracketed paste sequences, and report Shift on Return through win32-input-mode. Not checked because it needs live consoles. Depends on it: D3, G1, G2, tasks 3.1 to 3.4.
 - **A2:** Replaced by an implementation requirement: the Linux backend clears `ISIG`, `IXON` and CR/LF translation itself (D4, C84), whatever Dart's raw mode leaves set; the PTY cases of G1 check it with the production backend. Depends on it: D4, task 2.32.
-- **A3:** conhost prints or mishandles DEC 2026 begin and end sequences. Not checked; it needs conhost. Depends on it: D7, task 3.5.
-- **A4:** GNOME Terminal (VTE) and conhost ignore OSC 52. Not checked; it needs those terminals. Depends on it: D15, task 3.5.
-- **A6:** `wl-copy` and `xclip -selection clipboard`, in their default mode, claim the clipboard selection before the launched process exits, so a provider left from an earlier copy, completed, timed out or killed after the handoff, cannot take the selection after a newer copy's helper has claimed it. Not checked; it needs the Linux desktop. Depends on it: D15, C92; checked by G2.
-- **A7:** On the qualified terminals, `CAN` (0x18) returns the input parser to its ground state from inside an escape sequence, a CSI sequence and an OSC string, discarding the partial sequence. Not checked; it needs the terminals. Depends on it: D21, C97; checked by G2.
-- **A8:** Text set with `SetClipboardData(CF_UNICODETEXT)` while a message-only window owns the clipboard stays readable by other processes after that window is destroyed, since nothing is delay-rendered. Not checked; it needs Windows. Depends on it: D15, C135; checked by G2.
+- **A3:** conhost prints or mishandles DEC 2026 begin and end sequences. Not checked; it needs conhost. Depends on it: D7, task 19.6.
+- **A4:** GNOME Terminal (VTE) and conhost ignore OSC 52. Not checked; it needs those terminals. Depends on it: D15, task 19.6.
+- **A6:** `wl-copy` and `xclip -selection clipboard`, in their default mode, claim the clipboard selection before the launched process exits, so a provider left from an earlier copy, completed, timed out or killed after the handoff, cannot take the selection after a newer copy's helper has claimed it. Not checked; it needs the Linux desktop. Depends on it: D15, C92; checked by G2 in task 19.6.
+- **A7:** On the qualified terminals, `CAN` (0x18) returns the input parser to its ground state from inside an escape sequence, a CSI sequence and an OSC string, discarding the partial sequence. Not checked; it needs the terminals. Depends on it: D21, C97; checked by G2 in task 19.6.
+- **A8:** Text set with `SetClipboardData(CF_UNICODETEXT)` while a message-only window owns the clipboard stays readable by other processes after that window is destroyed, since nothing is delay-rendered. Not checked; it needs Windows. Depends on it: D15, C135; checked by G2 in task 19.6.
 - **A5:** nocterm 0.9.0's exported test binding renders a component to an inspectable text buffer without a terminal. Not checked beyond its export list, which is outside this repository. Depends on it: D18, task 1.3.
 
 ## Carried constraints
