@@ -19,7 +19,9 @@ const declaredSizes = {'S-A': (100, 30), 'S-B': (200, 60)};
 
 /// Frame budgets: p95 redraw and p95 append, in microseconds.
 const redrawBudgetMicros = 16000;
-const appendBudgetMicros = 1000;
+
+/// The append budget was 1 ms until the owner raised it after the first run.
+const appendBudgetMicros = 1500;
 
 /// One frame's timings, in microseconds.
 final class FrameSample {
@@ -421,7 +423,7 @@ Future<Map<String, Object?>> measure(
 
 /// Microsecond marks of one frame, from one monotonic stopwatch: nocterm's
 /// own frame timing uses the wall clock, which is too coarse on some
-/// systems for a 1 ms budget.
+/// systems for a 1.5 ms budget.
 final class FrameClock {
   final _watch = Stopwatch()..start();
   Completer<FrameSample>? next;
@@ -547,7 +549,7 @@ Future<void> runRender(
       final budget = append ? appendBudgetMicros : redrawBudgetMicros;
       evidence.check(
         '$sizeName (${w.id}) p95 ${append ? 'append' : 'redraw'} '
-        '≤ ${budget ~/ 1000} ms',
+        '≤ ${budget % 1000 == 0 ? budget ~/ 1000 : budget / 1000} ms',
         pass: p95 <= budget,
         detail: {'p95_us': p95},
       );

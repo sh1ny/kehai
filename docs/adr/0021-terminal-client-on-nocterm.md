@@ -16,7 +16,7 @@ ADR 0004 makes Kehai a Dart-native headless engine with thin clients. M2 entry 4
 - **The decoder stays extractable (C1).** The input decoder under `lib/src/tui/input/` imports no `kehai` library and exposes no Kehai types, so it can become a separate package under [ADR 0014](0014-reusable-building-blocks-as-separate-packages.md) when another consumer needs it.
 - **Paste boundaries come only from bracketed paste markers.** Timing and newline counts never decide that input is a paste.
 - **Safe text at every write.** Every terminal write goes through one styled safe-text form, so untrusted text cannot emit control sequences.
-- **Renderer fallback rule.** The transcript starts as a lazy list. If the release AOT measurement misses p95 redraw ≤16 ms or p95 append ≤1 ms on 5,000 lines, the transcript becomes a one-pass render object inside nocterm, measured again; a second miss goes to the owner.
+- **Renderer fallback rule.** The transcript starts as a lazy list. If the release AOT measurement misses p95 redraw ≤16 ms or p95 append ≤1.5 ms on 5,000 lines, the transcript becomes a one-pass render object inside nocterm, measured again; a second miss goes to the owner.
 - **Supported terminals.** Windows Terminal, conhost and GNOME Terminal (VTE), qualified by the week-one gates. Other terminals may work but are not claimed.
 - **No client history file (C30).** The client keeps no history file of its own; prompts live only in the session journal, and recall reads the current projection.
 
