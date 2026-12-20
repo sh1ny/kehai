@@ -92,9 +92,11 @@ final class TerminalSession {
   var _stopped = false;
 
   /// Starts the binding over [backend] and draws the first frame.
-  /// [restoreInput] runs once when the session stops.
+  /// [root] is the component drawn, a stub when null; [restoreInput] runs
+  /// once when the session stops.
   static Future<TerminalSession> start(
     KehaiBackend backend, {
+    Component? root,
     void Function()? restoreInput,
   }) async {
     final binding = _KehaiBinding(Terminal(backend));
@@ -102,7 +104,7 @@ final class TerminalSession {
     final session = TerminalSession._(backend, binding, size, restoreInput);
     try {
       binding.initialize();
-      binding.attachRootComponent(_Root(size));
+      binding.attachRootComponent(root ?? _Root(size));
       binding.drawFirstFrame();
     } on Object {
       await session.stop();
@@ -142,6 +144,13 @@ final class TerminalSession {
       await finish(null, null);
     }, (error, stack) => unawaited(finish(error, stack)));
     return done.future;
+  }
+
+  /// Calls [callback] once the next frame has been written.
+  void afterNextFrame(void Function() callback) {
+    if (_stopped) return;
+    _binding.addPostFrameCallback((_) => callback());
+    _binding.scheduleFrame();
   }
 
   /// Applies one input event. Only resizes act at this stage; the router

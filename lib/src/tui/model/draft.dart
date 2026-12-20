@@ -134,6 +134,16 @@ final class Draft {
     return out.toString();
   }
 
+  /// The cursor's offset in [drawn].
+  int get drawnCursor {
+    var shift = 0;
+    for (final chip in _chips) {
+      if (chip.end > _cursor) break;
+      shift += chip.label.length - (chip.end - chip.start);
+    }
+    return _cursor + shift;
+  }
+
   /// Whether the cursor is on the draft's first row.
   bool get onFirstRow => !_text.substring(0, _cursor).contains('\n');
 

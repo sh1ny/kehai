@@ -141,6 +141,10 @@ final class BodyLine {
   final int _end;
   final String _mark;
 
+  /// The line unescaped, for a renderer that makes text safe itself.
+  String get raw =>
+      _start < 0 ? _lead : '  $_mark ${_source.substring(_start, _end)}';
+
   /// The line as printed.
   String render() => _start < 0
       ? _lead

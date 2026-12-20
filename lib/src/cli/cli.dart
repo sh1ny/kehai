@@ -25,6 +25,9 @@ import '../client/engine_process.dart';
 import '../config/effort.dart';
 import '../config/user_config.dart';
 import '../provider/provider.dart' show CancelToken;
+import '../tui/app/fullscreen_client.dart';
+import '../tui/app/terminal_io.dart';
+import '../tui/keys/newline_keys.dart';
 import '../workspace/inventory.dart';
 import 'doctor.dart';
 import 'entry.dart';
@@ -54,6 +57,8 @@ final class CliContext {
     StringSink? err,
     this.interrupts,
     this.stdinTerminalOverride,
+    this.stdoutTerminalOverride,
+    this.fullscreenRunner = runTerminalClient,
     this.clientInput,
     this.rpcInput,
     this.rpcOutput,
@@ -79,6 +84,13 @@ final class CliContext {
   /// Whether standard input is a terminal, or `null` to ask the process.
   final bool? stdinTerminalOverride;
 
+  /// Whether standard output is a terminal, or `null` to ask the process
+  /// (an injected [out] is not one).
+  final bool? stdoutTerminalOverride;
+
+  /// Runs the fullscreen client.
+  final FullscreenRunner fullscreenRunner;
+
   /// The line client's input lines, or `null` for standard input.
   final Stream<String>? clientInput;
 
@@ -101,6 +113,19 @@ final class CliContext {
   /// The standard destinations whose writes failed; the entry point does not
   /// flush them again.
   final Set<StdDestination> abandoned = {};
+
+  /// Whether standard output is a terminal.
+  bool get stdoutIsTerminal {
+    final explicit = stdoutTerminalOverride;
+    if (explicit != null) return explicit;
+    // Output injected in place of standard output is never a terminal.
+    if (!identical(out, stdout)) return false;
+    try {
+      return stdout.hasTerminal;
+    } on Object {
+      return false;
+    }
+  }
 
   /// Whether standard input is a terminal.
   bool get stdinIsTerminal {
@@ -163,6 +188,8 @@ Future<int> runCli(
   StringSink? err,
   Stream<Object?>? interrupts,
   bool? stdinIsTerminal,
+  bool? stdoutIsTerminal,
+  FullscreenRunner fullscreenRunner = runTerminalClient,
   Stream<String>? clientInput,
   Stream<List<int>>? rpcInput,
   IOSink? rpcOutput,
@@ -175,6 +202,8 @@ Future<int> runCli(
   err: err,
   interrupts: interrupts,
   stdinIsTerminal: stdinIsTerminal,
+  stdoutIsTerminal: stdoutIsTerminal,
+  fullscreenRunner: fullscreenRunner,
   clientInput: clientInput,
   rpcInput: rpcInput,
   rpcOutput: rpcOutput,
@@ -192,6 +221,8 @@ Future<CliExit> runCliExit(
   StringSink? err,
   Stream<Object?>? interrupts,
   bool? stdinIsTerminal,
+  bool? stdoutIsTerminal,
+  FullscreenRunner fullscreenRunner = runTerminalClient,
   Stream<String>? clientInput,
   Stream<List<int>>? rpcInput,
   IOSink? rpcOutput,
@@ -205,6 +236,8 @@ Future<CliExit> runCliExit(
     err: err,
     interrupts: interrupts,
     stdinTerminalOverride: stdinIsTerminal,
+    stdoutTerminalOverride: stdoutIsTerminal,
+    fullscreenRunner: fullscreenRunner,
     clientInput: clientInput,
     rpcInput: rpcInput,
     rpcOutput: rpcOutput,
@@ -273,7 +306,59 @@ bool _startsClient(List<String> args) =>
       (option) => args.first == option || args.first.startsWith('$option='),
     );
 
-/// Runs the line client, which starts `kehai rpc` as its engine (design D1).
+/// Runs the fullscreen client with the `rpc` options [engineArgs].
+typedef FullscreenRunner = Future<int> Function({
+  required List<String> engineArgs,
+  required EngineStarter starter,
+  required StringSink err,
+  required Map<String, String> environment,
+});
+
+/// Runs the fullscreen client on the process's terminal, with `kehai rpc`
+/// as its engine.
+Future<int> runTerminalClient({
+  required List<String> engineArgs,
+  required EngineStarter starter,
+  required StringSink err,
+  required Map<String, String> environment,
+}) async {
+  final EngineLink engine;
+  try {
+    engine = await starter(engineArgs);
+  } on ProcessException catch (e) {
+    err.writeln('cannot start the engine: ${e.message}');
+    return 1;
+  }
+  final terminal = identifyTerminal(
+    environment,
+    windowsConsole: Platform.isWindows,
+  );
+  final TerminalIo io;
+  try {
+    io = await TerminalIo.open();
+  } on Object catch (e) {
+    engine.kill();
+    err.writeln('cannot open the terminal: $e');
+    return 1;
+  }
+  try {
+    return await runFullscreenClient(
+      engine: engine,
+      input: io.events,
+      backend: io.backend,
+      err: err,
+      qualifiedNewlines: terminal == null
+          ? null
+          : qualifiedNewlineKeys[terminal],
+    );
+  } finally {
+    await io.close();
+  }
+}
+
+/// Runs the fullscreen client when standard input and output are both
+/// terminals and `--line` is absent, else the line client; either starts
+/// `kehai rpc` as its engine (design D1).
 Future<int> _runClient(List<String> args, CliContext context) async {
   final ArgResults results;
   try {
@@ -295,6 +380,23 @@ Future<int> _runClient(List<String> args, CliContext context) async {
       ..writeln(_clientParser.usage);
     return exitUsage;
   }
+  final engineArgs = [
+    if (results.flag('trust-vcs')) '--trust-vcs',
+    if (results.flag('resume')) '--resume',
+    if (results.option('session') case final id?) ...['--session', id],
+    if (results.option('model') case final model?) ...['--model', model],
+    if (results.option('effort') case final effort?) ...['--effort', effort],
+  ];
+  if (!results.flag('line') &&
+      context.stdinIsTerminal &&
+      context.stdoutIsTerminal) {
+    return context.fullscreenRunner(
+      engineArgs: engineArgs,
+      starter: context.engineStarter,
+      err: context.err,
+      environment: context.environment,
+    );
+  }
   // Only the real process owns the console; an injected run must not touch it.
   final owned = context.interrupts == null;
   final restoreConsole = owned ? useUtf8ConsoleIfAttached() : () {};
@@ -308,16 +410,7 @@ Future<int> _runClient(List<String> args, CliContext context) async {
           : stdin.transform(utf8.decoder).transform(const LineSplitter()));
   try {
     return await runLineClient(
-      engineArgs: [
-        if (results.flag('trust-vcs')) '--trust-vcs',
-        if (results.flag('resume')) '--resume',
-        if (results.option('session') case final id?) ...['--session', id],
-        if (results.option('model') case final model?) ...['--model', model],
-        if (results.option('effort') case final effort?) ...[
-          '--effort',
-          effort,
-        ],
-      ],
+      engineArgs: engineArgs,
       input: input,
       out: context.out,
       err: context.err,

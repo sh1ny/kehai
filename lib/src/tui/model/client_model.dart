@@ -10,11 +10,15 @@ library;
 import 'dart:convert';
 
 import '../../client/mirror.dart';
+import '../../client/prompt_state.dart';
+import '../../client/render.dart' show argumentText, promptBody;
 import '../../rpc/protocol.dart' show maxLineBytes;
 import '../../session/record.dart';
 import '../input/events.dart';
 import '../keys/key_map.dart';
 import '../keys/newline_keys.dart';
+import '../safe_text.dart' show SafeKind, SafeRun;
+import '../view/dock_layout.dart';
 import 'draft.dart';
 
 /// What the model asks its caller to do.
@@ -55,6 +59,18 @@ final class CommandOverlay extends Overlay {
 
   final String name;
 }
+
+/// The active prompt's detail view: its whole target and preview.
+final class DetailOverlay extends Overlay {
+  const DetailOverlay(this.key);
+
+  /// The prompt it shows.
+  final String key;
+}
+
+/// How long a drawn prompt waits before Enter, a number or Esc counts for
+/// it (design D8).
+const armingDelay = Duration(milliseconds: 300);
 
 /// The names the client resolves itself; they shadow workspace commands.
 const clientCommands = ['sense', 'context', 'model', 'effort', 'help', 'quit'];
@@ -143,8 +159,41 @@ String commandInvocation(String name, String args) {
 final class ClientModel {
   /// A model whose request ids start `r<idBase>_`; [qualifiedNewlines] are
   /// the newline keys of the identified terminal, null when unidentified.
-  ClientModel({required this.idBase, Set<NewlineKey>? qualifiedNewlines})
-    : _qualified = qualifiedNewlines;
+  ///
+  /// [clock] is the client's clock; the arming delay and the working row's
+  /// elapsed time read it.
+  ClientModel({
+    required this.idBase,
+    Set<NewlineKey>? qualifiedNewlines,
+    Duration Function()? clock,
+    this.columns = 80,
+    this.rows = 24,
+  }) : _qualified = qualifiedNewlines,
+       _clock = clock ?? _stopwatchClock();
+
+  static Duration Function() _stopwatchClock() {
+    final watch = Stopwatch()..start();
+    return () => watch.elapsed;
+  }
+
+  final Duration Function() _clock;
+
+  /// The window size.
+  int columns;
+  int rows;
+
+  /// The model and session the engine's `hello` named.
+  String? modelName;
+  String? session;
+
+  /// The engine's prompts: the active one and those waiting behind it.
+  final PromptState prompts = PromptState();
+  int _selected = 0;
+  Duration? _promptDrawnAt;
+  bool _targetFits = true;
+  ({String key, int revision, int columns})? _inspected;
+
+  Duration? _runningSince;
 
   final String idBase;
   final Set<NewlineKey>? _qualified;
@@ -227,13 +276,25 @@ final class ClientModel {
 
   /// Applies one input event and returns the effects.
   List<Effect> handle(InputEvent event) {
-    final layer = overlay == null ? InputLayer.composer : InputLayer.overlay;
-    final routed = route(event, layer);
-    if (routed == null) return const [];
-    if (layer == InputLayer.overlay) {
-      if (routed.action == KeyAction.escape) overlay = null;
+    if (event case ResizeEvent(:final columns, :final rows)) {
+      resize(columns, rows);
       return const [];
     }
+    final layer = this.layer;
+    final routed = route(event, layer);
+    if (routed == null) return const [];
+    if (layer == InputLayer.tooSmall) {
+      return routed.action == KeyAction.cancel ? dispatch(routed) : const [];
+    }
+    if (layer == InputLayer.overlay) {
+      if (routed.action == KeyAction.escape ||
+          (routed.action == KeyAction.detailOrFold &&
+              overlay is DetailOverlay)) {
+        _closeOverlay();
+      }
+      return const [];
+    }
+    if (layer == InputLayer.prompt) return _promptAction(routed);
     if (event is KeyEvent &&
         routed.action == KeyAction.newline &&
         event.key == Key.enter &&
@@ -242,6 +303,183 @@ final class ClientModel {
     }
     return dispatch(routed);
   }
+
+  /// The layer that owns input now.
+  InputLayer get layer {
+    if (tooSmall) return InputLayer.tooSmall;
+    if (overlay != null) return InputLayer.overlay;
+    if (prompts.active != null) return InputLayer.prompt;
+    return InputLayer.composer;
+  }
+
+  /// Whether the window is below the minimum.
+  bool get tooSmall => columns < minimumColumns || rows < minimumRows;
+
+  /// The window has a new size.
+  void resize(int columns, int rows) {
+    this.columns = columns;
+    this.rows = rows;
+  }
+
+  void _closeOverlay() {
+    // Closing an overlay over a prompt starts its arming delay again.
+    if (overlay is DetailOverlay) _promptDrawnAt = null;
+    overlay = null;
+  }
+
+  // Prompts.
+
+  List<Effect> _promptAction(RoutedAction action) {
+    final prompt = prompts.active!;
+    final choices = _choicesOf(prompt);
+    switch (action.action) {
+      case KeyAction.selectPrevious:
+        if (_selected > 0) _selected--;
+      case KeyAction.selectNext:
+        if (_selected < choices.length - 1) _selected++;
+      case KeyAction.detailOrFold:
+        overlay = DetailOverlay(prompt.key);
+      case KeyAction.choose:
+        if (_selected < choices.length) return _answer(choices[_selected]);
+      case KeyAction.chooseNumber:
+        final index = (action.number ?? 0) - 1;
+        if (index >= 0 && index < choices.length) {
+          _selected = index;
+          return _answer(choices[index]);
+        }
+      case KeyAction.escape:
+        if (prompt.kind == 'permission') return _answer('deny');
+      case KeyAction.cancel:
+        return dispatch(action);
+      default:
+        break;
+    }
+    return const [];
+  }
+
+  /// Whether a key counts for the active prompt now: a frame drew it at
+  /// least [armingDelay] ago and no answer is in flight.
+  bool get _armed {
+    final drawn = _promptDrawnAt;
+    return drawn != null &&
+        prompts.inFlight == null &&
+        _clock() - drawn >= armingDelay;
+  }
+
+  /// Whether the active prompt's whole target has been drawn: in the dock,
+  /// or in written detail-view frames for its revision and the width.
+  bool get _targetSeen {
+    if (_targetFits) return true;
+    final prompt = prompts.active;
+    final seen = _inspected;
+    return prompt != null &&
+        seen != null &&
+        seen.key == prompt.key &&
+        seen.revision == _revisionOf(prompt) &&
+        seen.columns == columns;
+  }
+
+  List<Effect> _answer(String text) {
+    final prompt = prompts.active;
+    if (prompt == null || !_armed) return const [];
+    if (text.startsWith('allow') && !_targetSeen) return const [];
+    prompts.markSent();
+    return [
+      SendCommand({'type': 'answer', 'key': prompt.key, 'text': text}),
+    ];
+  }
+
+  void _promptChanged() {
+    _selected = 0;
+    _promptDrawnAt = null;
+    _targetFits = true;
+    _inspected = null;
+    if (overlay is DetailOverlay) overlay = null;
+  }
+
+  static List<String> _choicesOf(OpenPrompt prompt) {
+    final choices = prompt.input['choices'];
+    if (choices is List<Object?>) return [for (final c in choices) '$c'];
+    return prompt.kind == 'permission' ? const ['allow', 'deny'] : const [];
+  }
+
+  static int _revisionOf(OpenPrompt prompt) {
+    final revision = prompt.input['revision'];
+    return revision is int ? revision : 0;
+  }
+
+  /// The active prompt as the dock shows it, or null.
+  DockPrompt? get dockPrompt {
+    final prompt = prompts.active;
+    if (prompt == null) return null;
+    final choices = _choicesOf(prompt);
+    if (prompt.kind != 'permission') {
+      final question = prompt.input['question'];
+      return DockPrompt(
+        key: prompt.key,
+        title: 'question from ${prompt.tool}',
+        target: question is String ? question : '',
+        targetKind: SafeKind.multiLine,
+        choices: choices,
+        selected: _selected,
+        revision: _revisionOf(prompt),
+      );
+    }
+    final input = prompt.input;
+    final resolved = input['target'];
+    final cwd = input['cwd'];
+    final outside = input['outside'] == true;
+    final String target;
+    if (resolved is String && resolved.isNotEmpty) {
+      target = outside ? '$resolved (outside the workspace)' : resolved;
+    } else {
+      final argument = argumentText(input) ?? '';
+      target = cwd is String && cwd.isNotEmpty
+          ? '$argument  in $cwd'
+          : argument;
+    }
+    return DockPrompt(
+      key: prompt.key,
+      title: 'permission: ${prompt.tool}',
+      target: target,
+      preview: [for (final line in promptBody(prompt.tool, input)) line.raw],
+      choices: [
+        for (final c in choices)
+          c == 'allow-session' ? 'allow for this session' : c,
+      ],
+      selected: _selected,
+      revision: _revisionOf(prompt),
+    );
+  }
+
+  /// The working row's text while a turn runs, else null.
+  String? get workingText {
+    final since = _runningSince;
+    if (since == null) return null;
+    return 'working ${(_clock() - since).inSeconds}s · Esc to stop';
+  }
+
+  /// The status line's text.
+  String get statusText => [
+    'kehai',
+    ?modelName,
+    if (session case final id?) 'session $id',
+  ].join(' · ');
+
+  /// What the screen draws now.
+  ScreenInput screenInput({List<List<SafeRun>> transcript = const []}) =>
+      ScreenInput(
+        columns: columns,
+        rows: rows,
+        status: statusText,
+        working: workingText,
+        queue: queue,
+        draft: draft.drawn,
+        cursor: draft.drawnCursor,
+        prompt: dockPrompt,
+        detail: overlay is DetailOverlay,
+        transcript: transcript,
+      );
 
   /// Applies one named action and returns the effects.
   List<Effect> dispatch(RoutedAction action) {
@@ -584,8 +822,10 @@ final class ClientModel {
     ];
   }
 
-  /// A frame finished writing: an accepted selection is now drawn.
-  List<Effect> frameWritten() {
+  /// A frame finished writing: an accepted selection is now drawn, and
+  /// [frame], when given, is what the terminal shows.
+  List<Effect> frameWritten([ScreenFrame? frame]) {
+    if (frame != null) _drew(frame);
     if (!_selectionAccepted) return const [];
     _selectionAccepted = false;
     _selectionOutstanding = false;
@@ -594,11 +834,41 @@ final class ClientModel {
     return _dispatchQueue();
   }
 
+  void _drew(ScreenFrame frame) {
+    final prompt = prompts.active;
+    if (prompt == null || frame.promptKey != prompt.key) return;
+    final revision = _revisionOf(prompt);
+    if (overlay is DetailOverlay) {
+      if (frame.detailWhole &&
+          frame.promptRevision == revision &&
+          frame.columns == columns) {
+        _inspected = (key: prompt.key, revision: revision, columns: columns);
+      }
+      return;
+    }
+    _targetFits = frame.targetFits;
+    _promptDrawnAt ??= _clock();
+  }
+
   // Engine events.
 
   /// Applies one engine event and returns the effects.
   List<Effect> applyEvent(Map<String, Object?> event) {
     switch (event['type']) {
+      case 'hello':
+        final model = event['model'];
+        final session = event['session'];
+        if (model is String) modelName = model;
+        if (session is String) this.session = session;
+        return const [];
+      case 'prompt':
+        final prompt = OpenPrompt.fromJson(event['item']);
+        if (prompt != null && prompts.offer(prompt)) _promptChanged();
+        return const [];
+      case 'withdraw':
+        final key = event['key'];
+        if (key is String && prompts.remove(key)) _promptChanged();
+        return const [];
       case 'snapshot':
         final offset = event['offset'];
         final turn = event['turn'];
@@ -616,7 +886,26 @@ final class ClientModel {
       case 'error':
         _onError(event);
     }
+    _trackRunning();
     return _reconcile();
+  }
+
+  /// Starts or stops the working row's clock with the newest exchange.
+  void _trackRunning() {
+    final running = mirror.isValid && _newestExchangeRunning();
+    if (!running) {
+      _runningSince = null;
+    } else {
+      _runningSince ??= _clock();
+    }
+  }
+
+  bool _newestExchangeRunning() {
+    final exchanges = mirror.get('body/exchanges');
+    if (exchanges is! Map || exchanges.isEmpty) return false;
+    final newest = (exchanges.keys.whereType<String>().toList()..sort()).last;
+    final node = exchanges[newest];
+    return node is Map && node['state'] == 'running';
   }
 
   void _applyUpdate(Map<String, Object?> event) {
@@ -648,6 +937,12 @@ final class ClientModel {
 
   void _onError(Map<String, Object?> event) {
     final to = event['to'];
+    if (to != null && to == prompts.inFlight) {
+      prompts.refused();
+      final message = event['message'];
+      if (message is String) notice = message;
+      return;
+    }
     if (to == 'select') {
       _selectionOutstanding = false;
       _selectionAccepted = false;

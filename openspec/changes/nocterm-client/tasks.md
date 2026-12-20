@@ -212,24 +212,24 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | session-tree → Resume finalizes interrupted requests | Fork reuses a steer id | `test/session/resume_finalizes_interrupted_requests_test.dart` | Fork reuses a steer id | green |
 | session-tree → Resume finalizes interrupted requests | Recovery cut partway | `test/session/resume_finalizes_interrupted_requests_test.dart` | Recovery cut partway | green |
 | session-tree → Stale steer recorded as failed | Duplicate of a stale drop after reopen | `test/session/stale_steer_recorded_as_failed_test.dart` | Duplicate of a stale drop after reopen | green |
-| terminal-client → Fullscreen client start | Terminal start | `test/tui/client/fullscreen_client_start_test.dart` | Terminal start | red |
-| terminal-client → Fullscreen client start | Output redirected | `test/tui/client/fullscreen_client_start_test.dart` | Output redirected | red |
-| terminal-client → Fullscreen client start | Engine fails at start | `test/tui/client/fullscreen_client_start_test.dart` | Engine fails at start | red |
-| terminal-client → Terminal-safe text | Escape sequence in tool output | `test/tui/client/terminal_safe_text_test.dart` | Escape sequence in tool output | red |
-| terminal-client → Terminal-safe text | Literal escape notation | `test/tui/client/terminal_safe_text_test.dart` | Literal escape notation | red |
-| terminal-client → Terminal-safe text | Invalid surrogate | `test/tui/client/terminal_safe_text_test.dart` | Invalid surrogate | red |
-| terminal-client → Tabs in safe text | Tab in an approval target | `test/tui/client/tabs_in_safe_text_test.dart` | Tab in an approval target | red |
-| terminal-client → Line feeds in safe text | Line feed in a target | `test/tui/client/line_feeds_in_safe_text_test.dart` | Line feed in a target | red |
-| terminal-client → Safe text in the exit printout | Literal escape in the printout | `test/tui/client/safe_text_in_the_exit_printout_test.dart` | Literal escape in the printout | red |
-| terminal-client → Screen layout | Running turn | `test/tui/client/screen_layout_test.dart` | Running turn | red |
-| terminal-client → Screen layout | Small window | `test/tui/client/screen_layout_test.dart` | Small window | red |
-| terminal-client → Dock limits | Long target at the minimum size | `test/tui/client/dock_limits_test.dart` | Long target at the minimum size | red |
-| terminal-client → Dock limits | Everything at once at the minimum size | `test/tui/client/dock_limits_test.dart` | Everything at once at the minimum size | red |
-| terminal-client → Dock growth order | Target gets the spare rows | `test/tui/client/dock_growth_order_test.dart` | Target gets the spare rows | red |
-| terminal-client → Dock growth order | Ten choices with a turn running and a queue | `test/tui/client/dock_growth_order_test.dart` | Ten choices with a turn running and a queue | red |
-| terminal-client → Dock growth order | Ten choices at the minimum size | `test/tui/client/dock_growth_order_test.dart` | Ten choices at the minimum size | red |
-| terminal-client → Minimum window | Window too small | `test/tui/client/minimum_window_test.dart` | Window too small | red |
-| terminal-client → Queue and composer rows | Many queued messages | `test/tui/client/queue_and_composer_rows_test.dart` | Many queued messages | red |
+| terminal-client → Fullscreen client start | Terminal start | `test/tui/client/fullscreen_client_start_test.dart` | Terminal start | green |
+| terminal-client → Fullscreen client start | Output redirected | `test/tui/client/fullscreen_client_start_test.dart` | Output redirected | green |
+| terminal-client → Fullscreen client start | Engine fails at start | `test/tui/client/fullscreen_client_start_test.dart` | Engine fails at start | green |
+| terminal-client → Terminal-safe text | Escape sequence in tool output | `test/tui/client/terminal_safe_text_test.dart` | Escape sequence in tool output | green |
+| terminal-client → Terminal-safe text | Literal escape notation | `test/tui/client/terminal_safe_text_test.dart` | Literal escape notation | green |
+| terminal-client → Terminal-safe text | Invalid surrogate | `test/tui/client/terminal_safe_text_test.dart` | Invalid surrogate | green |
+| terminal-client → Tabs in safe text | Tab in an approval target | `test/tui/client/tabs_in_safe_text_test.dart` | Tab in an approval target | green |
+| terminal-client → Line feeds in safe text | Line feed in a target | `test/tui/client/line_feeds_in_safe_text_test.dart` | Line feed in a target | green |
+| terminal-client → Safe text in the exit printout | Literal escape in the printout | `test/tui/client/safe_text_in_the_exit_printout_test.dart` | Literal escape in the printout | green |
+| terminal-client → Screen layout | Running turn | `test/tui/client/screen_layout_test.dart` | Running turn | green |
+| terminal-client → Screen layout | Small window | `test/tui/client/screen_layout_test.dart` | Small window | green |
+| terminal-client → Dock limits | Long target at the minimum size | `test/tui/client/dock_limits_test.dart` | Long target at the minimum size | green |
+| terminal-client → Dock limits | Everything at once at the minimum size | `test/tui/client/dock_limits_test.dart` | Everything at once at the minimum size | green |
+| terminal-client → Dock growth order | Target gets the spare rows | `test/tui/client/dock_growth_order_test.dart` | Target gets the spare rows | green |
+| terminal-client → Dock growth order | Ten choices with a turn running and a queue | `test/tui/client/dock_growth_order_test.dart` | Ten choices with a turn running and a queue | green |
+| terminal-client → Dock growth order | Ten choices at the minimum size | `test/tui/client/dock_growth_order_test.dart` | Ten choices at the minimum size | green |
+| terminal-client → Minimum window | Window too small | `test/tui/client/minimum_window_test.dart` | Window too small | green |
+| terminal-client → Queue and composer rows | Many queued messages | `test/tui/client/queue_and_composer_rows_test.dart` | Many queued messages | green |
 | terminal-client → Transcript from the tree | Step commits after streaming | `test/tui/client/transcript_from_the_tree_test.dart` | Step commits after streaming | red |
 | terminal-client → Transcript from the tree | Steer block | `test/tui/client/transcript_from_the_tree_test.dart` | Steer block | red |
 | terminal-client → Transcript from the tree | Resync mid-stream | `test/tui/client/transcript_from_the_tree_test.dart` | Resync mid-stream | red |
@@ -1253,26 +1253,26 @@ Each run uses the probe from group 2 on the named terminal at S-A (100×30) and 
 
 ## 10. Client: start, safe text and layout
 
-- [ ] 10.1 Write failing tests in `test/tui/client/fullscreen_client_start_test.dart` for terminal-client → "Fullscreen client start" (2 rows: Terminal start; Engine fails at start); run that file alone and confirm each fails for the missing behaviour, not a setup error. Add the third row, Output redirected, as a characterization test: until 10.2 every run is the line client, so it passes before 10.2 and must keep passing after it.
-- [ ] 10.2 Implement "Fullscreen client start", including the terminal detection that makes the fullscreen client the default when standard input and output are terminals and `--line` is absent; verify `dart test test/tui/client/fullscreen_client_start_test.dart` passes and flip its 3 rows to green.
-- [ ] 10.3 Write failing tests in `test/tui/client/terminal_safe_text_test.dart` for terminal-client → "Terminal-safe text" (3 rows: Escape sequence in tool output; Literal escape notation; Invalid surrogate); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.4 Implement "Terminal-safe text"; verify `dart test test/tui/client/terminal_safe_text_test.dart` passes and flip its 3 rows to green.
-- [ ] 10.5 Write failing tests in `test/tui/client/tabs_in_safe_text_test.dart` for terminal-client → "Tabs in safe text" (1 row: Tab in an approval target); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.6 Implement "Tabs in safe text"; verify `dart test test/tui/client/tabs_in_safe_text_test.dart` passes and flip its row to green.
-- [ ] 10.7 Write failing tests in `test/tui/client/line_feeds_in_safe_text_test.dart` for terminal-client → "Line feeds in safe text" (1 row: Line feed in a target); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.8 Implement "Line feeds in safe text"; verify `dart test test/tui/client/line_feeds_in_safe_text_test.dart` passes and flip its row to green.
-- [ ] 10.9 Write failing tests in `test/tui/client/safe_text_in_the_exit_printout_test.dart` for terminal-client → "Safe text in the exit printout" (1 row: Literal escape in the printout); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.10 Implement "Safe text in the exit printout"; verify `dart test test/tui/client/safe_text_in_the_exit_printout_test.dart` passes and flip its row to green.
-- [ ] 10.11 Write failing tests in `test/tui/client/screen_layout_test.dart` for terminal-client → "Screen layout" (2 rows: Running turn; Small window); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.12 Implement "Screen layout"; verify `dart test test/tui/client/screen_layout_test.dart` passes and flip its 2 rows to green.
-- [ ] 10.13 Write failing tests in `test/tui/client/dock_limits_test.dart` for terminal-client → "Dock limits" (2 rows: Long target at the minimum size; Everything at once at the minimum size); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.14 Implement "Dock limits"; verify `dart test test/tui/client/dock_limits_test.dart` passes and flip its 2 rows to green.
-- [ ] 10.15 Write failing tests in `test/tui/client/dock_growth_order_test.dart` for terminal-client → "Dock growth order" (3 rows: Target gets the spare rows; Ten choices with a turn running and a queue; Ten choices at the minimum size); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.16 Implement "Dock growth order"; verify `dart test test/tui/client/dock_growth_order_test.dart` passes and flip its 3 rows to green.
-- [ ] 10.17 Write failing tests in `test/tui/client/minimum_window_test.dart` for terminal-client → "Minimum window" (1 row: Window too small); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.18 Implement "Minimum window"; verify `dart test test/tui/client/minimum_window_test.dart` passes and flip its row to green.
-- [ ] 10.19 Write failing tests in `test/tui/client/queue_and_composer_rows_test.dart` for terminal-client → "Queue and composer rows" (1 row: Many queued messages); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 10.20 Implement "Queue and composer rows"; verify `dart test test/tui/client/queue_and_composer_rows_test.dart` passes and flip its row to green.
+- [x] 10.1 Write failing tests in `test/tui/client/fullscreen_client_start_test.dart` for terminal-client → "Fullscreen client start" (2 rows: Terminal start; Engine fails at start); run that file alone and confirm each fails for the missing behaviour, not a setup error. Add the third row, Output redirected, as a characterization test: until 10.2 every run is the line client, so it passes before 10.2 and must keep passing after it.
+- [x] 10.2 Implement "Fullscreen client start", including the terminal detection that makes the fullscreen client the default when standard input and output are terminals and `--line` is absent; verify `dart test test/tui/client/fullscreen_client_start_test.dart` passes and flip its 3 rows to green.
+- [x] 10.3 Write failing tests in `test/tui/client/terminal_safe_text_test.dart` for terminal-client → "Terminal-safe text" (3 rows: Escape sequence in tool output; Literal escape notation; Invalid surrogate); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.4 Implement "Terminal-safe text"; verify `dart test test/tui/client/terminal_safe_text_test.dart` passes and flip its 3 rows to green.
+- [x] 10.5 Write failing tests in `test/tui/client/tabs_in_safe_text_test.dart` for terminal-client → "Tabs in safe text" (1 row: Tab in an approval target); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.6 Implement "Tabs in safe text"; verify `dart test test/tui/client/tabs_in_safe_text_test.dart` passes and flip its row to green.
+- [x] 10.7 Write failing tests in `test/tui/client/line_feeds_in_safe_text_test.dart` for terminal-client → "Line feeds in safe text" (1 row: Line feed in a target); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.8 Implement "Line feeds in safe text"; verify `dart test test/tui/client/line_feeds_in_safe_text_test.dart` passes and flip its row to green.
+- [x] 10.9 Write failing tests in `test/tui/client/safe_text_in_the_exit_printout_test.dart` for terminal-client → "Safe text in the exit printout" (1 row: Literal escape in the printout); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.10 Implement "Safe text in the exit printout"; verify `dart test test/tui/client/safe_text_in_the_exit_printout_test.dart` passes and flip its row to green.
+- [x] 10.11 Write failing tests in `test/tui/client/screen_layout_test.dart` for terminal-client → "Screen layout" (2 rows: Running turn; Small window); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.12 Implement "Screen layout"; verify `dart test test/tui/client/screen_layout_test.dart` passes and flip its 2 rows to green.
+- [x] 10.13 Write failing tests in `test/tui/client/dock_limits_test.dart` for terminal-client → "Dock limits" (2 rows: Long target at the minimum size; Everything at once at the minimum size); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.14 Implement "Dock limits"; verify `dart test test/tui/client/dock_limits_test.dart` passes and flip its 2 rows to green.
+- [x] 10.15 Write failing tests in `test/tui/client/dock_growth_order_test.dart` for terminal-client → "Dock growth order" (3 rows: Target gets the spare rows; Ten choices with a turn running and a queue; Ten choices at the minimum size); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.16 Implement "Dock growth order"; verify `dart test test/tui/client/dock_growth_order_test.dart` passes and flip its 3 rows to green.
+- [x] 10.17 Write failing tests in `test/tui/client/minimum_window_test.dart` for terminal-client → "Minimum window" (1 row: Window too small); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.18 Implement "Minimum window"; verify `dart test test/tui/client/minimum_window_test.dart` passes and flip its row to green.
+- [x] 10.19 Write failing tests in `test/tui/client/queue_and_composer_rows_test.dart` for terminal-client → "Queue and composer rows" (1 row: Many queued messages); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 10.20 Implement "Queue and composer rows"; verify `dart test test/tui/client/queue_and_composer_rows_test.dart` passes and flip its row to green.
 
 ## 11. Client: transcript, tool cards and result pages
 
