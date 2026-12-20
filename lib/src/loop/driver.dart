@@ -29,6 +29,7 @@ import 'request_builder.dart';
 import 'retry.dart';
 import 'selection.dart';
 import 'sensorium.dart';
+import 'steering.dart';
 
 /// The most steps one exchange runs (design D10).
 const int maxSteps = 200;
@@ -149,7 +150,12 @@ final class SubmitRefused extends SubmitOutcome {
 /// Pause points that make races deterministic in tests.
 final class DriverSeams {
   /// Creates seams; every callback is optional.
-  const DriverSeams({this.beforeStepCommit, this.afterStepCommit, this.sleep});
+  const DriverSeams({
+    this.beforeStepCommit,
+    this.afterStepCommit,
+    this.sleep,
+    this.attachQueued,
+  });
 
   /// Runs with the step's turn before its completion record is written.
   final Future<void> Function(int turn)? beforeStepCommit;
@@ -161,6 +167,10 @@ final class DriverSeams {
   /// Waits [delay] before a retry; a test substitutes a fake clock. The wait
   /// still ends at once on interrupt.
   final Future<void> Function(Duration delay)? sleep;
+
+  /// Runs synchronously with the step's turn right after a steered step's
+  /// attachment entered the write gate (design D12).
+  final void Function(int turn)? attachQueued;
 }
 
 const String _staleAdmission = 'stale';
@@ -191,7 +201,11 @@ final class ExchangeDriver {
     this.models = const [],
   }) : selection = EngineSelection(model: model, effort: effort),
        _startWindow = (model, contextWindow),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    // A rewind is refused at its queue head while the driver is busy
+    // (design D12).
+    writer.rewindGuards.add(() => _busy);
+  }
 
   /// The session writer.
   final SessionWriter writer;
@@ -361,6 +375,9 @@ final class ExchangeDriver {
   );
   bool _busy = false;
 
+  /// The running exchange's steers, or null when idle.
+  SteerQueue? _steers;
+
   /// The context key of the running exchange, or null when idle.
   String? _contextKey;
 
@@ -372,6 +389,11 @@ final class ExchangeDriver {
 
   /// Whether an exchange is running.
   bool get busy => _busy;
+
+  /// Whether a `steer` for the running exchange can still be admitted: false
+  /// when idle and once the exchange closed to steers at its end decision
+  /// (design D12).
+  bool get acceptingSteers => _steers?.closed == false;
 
   /// The running exchange's cancel token, or null when idle.
   CancelToken? get exchangeToken => _token;
@@ -583,16 +605,28 @@ final class ExchangeDriver {
     var expanded = _Expanded(text);
     if (!known) {
       if (_busy) return const SubmitBusy();
+      // Busy before every check, so a rewind reaching its queue head from
+      // here on is refused (design D12); each refusal clears it.
+      _busy = true;
       final current = writer.currentTurn;
-      if (turn != current) return SubmitStale(current);
+      if (turn != current) {
+        _busy = false;
+        return SubmitStale(current);
+      }
       final refusal = _modelRefusal(writer.tree, selection.model);
-      if (refusal != null) return SubmitRefused(refusal);
+      if (refusal != null) {
+        _busy = false;
+        return SubmitRefused(refusal);
+      }
       try {
         expanded = _expand(text);
       } on LoadFailure catch (e) {
+        _busy = false;
         return SubmitRefused(e.message);
+      } on Object {
+        _busy = false;
+        rethrow;
       }
-      _busy = true;
     }
     final Admission admission;
     final chosen = selection.snapshot;
@@ -612,6 +646,7 @@ final class ExchangeDriver {
         ),
       );
     } on RequestCollision {
+      if (!known) _busy = false;
       return SubmitCollision(id);
     } on AdmissionRefused catch (e) {
       _busy = false;
@@ -628,19 +663,125 @@ final class ExchangeDriver {
     }
     final first = writer.currentTurn + 1;
     _running = chosen;
-    final done = _exchange(id, expanded, first).whenComplete(() {
-      _busy = false;
-      _token = null;
-      _running = null;
+    final steers = _steers = SteerQueue(_exchangeKey(first), id);
+    // The exchange goes idle itself right after its completion record; this
+    // covers an exchange that threw, and never touches a later one.
+    final done = _exchange(id, expanded, first, steers).whenComplete(() {
+      if (identical(_steers, steers)) _idle();
     });
     done.ignore();
-    return SubmitAdmitted(_exchangeKey(first), done);
+    return SubmitAdmitted(steers.exchange, done);
   }
+
+  void _idle() {
+    _busy = false;
+    _token = null;
+    _running = null;
+    _steers = null;
+  }
+
+  /// Steers the running exchange with [text] as request [id] (design D12).
+  ///
+  /// [exchange] and [request] name the exchange and the submit that started
+  /// it. A known id answers from its record first: [SteerDuplicate] or
+  /// [SteerCollision]. A new id is refused with [SteerRefused] and nothing
+  /// recorded when no exchange runs or it is closed to steers, when another
+  /// exchange runs, or when the queue is full; otherwise it is reserved and
+  /// admitted. A writer that is closed or broken throws its `SessionError`.
+  Future<SteerOutcome> steer({
+    required String id,
+    required String text,
+    required String exchange,
+    required String request,
+  }) async {
+    final fingerprint = sha256
+        .convert(
+          utf8.encode(
+            jsonEncode({
+              'exchange': exchange,
+              'id': id,
+              'request': request,
+              'text': text,
+              'type': 'steer',
+            }),
+          ),
+        )
+        .toString();
+    if (writer.tree.get(SessionPath.parse('meta/requests/$id')) != null) {
+      try {
+        final known = await _gated(
+          () => writer.admit(
+            id,
+            fingerprint,
+            check: () => 'idle: no exchange is running',
+          ),
+        );
+        return SteerDuplicate(known.state, known.node!);
+      } on RequestCollision {
+        return SteerCollision(id);
+      } on AdmissionRefused catch (e) {
+        return SteerRefused(e.reason);
+      }
+    }
+    final queue = _steers;
+    if (queue == null || queue.closed) {
+      return const SteerRefused('idle: no exchange is running');
+    }
+    if (queue.exchange != exchange || queue.request != request) {
+      return SteerRefused('stale: ${queue.exchange} is running');
+    }
+    final refusal = queue.refusal(text);
+    if (refusal != null) return SteerRefused(refusal);
+    final entry = queue.reserve(id, text);
+    try {
+      final admission = await _gated(
+        () => writer.admit(
+          id,
+          fingerprint,
+          details: {
+            'kind': 'steer',
+            'exchange': exchange,
+            'request': request,
+            'text': text,
+            'order': entry.order,
+          },
+          drop: () {
+            final node = writer.tree.get(
+              SessionPath.parse('body/exchanges/$exchange'),
+            );
+            return node is Map<String, Object?> &&
+                    node['state'] == 'running' &&
+                    node['request'] == request
+                ? null
+                : droppedReason('stale exchange');
+          },
+        ),
+      );
+      if (admission.isNew && admission.dropped == null) {
+        queue.admit(entry);
+        return const SteerAdmitted();
+      }
+      queue.removeAll([entry]);
+      if (admission.isNew) return SteerDropped(admission.dropped!);
+      return SteerDuplicate(admission.state, admission.node!);
+    } on RequestCollision {
+      queue.removeAll([entry]);
+      return SteerCollision(id);
+    } on Object {
+      queue.removeAll([entry]);
+      rethrow;
+    }
+  }
+
+  /// Records `dismissed: true` on dropped steer [request]; returns false
+  /// when it is not a dropped steer (design D12).
+  Future<bool> dismiss(String request) => _gated(() => writer.dismiss(request));
 
   Future<ExchangeResult> _exchange(
     String requestId,
     _Expanded prompt,
     int first,
+    SteerQueue steers,
   ) async {
     final key = _exchangeKey(first);
     final token = _token = CancelToken();
@@ -661,9 +802,44 @@ final class ExchangeDriver {
     );
     await _captureContext(key, first);
     var turn = first;
+    var steps = 0;
+    // Whether the next step follows calls (a mandatory follow-up) rather
+    // than an answer that a steer keeps going.
+    var afterCalls = false;
+    // Whether the next step may carry steers; false for the unsteered
+    // follow-up after a rejected candidate.
+    var steerable = false;
     _End end;
-    for (var steps = 1; ; steps++) {
-      final outcome = await _step(turn, key, token);
+    while (true) {
+      final outcome = await _step(
+        turn,
+        key,
+        token,
+        steers: steerable ? steers : null,
+        afterCalls: afterCalls,
+      );
+      if (outcome is _Rejected) {
+        // No step was created: its steers are dropped, and the decision
+        // goes on as if none were queued (design D12).
+        await _dropSteers(
+          steers,
+          outcome.members,
+          droppedReason('request too large (${outcome.guard})'),
+          token,
+        );
+        if (token.isCancelled) {
+          end = _End('cancelled', _cancelReason);
+          break;
+        }
+        if (afterCalls) {
+          steerable = false;
+          turn = writer.currentTurn + 1;
+          continue;
+        }
+        end = const _End('done', null);
+        break;
+      }
+      steps++;
       if (outcome is _End) {
         end = outcome;
         break;
@@ -672,11 +848,60 @@ final class ExchangeDriver {
         end = _End('cancelled', _cancelReason);
         break;
       }
+      afterCalls = outcome is _Continue;
+      if (!afterCalls) {
+        // An answer: another step runs only for an admitted steer. Wait
+        // for reservations, then decide in one synchronous step.
+        await steers.settled();
+        while (steers.hasReserved) {
+          await steers.settled();
+        }
+        if (token.isCancelled) {
+          end = _End('cancelled', _cancelReason);
+          break;
+        }
+        if (steers.admitted.isEmpty) {
+          steers.closed = true;
+          end = const _End('done', null);
+          break;
+        }
+      }
       if (steps >= maxSteps) {
-        end = const _End('stopped', 'step limit ($maxSteps)');
+        end = _End('stopped', 'step limit ($maxSteps)', drop: 'step limit');
         break;
       }
+      steerable = true;
       turn = writer.currentTurn + 1;
+    }
+    if (end.stale) {
+      // The attachment found the exchange stopped: no end record, and the
+      // writer already dropped its steers (design D12).
+      await _gated(
+        () => writer.complete(requestId, {
+          'exchange': key,
+          'state': 'cancelled',
+          'reason': 'stale exchange',
+        }),
+      );
+      _idle();
+      return ExchangeResult(key, 'cancelled', 'stale exchange');
+    }
+    // Close to steers, wait for open reservations and drop what is queued
+    // before the end record; an interrupt meanwhile cancels the rest.
+    steers.closed = true;
+    while (steers.hasReserved) {
+      await steers.settled();
+    }
+    await _dropSteers(
+      steers,
+      steers.admitted,
+      droppedReason(
+        end.drop ?? (end.state == 'done' ? 'exchange ended' : end.state),
+      ),
+      token,
+    );
+    if (token.isCancelled && end.state != 'cancelled') {
+      end = _End('cancelled', _cancelReason);
     }
     await _applyForExchange(
       key,
@@ -694,7 +919,24 @@ final class ExchangeDriver {
     await _gated(
       () => writer.complete(requestId, {'exchange': key, 'state': end.state}),
     );
+    // Ready for the next submit in the same synchronous step (design D14).
+    _idle();
     return ExchangeResult(key, end.state, end.reason);
+  }
+
+  /// Records each of [members] `failed` with [reason], in order; once
+  /// [token] fires, the rest get `dropped: cancelled` (design D12).
+  Future<void> _dropSteers(
+    SteerQueue steers,
+    List<SteerEntry> members,
+    String reason,
+    CancelToken token,
+  ) async {
+    for (final entry in members) {
+      final why = token.isCancelled ? droppedReason('cancelled') : reason;
+      await _gated(() => writer.dropIfAdmitted(entry.id, why));
+      steers.removeAll([entry]);
+    }
   }
 
   /// Expands a leading `/name` of [text] (design D7); throws a [LoadFailure]
@@ -819,68 +1061,84 @@ final class ExchangeDriver {
 
   /// Runs one step; returns [_End] when the exchange ends with it, else
   /// [_Continue] after its calls are all terminal.
+  ///
+  /// With [steers], the step carries the admitted steers captured with its
+  /// build snapshot (design D12): its request is built and guarded before
+  /// the step record, and the record is appended by the writer's attachment
+  /// with them, or [_Rejected] is returned and no step exists. After an
+  /// answer ([afterCalls] false) a rejection closes the exchange to steers.
   Future<_StepOutcome> _step(
     int turn,
     String exchange,
-    CancelToken token,
-  ) async {
+    CancelToken token, {
+    SteerQueue? steers,
+    bool afterCalls = false,
+  }) async {
     final policy = runtime.config.effectiveCompaction(
       provider.id,
       'chatgpt-account',
       model,
     );
-    final started = await _applyForExchange(
-      exchange,
-      JournalRecord(
-        turn: turn,
-        path: _stepPath(turn),
-        op: Op.set,
-        value: {
-          'exchange': exchange,
-          'model': model,
-          'effort': effort,
-          'lineage': _builder.requestLineage(writer.tree),
-          'policy': {
-            'strategy': policy.strategy.wireName,
-            'threshold': policy.threshold,
-            'strategySource': policy.strategySource,
-            'thresholdSource': policy.thresholdSource,
-          },
-          'instructions': InstructionsIdentity(
-            instructionsVersion,
-            _contextKey,
-            childRole?.digest ?? _builder.roleDigest,
-          ).toJson(),
-          'state': 'running',
-          'attempts': 0,
+    var members = const <SteerEntry>[];
+    if (steers != null) {
+      while (steers.hasReserved) {
+        await steers.settled();
+      }
+      if (token.isCancelled) return _End('cancelled', _cancelReason);
+      // Membership is fixed here, in the same synchronous step as the
+      // build's snapshot below.
+      members = steers.admitted;
+    }
+    final steered = members.isNotEmpty;
+    final record = JournalRecord(
+      turn: turn,
+      path: _stepPath(turn),
+      op: Op.set,
+      value: {
+        'exchange': exchange,
+        'model': model,
+        'effort': effort,
+        'lineage': _builder.requestLineage(writer.tree),
+        'policy': {
+          'strategy': policy.strategy.wireName,
+          'threshold': policy.threshold,
+          'strategySource': policy.strategySource,
+          'thresholdSource': policy.thresholdSource,
         },
-      ),
+        'instructions': InstructionsIdentity(
+          instructionsVersion,
+          _contextKey,
+          childRole?.digest ?? _builder.roleDigest,
+        ).toJson(),
+        'state': 'running',
+        'attempts': 0,
+      },
     );
-    if (!started) return _End('cancelled', _cancelReason);
+    if (!steered) {
+      final started = await _applyForExchange(exchange, record);
+      if (!started) return _End('cancelled', _cancelReason);
+    }
     final BuiltRequest built;
     try {
       built = await _builder.build(
         writer.tree,
         turn: turn,
         sourceOffset: writer.committedLength,
+        steers: [for (final m in members) m.text],
       );
     } on SensoriumCompositionError catch (e) {
-      await _mergeStep(turn, exchange, {
-        'state': 'failed',
-        'reason': e.message,
-      });
-      return _End('stopped', e.message);
+      return _buildFailed(turn, exchange, token, record, steered, e.message);
     } on StateError catch (e) {
-      await _mergeStep(turn, exchange, {
-        'state': 'failed',
-        'reason': e.message,
-      });
-      return _End('stopped', e.message);
+      return _buildFailed(turn, exchange, token, record, steered, e.message);
     }
-    if (!_ownsCurrentStep(turn, exchange) || token.isCancelled) {
+    if (steered) {
+      // Cancellation wins over the steering decision (design D12).
+      if (token.isCancelled) return _End('cancelled', _cancelReason);
+    } else if (!_ownsCurrentStep(turn, exchange) || token.isCancelled) {
       return _cancelStep(turn, exchange);
+    } else {
+      await _mergeStep(turn, exchange, {'boundary': built.boundary});
     }
-    await _mergeStep(turn, exchange, {'boundary': built.boundary});
     final context = {
       'used': built.used,
       'window': ?contextWindow,
@@ -902,12 +1160,12 @@ final class ExchangeDriver {
     );
     final calibration = native && built.boundary != null && built.used == null;
     context['calibration'] = calibration;
-    await _mergeStep(turn, exchange, {'capability': evidence.toJson()});
     String? nativeStop;
     if (native && evidence.state == 'unsupported') {
       nativeStop = evidence.reason;
-    } else if (native &&
+    } else if ((native || steered) &&
         encodeChatGptBody(buildChatGptBody(built.request)) == null) {
+      // A steered candidate runs the body check under every policy.
       nativeStop = 'serialized request exceeds 1 MiB';
     } else if (calibration && evidence.calibrationConsumed) {
       nativeStop = 'calibration allowance consumed';
@@ -918,6 +1176,53 @@ final class ExchangeDriver {
         built.used! > (policy.threshold * 5 + 3) ~/ 4) {
       nativeStop = 'submission safety ceiling exceeded';
     }
+    final overflow =
+        built.overflow ||
+        (built.used == null &&
+            contextWindow != null &&
+            built.retained > contextWindow!);
+    if (steered) {
+      final guard =
+          nativeStop ?? (overflow ? _overflowMessage(built.used) : null);
+      if (guard != null) {
+        if (!afterCalls) steers!.closed = true;
+        return _Rejected(members, guard);
+      }
+      final attaching = _gated(
+        () => writer.attachSteers(
+          exchange: exchange,
+          request: steers!.request,
+          step: JournalRecord(
+            turn: record.turn,
+            path: record.path,
+            op: Op.set,
+            value: {
+              ...record.value! as Map<String, Object?>,
+              'boundary': built.boundary,
+              'steers': [
+                for (final m in members) {'request': m.id, 'text': m.text},
+              ],
+              if (calibration) 'calibration': true,
+            },
+          ),
+          steers: [for (final m in members) m.id],
+          cancelled: () => token.isCancelled,
+        ),
+      );
+      seams.attachQueued?.call(turn);
+      final attached = await attaching;
+      switch (attached) {
+        case AttachOutcome.cancelled:
+          steers!.removeAll(steers.admitted);
+          return _End('cancelled', _cancelReason);
+        case AttachOutcome.stale:
+          steers!.removeAll(steers.admitted);
+          return const _End('cancelled', 'stale exchange', stale: true);
+        case AttachOutcome.attached:
+          steers!.removeAll(members);
+      }
+    }
+    await _mergeStep(turn, exchange, {'capability': evidence.toJson()});
     if (nativeStop != null) {
       await _mergeStep(turn, exchange, {
         'state': 'failed',
@@ -927,10 +1232,7 @@ final class ExchangeDriver {
       });
       return _End('stopped', _nativeMessage(nativeStop));
     }
-    if (built.overflow ||
-        (built.used == null &&
-            contextWindow != null &&
-            built.retained > contextWindow!)) {
+    if (overflow) {
       final message = _overflowMessage(built.used);
       await _mergeStep(turn, exchange, {
         'state': 'failed',
@@ -1093,10 +1395,11 @@ final class ExchangeDriver {
         return _End('stopped', _nativeMessage(completionStop));
       }
       // An interrupt during the commit still cancels the exchange; the step
-      // arrived whole and stays committed.
+      // arrived whole and stays committed. Otherwise the exchange decides
+      // whether a steer keeps it going.
       return token.isCancelled
           ? _End('cancelled', _cancelReason)
-          : const _End('done', null);
+          : const _Answered();
     }
 
     // Every call is submitted before any is awaited, so the runtime's own
@@ -1113,6 +1416,28 @@ final class ExchangeDriver {
       return _End('stopped', _nativeMessage(completionStop));
     }
     return const _Continue();
+  }
+
+  /// Settles a build that threw: cancellation first, then today's durable
+  /// failure on a step record without steers (design D12).
+  Future<_End> _buildFailed(
+    int turn,
+    String exchange,
+    CancelToken token,
+    JournalRecord record,
+    bool steered,
+    String message,
+  ) async {
+    if (token.isCancelled) {
+      return steered
+          ? _End('cancelled', _cancelReason)
+          : _cancelStep(turn, exchange);
+    }
+    if (steered && !await _applyForExchange(exchange, record)) {
+      return _End('cancelled', _cancelReason);
+    }
+    await _mergeStep(turn, exchange, {'state': 'failed', 'reason': message});
+    return _End('stopped', message);
   }
 
   Future<Object?> _runCall(
@@ -1347,15 +1672,34 @@ sealed class _StepOutcome {
 
 /// The exchange ends with this step.
 final class _End extends _StepOutcome {
-  const _End(this.state, this.reason);
+  const _End(this.state, this.reason, {this.drop, this.stale = false});
 
   final String state;
   final String? reason;
+
+  /// The reason queued steers are dropped with, when not the state.
+  final String? drop;
+
+  /// The attachment found the exchange stopped: no end record is written.
+  final bool stale;
 }
 
 /// The step's calls are all terminal and the exchange goes on.
 final class _Continue extends _StepOutcome {
   const _Continue();
+}
+
+/// The step answered with no calls and no stop; queued steers decide.
+final class _Answered extends _StepOutcome {
+  const _Answered();
+}
+
+/// A steered candidate failed [guard]; no step was created.
+final class _Rejected extends _StepOutcome {
+  const _Rejected(this.members, this.guard);
+
+  final List<SteerEntry> members;
+  final String guard;
 }
 
 /// One part of a streamed response, in arrival order.

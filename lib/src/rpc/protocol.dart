@@ -50,6 +50,38 @@ final class SubmitCommand extends Command {
   final int turn;
 }
 
+/// `steer {id, text, exchange, request}` (design D12).
+final class SteerCommand extends Command {
+  /// Creates the command.
+  const SteerCommand(this.id, this.text, this.exchange, this.request);
+
+  /// The steer's request id.
+  final String id;
+
+  /// The steer's text.
+  final String text;
+
+  /// The key of the exchange it steers.
+  final String exchange;
+
+  /// The id of the submit that started that exchange.
+  final String request;
+}
+
+/// `dismiss {id, request}`: hide dropped steer [request] (design D12).
+///
+/// [id] only correlates the reply; it is never admitted.
+final class DismissCommand extends Command {
+  /// Creates the command.
+  const DismissCommand(this.id, this.request);
+
+  /// The reply's correlation id.
+  final String id;
+
+  /// The dropped steer to dismiss.
+  final String request;
+}
+
 /// `interrupt`.
 final class InterruptCommand extends Command {
   /// Creates the command.
@@ -129,6 +161,37 @@ Command parseCommand(String line) {
         );
       }
       return SubmitCommand(id, text, turn);
+    case 'steer':
+      final id = _requestIdOf(decoded, 'steer');
+      final text = decoded['text'];
+      final exchange = decoded['exchange'];
+      final request = decoded['request'];
+      if (text is! String) {
+        throw ProtocolError('malformed steer: text must be a string', to: id);
+      }
+      if (exchange is! String || exchange.isEmpty) {
+        throw ProtocolError(
+          'malformed steer: exchange must be a non-empty string',
+          to: id,
+        );
+      }
+      if (request is! String || !isValidRequestId(request)) {
+        throw ProtocolError(
+          'malformed steer: request must be a request id',
+          to: id,
+        );
+      }
+      return SteerCommand(id, text, exchange, request);
+    case 'dismiss':
+      final id = _requestIdOf(decoded, 'dismiss');
+      final request = decoded['request'];
+      if (request is! String || !isValidRequestId(request)) {
+        throw ProtocolError(
+          'malformed dismiss: request must be a request id',
+          to: id,
+        );
+      }
+      return DismissCommand(id, request);
     case 'interrupt':
       return const InterruptCommand();
     case 'answer':

@@ -345,6 +345,9 @@ final class ToolRuntime {
     runtime
       ..grants = grants
       .._watchRewinds();
+    // A held grant reservation refuses a rewind (design D12).
+    final table = grants;
+    writer.rewindGuards.add(() => table.reserved > 0);
     runtime.jobs
       ..liveCallKeys = (() => {
         ...runtime._live.keys,

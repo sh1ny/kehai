@@ -223,7 +223,8 @@ void main() {
     'rewind to an exchange\'s first turn drops later steps from the request',
     () async {
       final (writer, store) = await _session();
-      await seedExchange(writer, 1, 'go', state: 'running');
+      // A rewind runs only while idle (design D12): the exchange ended.
+      await seedExchange(writer, 1, 'go', state: 'done');
       await seedStep(
         writer,
         1,

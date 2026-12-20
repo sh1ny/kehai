@@ -306,6 +306,7 @@ final class SessionWriter {
   int _length;
   int _lines;
   int _interrupted = 0;
+  int _settledSteers = 0;
 
   WriterState _writerState = WriterState.ready;
   bool _closing = false;
@@ -599,12 +600,18 @@ final class SessionWriter {
   ///
   /// [check] runs in the same decision when [id] is new: a non-null reason
   /// refuses the admission with an [AdmissionRefused] and appends nothing.
+  /// [details] are written in the same record. [drop] runs after [check]: a
+  /// non-null reason writes the new record as `failed` with that reason
+  /// instead of `admitted` (a steer whose exchange stopped, design D12).
   Future<Admission> admit(
     String id,
     String fingerprint, {
     String? Function()? check,
+    Map<String, Object?>? details,
+    String? Function()? drop,
   }) {
     Admission? known;
+    String? dropped;
     return _enqueue<Admission>(
       op: Op.set,
       path: '$_requestsPath/$id',
@@ -614,14 +621,17 @@ final class SessionWriter {
         if (node == null) {
           final refusal = check?.call();
           if (refusal != null) throw AdmissionRefused(refusal);
+          dropped = drop?.call();
           return JournalRecord(
             turn: currentTurn,
             path: path,
             op: Op.set,
             value: {
               'fingerprint': fingerprint,
-              'state': 'admitted',
+              'state': dropped == null ? 'admitted' : 'failed',
+              'reason': ?dropped,
               'turn': currentTurn,
+              'details': ?details,
             },
           );
         }
@@ -629,8 +639,178 @@ final class SessionWriter {
         known = Admission.existing(node);
         return null;
       },
-      finish: (_) => known ?? const Admission.newlyAdmitted(),
+      finish: (_) => known ?? Admission.newlyAdmitted(dropped: dropped),
     );
+  }
+
+  /// Creates a steered step and settles its steers as one queue entry
+  /// (design D12).
+  ///
+  /// At the queue head: when [cancelled] holds, or exchange [exchange] is
+  /// no longer `running` for request [request], no step is appended, and
+  /// every steer of that exchange still `admitted` is recorded `failed` with
+  /// `dropped: cancelled` or `dropped: stale exchange`. Otherwise [step] (the
+  /// record creating the step) is appended, then a completion with outcome
+  /// `{step}` for each of [steers] in order, with no other operation between
+  /// them. A cancel after that check changes nothing.
+  Future<AttachOutcome> attachSteers({
+    required String exchange,
+    required String request,
+    required JournalRecord step,
+    required List<String> steers,
+    required bool Function() cancelled,
+  }) {
+    var outcome = AttachOutcome.attached;
+    return _enqueue<AttachOutcome>(
+      op: Op.set,
+      path: step.path,
+      decide: () => null,
+      finish: (_) => outcome,
+      action: () async {
+        final owner = _state.get('body/exchanges/$exchange');
+        final running =
+            owner is Map<String, Object?> &&
+            owner['state'] == 'running' &&
+            owner['request'] == request;
+        if (cancelled() || !running) {
+          outcome = cancelled() ? AttachOutcome.cancelled : AttachOutcome.stale;
+          final why = outcome == AttachOutcome.cancelled
+              ? 'cancelled'
+              : 'stale exchange';
+          for (final id in queuedSteers(exchange, request)) {
+            await _appendValid(
+              JournalRecord(
+                turn: currentTurn,
+                path: '$_requestsPath/$id',
+                op: Op.merge,
+                value: {'state': 'failed', 'reason': droppedReason(why)},
+              ),
+            );
+          }
+          return;
+        }
+        final record = _snapshot(step);
+        _state.validate(record);
+        await _appendRecord(record);
+        final key = record.path.split('/').last;
+        for (final id in steers) {
+          await _appendValid(
+            JournalRecord(
+              turn: currentTurn,
+              path: '$_requestsPath/$id',
+              op: Op.merge,
+              value: {
+                'state': 'completed',
+                'outcome': {'step': key},
+              },
+            ),
+          );
+        }
+      },
+    );
+  }
+
+  /// Records request [id] `failed` with [reason] when it is still
+  /// `admitted` at the queue head; appends nothing otherwise (a steer an
+  /// attachment already settled).
+  Future<void> dropIfAdmitted(String id, String reason) {
+    return _enqueue<void>(
+      op: Op.merge,
+      path: '$_requestsPath/$id',
+      decide: () {
+        final path = _requestPath(id);
+        if (_requestNode(path)?['state'] != 'admitted') return null;
+        return JournalRecord(
+          turn: currentTurn,
+          path: path,
+          op: Op.merge,
+          value: {'state': 'failed', 'reason': reason},
+        );
+      },
+      finish: (_) {},
+    );
+  }
+
+  /// The ids of the steers of [exchange] started by [request] that are
+  /// still `admitted`, in order number.
+  List<String> queuedSteers(String exchange, String request) {
+    final requests = _state.get(_requestsPath);
+    if (requests is! Map<String, Object?>) return const [];
+    final found = <(int, String)>[];
+    for (final MapEntry(:key, :value) in requests.entries) {
+      if (value is! Map<String, Object?> || value['state'] != 'admitted') {
+        continue;
+      }
+      if (value['details']
+          case {
+            'kind': 'steer',
+            'exchange': final String e,
+            'request': final String r,
+            'order': final int order,
+          }
+          when e == exchange && r == request) {
+        found.add((order, key));
+      }
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, id) in found) id];
+  }
+
+  /// Records `dismissed: true` on dropped steer [id] (design D12). Returns
+  /// false, appending nothing, when [id] is not a dropped steer; a steer
+  /// already dismissed appends nothing and returns true.
+  Future<bool> dismiss(String id) {
+    var dropped = true;
+    return _enqueue<bool>(
+      op: Op.merge,
+      path: '$_requestsPath/$id',
+      decide: () {
+        final path = _requestPath(id);
+        final node = _requestNode(path);
+        if (!_isDroppedSteer(node)) {
+          dropped = false;
+          return null;
+        }
+        if (node!['dismissed'] == true) return null;
+        return JournalRecord(
+          turn: currentTurn,
+          path: path,
+          op: Op.merge,
+          value: {'dismissed': true},
+        );
+      },
+      finish: (_) => dropped,
+    );
+  }
+
+  static bool _isDroppedSteer(Map<String, Object?>? node) {
+    if (node == null || node['state'] != 'failed') return false;
+    final details = node['details'];
+    return details is Map<String, Object?> &&
+        details['kind'] == 'steer' &&
+        '${node['reason']}'.startsWith('dropped: ');
+  }
+
+  /// Checks that refuse a `rewind` at its queue head while they hold (design
+  /// D12): the driver's busy flag and held grant reservations. A running
+  /// exchange refuses it too.
+  final List<bool Function()> rewindGuards = [];
+
+  bool get _rewindBlocked {
+    final exchanges = _state.get('body/exchanges');
+    if (exchanges is Map<String, Object?> &&
+        exchanges.values.any(
+          (e) => e is Map<String, Object?> && e['state'] == 'running',
+        )) {
+      return true;
+    }
+    return rewindGuards.any((guard) => guard());
+  }
+
+  Future<void> _appendValid(JournalRecord record) async {
+    final frozen = _snapshot(record);
+    _state.validate(frozen);
+    await _appendRecord(frozen);
   }
 
   /// Records the [outcome] of admitted request [id] and marks it `completed`.
@@ -707,6 +887,10 @@ final class SessionWriter {
 
   /// The number of requests recorded as interrupted when this writer opened.
   int get interruptedRequests => _interrupted;
+
+  /// The number of steer requests settled when this writer opened, delivered
+  /// or dropped (design D12); none of them counts as interrupted.
+  int get settledSteers => _settledSteers;
 
   /// Like [apply], for a request that names its operation by wire name.
   ///
@@ -805,10 +989,52 @@ final class SessionWriter {
       for (final MapEntry(:key, :value) in requests.entries)
         if (value is Map<String, Object?> && value['state'] == 'admitted') key,
     ]..sort();
+    // Steers first (design D12): delivered when a step of the steer's own
+    // exchange lists it, else dropped.
+    final steers = <String>[];
     for (final id in ids) {
+      final node = _requestNode(_requestPath(id))!;
+      if (node['details'] case {
+        'kind': 'steer',
+        'exchange': final String exchange,
+      }) {
+        steers.add(id);
+        _settledSteers++;
+        final step = _listingStep(exchange, id);
+        await _settle(
+          id,
+          step == null
+              ? {'state': 'failed', 'reason': droppedReason('interrupted')}
+              : {
+                  'state': 'completed',
+                  'outcome': {'step': step},
+                },
+        );
+      }
+    }
+    for (final id in ids) {
+      if (steers.contains(id)) continue;
       await _settle(id, {'state': 'interrupted', 'reason': 'effect-uncertain'});
       _interrupted++;
     }
+  }
+
+  /// The key of a step of [exchange] whose `steers` list [id], or null.
+  String? _listingStep(String exchange, String id) {
+    final steps = _state.get('body/steps');
+    if (steps is! Map<String, Object?>) return null;
+    for (final key in steps.keys.toList()..sort()) {
+      final step = steps[key];
+      if (step is! Map<String, Object?> || step['exchange'] != exchange) {
+        continue;
+      }
+      final listed = step['steers'];
+      if (listed is List<Object?> &&
+          listed.any((s) => s is Map<String, Object?> && s['request'] == id)) {
+        return key;
+      }
+    }
+    return null;
   }
 
   String _requestPath(String id) {
@@ -920,6 +1146,14 @@ final class SessionWriter {
     try {
       final decided = pending.decide();
       record = decided == null ? null : _snapshot(decided);
+      if (record != null && record.op == Op.rewind && _rewindBlocked) {
+        throw SessionError(
+          'cannot rewind while a turn runs',
+          'wait for the exchange to end',
+          op: record.op.wire,
+          path: record.path,
+        );
+      }
       if (record != null) {
         _state.validate(record);
         final minimum = pending.minimumVcsSequence;
@@ -989,6 +1223,7 @@ final class SessionWriter {
           }
         }
         update = await _appendRecord(record, rewindBody: projectedBody);
+        await _settleRestored();
       } else {
         update = await _appendRecord(record);
       }
@@ -997,6 +1232,31 @@ final class SessionWriter {
       return;
     }
     pending.onDone(update);
+  }
+
+  /// After a committed rewind, settles every step and exchange it restored
+  /// as `running`, one `merge` each, in the same queue entry (design D12).
+  Future<void> _settleRestored() async {
+    for (final kind in const ['steps', 'exchanges']) {
+      final nodes = _state.get('body/$kind');
+      if (nodes is! Map<String, Object?>) continue;
+      for (final key in nodes.keys.toList()..sort()) {
+        if (nodes[key] case {'state': 'running'}) {
+          await _appendValid(
+            JournalRecord(
+              turn: currentTurn,
+              path: 'body/$kind/$key',
+              op: Op.merge,
+              value: {
+                'state': 'cancelled',
+                'reason': 'rewound',
+                if (kind == 'exchanges') 'last': currentTurn,
+              },
+            ),
+          );
+        }
+      }
+    }
   }
 
   Future<CommittedUpdate> _appendRecord(

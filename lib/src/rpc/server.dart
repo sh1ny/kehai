@@ -6,6 +6,7 @@ import 'dart:io';
 
 import '../loop/driver.dart';
 import '../loop/selection.dart';
+import '../loop/steering.dart';
 import '../session/errors.dart';
 import '../session/path.dart';
 import '../session/record.dart';
@@ -352,6 +353,14 @@ final class RpcServer {
     switch (command) {
       case SubmitCommand():
         await _submit(command);
+      case SteerCommand():
+        await _steer(command);
+      case DismissCommand(:final id, :final request):
+        _pump.send(
+          await driver.dismiss(request)
+              ? replyEvent(id)
+              : errorEvent('not a dropped steer', to: id),
+        );
       case InterruptCommand():
         unawaited(_interrupt());
       case AnswerCommand(:final key, :final text, :final prefix):
@@ -421,6 +430,38 @@ final class RpcServer {
       case SubmitBusy():
         _pump.send(errorEvent('busy: an exchange is running', to: id));
       case SubmitRefused(:final message):
+        _pump.send(errorEvent(message, to: id));
+    }
+  }
+
+  /// Answers `steer`; every reply is addressed to its id, a writer that
+  /// refused the admission included (design D12).
+  Future<void> _steer(SteerCommand command) async {
+    final id = command.id;
+    final SteerOutcome outcome;
+    try {
+      outcome = await driver.steer(
+        id: id,
+        text: command.text,
+        exchange: command.exchange,
+        request: command.request,
+      );
+    } on StorageError {
+      rethrow;
+    } on SessionError catch (e) {
+      _pump.send(errorEvent(e.message, to: id));
+      return;
+    }
+    switch (outcome) {
+      case SteerAdmitted():
+        _pump.send(replyEvent(id, {'state': 'admitted'}));
+      case SteerDropped(:final reason):
+        _pump.send(replyEvent(id, {'state': 'failed', 'reason': reason}));
+      case SteerDuplicate(:final state, :final node):
+        _pump.send(replyEvent(id, _recorded(state, node)));
+      case SteerCollision():
+        _pump.send(errorEvent('request id collision', to: id));
+      case SteerRefused(:final message):
         _pump.send(errorEvent(message, to: id));
     }
   }

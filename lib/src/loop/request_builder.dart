@@ -275,11 +275,15 @@ final class RequestBuilder {
   }
 
   /// Builds the request for the step at journal [turn] from [tree].
+  ///
+  /// [steers] are the texts the step will list (design D12): they follow
+  /// the history as user messages, before the sensorium item.
   Future<BuiltRequest> build(
     SessionTree tree, {
     required int turn,
     String? contextKey,
     int? sourceOffset,
+    List<String> steers = const [],
   }) async {
     // The caller may retain and mutate its acknowledged copy across awaits.
     // Own one frozen copy, and read the clock exactly once for this build.
@@ -327,6 +331,9 @@ final class RequestBuilder {
       identity,
       lineage,
     );
+    for (final text in steers) {
+      items.add(BuiltItem(UserMessage(text), turn, ItemRole.prompt));
+    }
 
     final notice = compactionRecoveryNotice(tree, lineage);
     if (notice != null) {
@@ -625,6 +632,18 @@ final class RequestBuilder {
       for (final MapEntry(key: stepKey, value: step)
           in byExchange[exchangeKey] ??
               const <MapEntry<String, Map<String, Object?>>>[]) {
+        // A step's steers are user input to it whatever its final state;
+        // those at or before a selected boundary stay compacted (D12).
+        final steers = step['steers'];
+        if (retaining && steers is List<Object?>) {
+          for (final steer in steers) {
+            if (steer case {'text': final String text}) {
+              items.add(
+                BuiltItem(UserMessage(text), _turnOf(stepKey), ItemRole.prompt),
+              );
+            }
+          }
+        }
         if (step['state'] != 'completed') continue;
         final turn = _turnOf(stepKey);
         final selected = stepKey == cutStep;

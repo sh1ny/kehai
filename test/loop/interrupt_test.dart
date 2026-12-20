@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 import '../support/answerer_support.dart';
 import '../support/fake_provider.dart';
 import '../support/session_support.dart';
+import '../support/steering_support.dart' as steering;
 
 /// A tool that signals [started] and then waits for its call to be cancelled.
 final class _Blocking implements Tool {
@@ -266,5 +267,27 @@ void main() {
         expect(rig.driver.busy, isFalse);
       },
     );
+  });
+
+  test('Interrupt while the end record flushes', () async {
+    final rig = await steering.SteerRig.create([steering.textOnly('one')]);
+    addTearDown(rig.close);
+    final hold = rig.holds.holdWhen(
+      (line) => line.contains('"body/exchanges/') && line.contains('"done"'),
+    );
+    await rig.start('r1', 'go');
+    await hold.reached;
+
+    expect(await rig.driver.interrupt(), isTrue);
+    expect(rig.exchange['state'], 'running');
+    expect(rig.req('r1'), containsPair('state', 'admitted'));
+
+    hold.release();
+    final result = await rig.admitted.done;
+
+    expect(result.state, 'done');
+    expect(rig.exchange['state'], 'done');
+    expect(rig.req('r1'), containsPair('state', 'completed'));
+    expect((rig.req('r1')!['outcome']! as Map)['state'], 'done');
   });
 }

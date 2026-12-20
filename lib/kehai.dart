@@ -122,6 +122,7 @@ export 'src/loop/request_builder.dart';
 export 'src/loop/retry.dart';
 export 'src/loop/sensorium.dart';
 export 'src/loop/selection.dart';
+export 'src/loop/steering.dart';
 export 'src/client/client.dart';
 export 'src/client/engine_process.dart';
 export 'src/rpc/codec.dart';
