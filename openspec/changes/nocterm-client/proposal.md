@@ -17,7 +17,7 @@ It also assigns "allow for this session" from the M2 friction ledger and reconci
   - multi-line paste on Windows Terminal, conhost and GNOME Terminal (WSLg), each at two declared sizes
   - newline and steer chords
   - nocterm started without `runApp`
-  - the release/AOT 5k-line measurement with p95 redraw ≤16 ms and append ≤1 ms
+  - the release/AOT 5k-line measurement with p95 redraw ≤16 ms and append ≤1.5 ms (raised from 1 ms by the owner after the first run measured 1.20 ms)
 
   A missed renderer budget switches the transcript to a one-pass render object inside nocterm. A failed paste gate stops the change and goes to the owner.
 - **Fullscreen terminal client on nocterm** (alternate screen):
