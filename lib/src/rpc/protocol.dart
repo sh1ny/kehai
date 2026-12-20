@@ -128,6 +128,37 @@ final class SelectCommand extends Command {
   final String? effort;
 }
 
+/// `result {id, handle, from, lines}`: raw lines of a stored result (design
+/// D13).
+final class ResultCommand extends Command {
+  /// Creates the command.
+  const ResultCommand(this.id, this.handle, this.from, this.lines);
+
+  /// The read's correlation id.
+  final String id;
+
+  /// The result handle, `r/<12 hex>`.
+  final String handle;
+
+  /// The first line; a negative value counts from the end.
+  final int from;
+
+  /// How many lines to read.
+  final int lines;
+}
+
+/// The command types; none of them may name a `result` read (design D13).
+const Set<String> commandTypes = {
+  'submit',
+  'steer',
+  'dismiss',
+  'interrupt',
+  'answer',
+  'status',
+  'select',
+  'result',
+};
+
 /// Parses one input [line] into a command.
 ///
 /// Throws a [ProtocolError] naming the problem for invalid JSON, a value that
@@ -232,6 +263,24 @@ Command parseCommand(String line) {
         setEffort: decoded.containsKey('effort'),
         effort: effort as String?,
       );
+    case 'result':
+      final id = _requestIdOf(decoded, 'result');
+      final handle = decoded['handle'];
+      final from = decoded['from'];
+      final lines = decoded['lines'];
+      if (handle is! String) {
+        throw ProtocolError(
+          'malformed result: handle must be a string',
+          to: id,
+        );
+      }
+      if (from is! int || lines is! int) {
+        throw ProtocolError(
+          'malformed result: from and lines must be integers',
+          to: id,
+        );
+      }
+      return ResultCommand(id, handle, from, lines);
     default:
       throw ProtocolError('unknown command ${_shown(type)}');
   }
@@ -256,6 +305,9 @@ String _shown(String text) {
 }
 
 /// `hello`: the first line, after resume finalization.
+///
+/// It keeps `protocol: 1`; [effort], [selection], [models], [efforts] and
+/// `sensorium.maxTokens` are additive fields a v1 client may ignore.
 Map<String, Object?> helloEvent({
   required String session,
   required String workspace,
@@ -264,12 +316,22 @@ Map<String, Object?> helloEvent({
   required int calls,
   required int jobs,
   required int exchanges,
+  String? effort,
+  int selection = 0,
+  List<String> models = const [],
+  List<String> efforts = const [],
+  int? sensoriumMaxTokens,
 }) => {
   'type': 'hello',
   'protocol': protocolVersion,
   'session': session,
   'workspace': workspace,
   'model': model,
+  'effort': effort,
+  'selection': selection,
+  'models': models,
+  'efforts': efforts,
+  'sensorium': {'maxTokens': ?sensoriumMaxTokens},
   'resumed': {
     'requests': requests,
     'calls': calls,

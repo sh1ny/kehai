@@ -156,6 +156,11 @@ Future<RpcRig> rpcRig(
   String? effort,
   IOSink Function(IOSink sink)? output,
   void Function(HookedIo io)? hooked,
+  StartTimer? startTimer,
+  OpenResult? openResult,
+  InterruptExchange? interruptExchange,
+  DriverSeams seams = const DriverSeams(),
+  Future<void> Function()? onRequestCaptured,
 }) async {
   final root = await tempDir();
   final ws = workspace ?? (Directory(p.join(root.path, 'ws'))..createSync());
@@ -202,6 +207,8 @@ Future<RpcRig> rpcRig(
     clock: () => DateTime(2026, 10, 30, 9, 5),
     models: models,
     effort: effort,
+    seams: seams,
+    onRequestCaptured: onRequestCaptured,
   );
   final input = StreamController<List<int>>();
   final out = StreamController<List<int>>();
@@ -218,6 +225,9 @@ Future<RpcRig> rpcRig(
       model: model ?? 'gpt-5.5',
     ),
     limits: limits,
+    startTimer: startTimer ?? Timer.new,
+    openResult: openResult ?? openResultChunks,
+    interruptExchange: interruptExchange,
   );
   final rig = RpcRig._(
     writer,

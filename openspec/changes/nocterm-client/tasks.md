@@ -42,8 +42,8 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | context-compaction → Preserved state and safe absence | Replay and fork after compaction | `test/loop/compaction/preserved_state_and_safe_absence_test.dart` | Replay and fork after compaction | green |
 | context-compaction → Preserved state and safe absence | Unsupported policy stays explicit | `test/loop/compaction_test.dart` | context-compaction: Unsupported policy stays explicit | green |
 | context-compaction → Preserved state and safe absence | Mixed lineage history | `test/loop/compaction/preserved_state_and_safe_absence_test.dart` | Mixed lineage history | green |
-| engine-rpc → Additive v1 fields in hello | Hello fields | `test/rpc/additive_v1_fields_in_hello_test.dart` | Hello fields | red |
-| engine-rpc → Additive v1 fields in hello | Line client ignores new fields | `test/rpc/additive_v1_fields_in_hello_test.dart` | Line client ignores new fields | red |
+| engine-rpc → Additive v1 fields in hello | Hello fields | `test/rpc/additive_v1_fields_in_hello_test.dart` | Hello fields | green |
+| engine-rpc → Additive v1 fields in hello | Line client ignores new fields | `test/rpc/additive_v1_fields_in_hello_test.dart` | Line client ignores new fields | green |
 | engine-rpc → Permission prompts carry their choices | Prefix grant offered | `test/rpc/permission_prompts_carry_their_choices_test.dart` | Prefix grant offered | green |
 | engine-rpc → Permission prompts carry their choices | No grant for a chained command | `test/rpc/permission_prompts_carry_their_choices_test.dart` | No grant for a chained command | green |
 | engine-rpc → Grant directory always present | Directory reached through a link | `test/rpc/grant_directory_always_present_test.dart` | Directory reached through a link | green |
@@ -78,94 +78,94 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | engine-rpc → Steer command | Over-long steer line | `test/rpc/steer_command_test.dart` | Over-long steer line | green |
 | engine-rpc → Steer replies | Known id after its exchange ended | `test/rpc/steer_replies_test.dart` | Known id after its exchange ended | green |
 | engine-rpc → Ready for the next submit | Submit right after completion | `test/rpc/ready_for_the_next_submit_test.dart` | Submit right after completion | green |
-| engine-rpc → Bounded result reads | Tail of a result | `test/rpc/bounded_result_reads_test.dart` | Tail of a result | red |
-| engine-rpc → Bounded result reads | Interrupt during a long read | `test/rpc/bounded_result_reads_test.dart` | Interrupt during a long read | red |
-| engine-rpc → Bounded result reads | Client stops reading output | `test/rpc/bounded_result_reads_test.dart` | Client stops reading output | red |
-| engine-rpc → Bounded result reads | Too many reads | `test/rpc/bounded_result_reads_test.dart` | Too many reads | red |
-| engine-rpc → Bounded result reads | Handle not in the tree | `test/rpc/bounded_result_reads_test.dart` | Handle not in the tree | red |
-| engine-rpc → Bounded result reads | Completed reads remain charged while output stalls | `test/rpc/bounded_result_reads_test.dart` | Completed reads remain charged while output stalls | red |
-| engine-rpc → Asynchronous output pauses command reading | Asynchronous result crosses the reliable-output threshold | `test/rpc/asynchronous_output_pauses_command_reading_test.dart` | Asynchronous result crosses the reliable-output threshold | red |
-| engine-rpc → Asynchronous output pauses command reading | Output exactly at the threshold | `test/rpc/asynchronous_output_pauses_command_reading_test.dart` | Output exactly at the threshold | red |
-| engine-rpc → Asynchronous output pauses command reading | Initial snapshot reservation at the threshold | `test/rpc/asynchronous_output_pauses_command_reading_test.dart` | Initial snapshot reservation at the threshold | red |
-| engine-rpc → Output failure stops the engine | Output failure while command reading is paused | `test/rpc/output_failure_stops_the_engine_test.dart` | Output failure while command reading is paused | red |
-| engine-rpc → Output failure stops the engine | Output failure while command reading is enabled | `test/rpc/output_failure_stops_the_engine_test.dart` | Output failure while command reading is enabled | red |
-| engine-rpc → Engine exit skips its failed output | Final RPC flush fails after input EOF | `test/rpc/engine_exit_skips_its_failed_output_test.dart` | Final RPC flush fails after input EOF | red |
-| engine-rpc → Engine exit skips its failed output | Startup failure output fails | `test/rpc/engine_exit_skips_its_failed_output_test.dart` | Startup failure output fails | red |
-| engine-rpc → Engine exit skips its failed output | Clean RPC exit keeps its final flush | `test/rpc/engine_exit_skips_its_failed_output_test.dart` | Clean RPC exit keeps its final flush | red |
-| engine-rpc → Failed result read is addressed | File read fails after dispatch | `test/rpc/failed_result_read_is_addressed_test.dart` | File read fails after dispatch | red |
-| engine-rpc → Failed result read is addressed | File failure after the timeout | `test/rpc/failed_result_read_is_addressed_test.dart` | File failure after the timeout | red |
-| engine-rpc → Result read deadline | Read stalls past the deadline | `test/rpc/result_read_deadline_test.dart` | Read stalls past the deadline | red |
-| engine-rpc → Result read deadline | Late completion after the timeout | `test/rpc/result_read_deadline_test.dart` | Late completion after the timeout | red |
-| engine-rpc → Result read deadline | Four stalled reads and another request | `test/rpc/result_read_deadline_test.dart` | Four stalled reads and another request | red |
+| engine-rpc → Bounded result reads | Tail of a result | `test/rpc/bounded_result_reads_test.dart` | Tail of a result | green |
+| engine-rpc → Bounded result reads | Interrupt during a long read | `test/rpc/bounded_result_reads_test.dart` | Interrupt during a long read | green |
+| engine-rpc → Bounded result reads | Client stops reading output | `test/rpc/bounded_result_reads_test.dart` | Client stops reading output | green |
+| engine-rpc → Bounded result reads | Too many reads | `test/rpc/bounded_result_reads_test.dart` | Too many reads | green |
+| engine-rpc → Bounded result reads | Handle not in the tree | `test/rpc/bounded_result_reads_test.dart` | Handle not in the tree | green |
+| engine-rpc → Bounded result reads | Completed reads remain charged while output stalls | `test/rpc/bounded_result_reads_test.dart` | Completed reads remain charged while output stalls | green |
+| engine-rpc → Asynchronous output pauses command reading | Asynchronous result crosses the reliable-output threshold | `test/rpc/asynchronous_output_pauses_command_reading_test.dart` | Asynchronous result crosses the reliable-output threshold | green |
+| engine-rpc → Asynchronous output pauses command reading | Output exactly at the threshold | `test/rpc/asynchronous_output_pauses_command_reading_test.dart` | Output exactly at the threshold | green |
+| engine-rpc → Asynchronous output pauses command reading | Initial snapshot reservation at the threshold | `test/rpc/asynchronous_output_pauses_command_reading_test.dart` | Initial snapshot reservation at the threshold | green |
+| engine-rpc → Output failure stops the engine | Output failure while command reading is paused | `test/rpc/output_failure_stops_the_engine_test.dart` | Output failure while command reading is paused | green |
+| engine-rpc → Output failure stops the engine | Output failure while command reading is enabled | `test/rpc/output_failure_stops_the_engine_test.dart` | Output failure while command reading is enabled | green |
+| engine-rpc → Engine exit skips its failed output | Final RPC flush fails after input EOF | `test/rpc/engine_exit_skips_its_failed_output_test.dart` | Final RPC flush fails after input EOF | green |
+| engine-rpc → Engine exit skips its failed output | Startup failure output fails | `test/rpc/engine_exit_skips_its_failed_output_test.dart` | Startup failure output fails | green |
+| engine-rpc → Engine exit skips its failed output | Clean RPC exit keeps its final flush | `test/rpc/engine_exit_skips_its_failed_output_test.dart` | Clean RPC exit keeps its final flush | green |
+| engine-rpc → Failed result read is addressed | File read fails after dispatch | `test/rpc/failed_result_read_is_addressed_test.dart` | File read fails after dispatch | green |
+| engine-rpc → Failed result read is addressed | File failure after the timeout | `test/rpc/failed_result_read_is_addressed_test.dart` | File failure after the timeout | green |
+| engine-rpc → Result read deadline | Read stalls past the deadline | `test/rpc/result_read_deadline_test.dart` | Read stalls past the deadline | green |
+| engine-rpc → Result read deadline | Late completion after the timeout | `test/rpc/result_read_deadline_test.dart` | Late completion after the timeout | green |
+| engine-rpc → Result read deadline | Four stalled reads and another request | `test/rpc/result_read_deadline_test.dart` | Four stalled reads and another request | green |
 | engine-rpc → Full grant table marked on the prompt | Prompt with a full table | `test/rpc/full_grant_table_marked_on_the_prompt_test.dart` | Prompt with a full table | green |
 | engine-rpc → Steer text per step bounded | Two large steers | `test/rpc/steer_text_per_step_bounded_test.dart` | Two large steers | green |
 | engine-rpc → Steer text per step bounded | Attachment releases the steer byte allowance | `test/rpc/steer_text_per_step_bounded_test.dart` | Attachment releases the steer byte allowance | green |
-| engine-rpc → Empty result pages | Start past the end | `test/rpc/empty_result_pages_test.dart` | Start past the end | red |
-| engine-rpc → Empty result pages | Empty result | `test/rpc/empty_result_pages_test.dart` | Empty result | red |
-| engine-rpc → Result replies correlated by id | Same range on different handles | `test/rpc/result_replies_correlated_by_id_test.dart` | Same range on different handles | red |
-| engine-rpc → Result replies correlated by id | Longest accepted id | `test/rpc/result_replies_correlated_by_id_test.dart` | Longest accepted id | red |
-| engine-rpc → Result replies correlated by id | Overlong id | `test/rpc/result_replies_correlated_by_id_test.dart` | Overlong id | red |
-| engine-rpc → Result replies correlated by id | Two reads ending at the same line | `test/rpc/result_replies_correlated_by_id_test.dart` | Two reads ending at the same line | red |
-| engine-rpc → Fixed reply destinations | Selection refused by destination | `test/rpc/fixed_reply_destinations_test.dart` | Selection refused by destination | red |
-| engine-rpc → Fixed reply destinations | Interrupt failure addressed | `test/rpc/fixed_reply_destinations_test.dart` | Interrupt failure addressed | red |
-| engine-rpc → Result ids in use | Fixed destination as a result id | `test/rpc/result_ids_in_use_test.dart` | Fixed destination as a result id | red |
-| engine-rpc → Result ids in use | Result id equal to a running submit | `test/rpc/result_ids_in_use_test.dart` | Result id equal to a running submit | red |
-| engine-rpc → Result ids in use | Id reused while a read runs | `test/rpc/result_ids_in_use_test.dart` | Id reused while a read runs | red |
-| engine-rpc → Result id checked before capacity | Reused id while every slot is held | `test/rpc/result_id_checked_before_capacity_test.dart` | Reused id while every slot is held | red |
-| engine-rpc → Result id checked before capacity | Reused id of a timed-out read | `test/rpc/result_id_checked_before_capacity_test.dart` | Reused id of a timed-out read | red |
-| engine-rpc → Result id checked before capacity | Fresh id after a timeout | `test/rpc/result_id_checked_before_capacity_test.dart` | Fresh id after a timeout | red |
-| engine-rpc → Result read limits | Tail longer than the result | `test/rpc/result_read_limits_test.dart` | Tail longer than the result | red |
-| engine-rpc → Result read limits | Byte cap | `test/rpc/result_read_limits_test.dart` | Byte cap | red |
-| engine-rpc → Result read limits | Escaping counts | `test/rpc/result_read_limits_test.dart` | Escaping counts | red |
-| engine-rpc → Result read limits | Empty result | `test/rpc/result_read_limits_test.dart` | Empty result | red |
-| engine-rpc → Result read limits | Clamped tail exceeds one reply | `test/rpc/result_read_limits_test.dart` | Clamped tail exceeds one reply | red |
-| engine-rpc → Result reader memory | Line far over the cap | `test/rpc/result_reader_memory_test.dart` | Line far over the cap | red |
-| engine-rpc → Result line decoding | Malformed bytes between valid lines | `test/rpc/result_line_decoding_test.dart` | Malformed bytes between valid lines | red |
-| engine-rpc → Result line decoding | Character across the cut | `test/rpc/result_line_decoding_test.dart` | Character across the cut | red |
-| engine-rpc → Result line decoding | CRLF split across chunks | `test/rpc/result_line_decoding_test.dart` | CRLF split across chunks | red |
-| engine-rpc → Result line decoding | Standalone CR kept | `test/rpc/result_line_decoding_test.dart` | Standalone CR kept | red |
-| engine-rpc → Result line decoding | Character across a chunk boundary | `test/rpc/result_line_decoding_test.dart` | Character across a chunk boundary | red |
-| engine-rpc → Result read ranges and long lines | Overlong line | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Overlong line | red |
-| engine-rpc → Result read ranges and long lines | Line much larger than the cap | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Line much larger than the cap | red |
-| engine-rpc → Result read ranges and long lines | Invalid range | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Invalid range | red |
-| engine-rpc → Result read ranges and long lines | Start past the end | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Start past the end | red |
-| engine-rpc → Result read ranges and long lines | Invalid range on an empty result | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Invalid range on an empty result | red |
-| engine-rpc → Result reads at shutdown | Shutdown during a read | `test/rpc/result_reads_at_shutdown_test.dart` | Shutdown during a read | red |
-| engine-rpc → Result reads at shutdown | End of input with a file gate that never opens | `test/rpc/result_reads_at_shutdown_test.dart` | End of input with a file gate that never opens | red |
-| engine-rpc → Result reads at shutdown | Fatal shutdown after a read timed out | `test/rpc/result_reads_at_shutdown_test.dart` | Fatal shutdown after a read timed out | red |
+| engine-rpc → Empty result pages | Start past the end | `test/rpc/empty_result_pages_test.dart` | Start past the end | green |
+| engine-rpc → Empty result pages | Empty result | `test/rpc/empty_result_pages_test.dart` | Empty result | green |
+| engine-rpc → Result replies correlated by id | Same range on different handles | `test/rpc/result_replies_correlated_by_id_test.dart` | Same range on different handles | green |
+| engine-rpc → Result replies correlated by id | Longest accepted id | `test/rpc/result_replies_correlated_by_id_test.dart` | Longest accepted id | green |
+| engine-rpc → Result replies correlated by id | Overlong id | `test/rpc/result_replies_correlated_by_id_test.dart` | Overlong id | green |
+| engine-rpc → Result replies correlated by id | Two reads ending at the same line | `test/rpc/result_replies_correlated_by_id_test.dart` | Two reads ending at the same line | green |
+| engine-rpc → Fixed reply destinations | Selection refused by destination | `test/rpc/fixed_reply_destinations_test.dart` | Selection refused by destination | green |
+| engine-rpc → Fixed reply destinations | Interrupt failure addressed | `test/rpc/fixed_reply_destinations_test.dart` | Interrupt failure addressed | green |
+| engine-rpc → Result ids in use | Fixed destination as a result id | `test/rpc/result_ids_in_use_test.dart` | Fixed destination as a result id | green |
+| engine-rpc → Result ids in use | Result id equal to a running submit | `test/rpc/result_ids_in_use_test.dart` | Result id equal to a running submit | green |
+| engine-rpc → Result ids in use | Id reused while a read runs | `test/rpc/result_ids_in_use_test.dart` | Id reused while a read runs | green |
+| engine-rpc → Result id checked before capacity | Reused id while every slot is held | `test/rpc/result_id_checked_before_capacity_test.dart` | Reused id while every slot is held | green |
+| engine-rpc → Result id checked before capacity | Reused id of a timed-out read | `test/rpc/result_id_checked_before_capacity_test.dart` | Reused id of a timed-out read | green |
+| engine-rpc → Result id checked before capacity | Fresh id after a timeout | `test/rpc/result_id_checked_before_capacity_test.dart` | Fresh id after a timeout | green |
+| engine-rpc → Result read limits | Tail longer than the result | `test/rpc/result_read_limits_test.dart` | Tail longer than the result | green |
+| engine-rpc → Result read limits | Byte cap | `test/rpc/result_read_limits_test.dart` | Byte cap | green |
+| engine-rpc → Result read limits | Escaping counts | `test/rpc/result_read_limits_test.dart` | Escaping counts | green |
+| engine-rpc → Result read limits | Empty result | `test/rpc/result_read_limits_test.dart` | Empty result | green |
+| engine-rpc → Result read limits | Clamped tail exceeds one reply | `test/rpc/result_read_limits_test.dart` | Clamped tail exceeds one reply | green |
+| engine-rpc → Result reader memory | Line far over the cap | `test/rpc/result_reader_memory_test.dart` | Line far over the cap | green |
+| engine-rpc → Result line decoding | Malformed bytes between valid lines | `test/rpc/result_line_decoding_test.dart` | Malformed bytes between valid lines | green |
+| engine-rpc → Result line decoding | Character across the cut | `test/rpc/result_line_decoding_test.dart` | Character across the cut | green |
+| engine-rpc → Result line decoding | CRLF split across chunks | `test/rpc/result_line_decoding_test.dart` | CRLF split across chunks | green |
+| engine-rpc → Result line decoding | Standalone CR kept | `test/rpc/result_line_decoding_test.dart` | Standalone CR kept | green |
+| engine-rpc → Result line decoding | Character across a chunk boundary | `test/rpc/result_line_decoding_test.dart` | Character across a chunk boundary | green |
+| engine-rpc → Result read ranges and long lines | Overlong line | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Overlong line | green |
+| engine-rpc → Result read ranges and long lines | Line much larger than the cap | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Line much larger than the cap | green |
+| engine-rpc → Result read ranges and long lines | Invalid range | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Invalid range | green |
+| engine-rpc → Result read ranges and long lines | Start past the end | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Start past the end | green |
+| engine-rpc → Result read ranges and long lines | Invalid range on an empty result | `test/rpc/result_read_ranges_and_long_lines_test.dart` | Invalid range on an empty result | green |
+| engine-rpc → Result reads at shutdown | Shutdown during a read | `test/rpc/result_reads_at_shutdown_test.dart` | Shutdown during a read | green |
+| engine-rpc → Result reads at shutdown | End of input with a file gate that never opens | `test/rpc/result_reads_at_shutdown_test.dart` | End of input with a file gate that never opens | green |
+| engine-rpc → Result reads at shutdown | Fatal shutdown after a read timed out | `test/rpc/result_reads_at_shutdown_test.dart` | Fatal shutdown after a read timed out | green |
 | engine-rpc → Dismiss command | One id for two targets | `test/rpc/dismiss_command_test.dart` | One id for two targets | green |
 | engine-rpc → Dismiss command | Retry after a lost reply | `test/rpc/dismiss_command_test.dart` | Retry after a lost reply | green |
 | engine-rpc → Dismiss command | Dismiss while a turn runs | `test/rpc/dismiss_command_test.dart` | Dismiss while a turn runs | green |
 | engine-rpc → Dismiss command | Dismiss refused while an interrupt is outstanding | `test/rpc/dismiss_command_test.dart` | Dismiss refused while an interrupt is outstanding | green |
-| engine-rpc → Reply destinations never shared | Steer named after an outstanding interrupt | `test/rpc/reply_destinations_never_shared_test.dart` | Steer named after an outstanding interrupt | red |
-| engine-rpc → Reply destinations never shared | Status of a recorded request named interrupt | `test/rpc/reply_destinations_never_shared_test.dart` | Status of a recorded request named interrupt | red |
+| engine-rpc → Reply destinations never shared | Steer named after an outstanding interrupt | `test/rpc/reply_destinations_never_shared_test.dart` | Steer named after an outstanding interrupt | green |
+| engine-rpc → Reply destinations never shared | Status of a recorded request named interrupt | `test/rpc/reply_destinations_never_shared_test.dart` | Status of a recorded request named interrupt | green |
 | engine-rpc → Signals and client loss | Ctrl-C reaches the engine | `test/rpc/process_test.dart` | [unix] SIGINT to the engine does not stop the exchange | green |
-| engine-rpc → Signals and client loss | Client exits mid-exchange | `test/rpc/signals_and_client_loss_test.dart` | Client exits mid-exchange | red |
-| engine-rpc → Signals and client loss | Output failure after input EOF | `test/rpc/signals_and_client_loss_test.dart` | Output failure after input EOF | red |
-| engine-rpc → Materialization then ordered updates | Client tree matches the engine | `test/rpc/materialization_then_ordered_updates_test.dart` | Client tree matches the engine | red |
-| engine-rpc → Materialization then ordered updates | Shutdown commits after update publication stops | `test/rpc/materialization_then_ordered_updates_test.dart` | Shutdown commits after update publication stops | red |
-| engine-rpc → Materialization then ordered updates | Shutdown after the attachment decision | `test/rpc/materialization_then_ordered_updates_test.dart` | Shutdown after the attachment decision | red |
-| engine-rpc → Materialization then ordered updates | Commit before initial snapshot materialization | `test/rpc/materialization_then_ordered_updates_test.dart` | Commit before initial snapshot materialization | red |
-| engine-rpc → Materialization then ordered updates | Rewind committed | `test/rpc/materialization_then_ordered_updates_test.dart` | Rewind committed | red |
-| engine-rpc → Materialization then ordered updates | Rewind crosses the droppable limit | `test/rpc/materialization_then_ordered_updates_test.dart` | Rewind crosses the droppable limit | red |
-| engine-rpc → Materialization then ordered updates | Rewind while a resync is pending | `test/rpc/materialization_then_ordered_updates_test.dart` | Rewind while a resync is pending | red |
-| engine-rpc → Materialization then ordered updates | Offsets after resume | `test/rpc/materialization_then_ordered_updates_test.dart` | Offsets after resume | red |
-| engine-rpc → Materialization then ordered updates | Torn tail followed by request recovery | `test/rpc/materialization_then_ordered_updates_test.dart` | Torn tail followed by request recovery | red |
-| engine-rpc → Resync of a slow client | Client stops reading | `test/rpc/resync_of_a_slow_client_test.dart` | Client stops reading | red |
-| engine-rpc → Resync of a slow client | Stalled reader below the droppable threshold | `test/rpc/resync_of_a_slow_client_test.dart` | Stalled reader below the droppable threshold | red |
-| engine-rpc → Resync of a slow client | Mixed droppable backlog crosses the limit | `test/rpc/resync_of_a_slow_client_test.dart` | Mixed droppable backlog crosses the limit | red |
-| engine-rpc → Resync of a slow client | Repeated overflow while stalled | `test/rpc/resync_of_a_slow_client_test.dart` | Repeated overflow while stalled | red |
-| engine-rpc → Resync of a slow client | Commands while output is stalled | `test/rpc/resync_of_a_slow_client_test.dart` | Commands while output is stalled | red |
-| engine-rpc → Resync of a slow client | Client keeps up | `test/rpc/resync_of_a_slow_client_test.dart` | Client keeps up | red |
-| engine-rpc → Resync of a slow client | Droppable overflow despite a prompt reader | `test/rpc/resync_of_a_slow_client_test.dart` | Droppable overflow despite a prompt reader | red |
-| engine-rpc → Resync of a slow client | Prompt reader during rewind | `test/rpc/resync_of_a_slow_client_test.dart` | Prompt reader during rewind | red |
-| engine-rpc → Resync of a slow client | Second rewind before the first resync is consumed | `test/rpc/resync_of_a_slow_client_test.dart` | Second rewind before the first resync is consumed | red |
+| engine-rpc → Signals and client loss | Client exits mid-exchange | `test/rpc/signals_and_client_loss_test.dart` | Client exits mid-exchange | green |
+| engine-rpc → Signals and client loss | Output failure after input EOF | `test/rpc/signals_and_client_loss_test.dart` | Output failure after input EOF | green |
+| engine-rpc → Materialization then ordered updates | Client tree matches the engine | `test/rpc/materialization_then_ordered_updates_test.dart` | Client tree matches the engine | green |
+| engine-rpc → Materialization then ordered updates | Shutdown commits after update publication stops | `test/rpc/materialization_then_ordered_updates_test.dart` | Shutdown commits after update publication stops | green |
+| engine-rpc → Materialization then ordered updates | Shutdown after the attachment decision | `test/rpc/materialization_then_ordered_updates_test.dart` | Shutdown after the attachment decision | green |
+| engine-rpc → Materialization then ordered updates | Commit before initial snapshot materialization | `test/rpc/materialization_then_ordered_updates_test.dart` | Commit before initial snapshot materialization | green |
+| engine-rpc → Materialization then ordered updates | Rewind committed | `test/rpc/materialization_then_ordered_updates_test.dart` | Rewind committed | green |
+| engine-rpc → Materialization then ordered updates | Rewind crosses the droppable limit | `test/rpc/materialization_then_ordered_updates_test.dart` | Rewind crosses the droppable limit | green |
+| engine-rpc → Materialization then ordered updates | Rewind while a resync is pending | `test/rpc/materialization_then_ordered_updates_test.dart` | Rewind while a resync is pending | green |
+| engine-rpc → Materialization then ordered updates | Offsets after resume | `test/rpc/materialization_then_ordered_updates_test.dart` | Offsets after resume | green |
+| engine-rpc → Materialization then ordered updates | Torn tail followed by request recovery | `test/rpc/materialization_then_ordered_updates_test.dart` | Torn tail followed by request recovery | green |
+| engine-rpc → Resync of a slow client | Client stops reading | `test/rpc/resync_of_a_slow_client_test.dart` | Client stops reading | green |
+| engine-rpc → Resync of a slow client | Stalled reader below the droppable threshold | `test/rpc/resync_of_a_slow_client_test.dart` | Stalled reader below the droppable threshold | green |
+| engine-rpc → Resync of a slow client | Mixed droppable backlog crosses the limit | `test/rpc/resync_of_a_slow_client_test.dart` | Mixed droppable backlog crosses the limit | green |
+| engine-rpc → Resync of a slow client | Repeated overflow while stalled | `test/rpc/resync_of_a_slow_client_test.dart` | Repeated overflow while stalled | green |
+| engine-rpc → Resync of a slow client | Commands while output is stalled | `test/rpc/resync_of_a_slow_client_test.dart` | Commands while output is stalled | green |
+| engine-rpc → Resync of a slow client | Client keeps up | `test/rpc/resync_of_a_slow_client_test.dart` | Client keeps up | green |
+| engine-rpc → Resync of a slow client | Droppable overflow despite a prompt reader | `test/rpc/resync_of_a_slow_client_test.dart` | Droppable overflow despite a prompt reader | green |
+| engine-rpc → Resync of a slow client | Prompt reader during rewind | `test/rpc/resync_of_a_slow_client_test.dart` | Prompt reader during rewind | green |
+| engine-rpc → Resync of a slow client | Second rewind before the first resync is consumed | `test/rpc/resync_of_a_slow_client_test.dart` | Second rewind before the first resync is consumed | green |
 | engine-rpc → Interrupt, answer and status | Status after a crash | `test/rpc/process_test.dart` | status of a request killed mid-exchange is interrupted effect-uncertain | green |
 | engine-rpc → Interrupt, answer and status | Unknown request | `test/rpc/server_test.dart` | status of an unknown id is not-admitted | green |
 | engine-rpc → Interrupt, answer and status | Wrong answer | `test/rpc/server_test.dart` | answer outside the choices errors and the prompt stays open | green |
-| engine-rpc → Interrupt, answer and status | Interrupt during the end record's flush | `test/rpc/interrupt_answer_and_status_test.dart` | Interrupt during the end record's flush | red |
-| engine-rpc → Interrupt, answer and status | Interrupt during the request completion's flush | `test/rpc/interrupt_answer_and_status_test.dart` | Interrupt during the request completion's flush | red |
-| engine-rpc → Interrupt, answer and status | Status after an interrupt before the end record | `test/rpc/interrupt_answer_and_status_test.dart` | Status after an interrupt before the end record | red |
+| engine-rpc → Interrupt, answer and status | Interrupt during the end record's flush | `test/rpc/interrupt_answer_and_status_test.dart` | Interrupt during the end record's flush | green |
+| engine-rpc → Interrupt, answer and status | Interrupt during the request completion's flush | `test/rpc/interrupt_answer_and_status_test.dart` | Interrupt during the request completion's flush | green |
+| engine-rpc → Interrupt, answer and status | Status after an interrupt before the end record | `test/rpc/interrupt_answer_and_status_test.dart` | Status after an interrupt before the end record | green |
 | line-client → Client over the engine process | Start | `test/client/client_over_the_engine_process_test.dart` | Start | red |
 | line-client → Client over the engine process | Engine cannot start | `test/client/client_over_the_engine_process_test.dart` | Engine cannot start | red |
 | line-client → Client over the engine process | Piped input selects the line client | `test/client/client_over_the_engine_process_test.dart` | Piped input selects the line client | red |
@@ -196,7 +196,7 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | result-store → Immutable full-result bytes | Large result stored whole | `test/results/result_store_test.dart` | 50 MiB result stored whole with backpressure | green |
 | result-store → Immutable full-result bytes | Producer fails after emitting output | `test/results/result_store_test.dart` | producer failure finalizes the accepted prefix | green |
 | result-store → Immutable full-result bytes | Storage fails during write | `test/results/result_store_test.dart` | storage failure returns no descriptor and names the temp file | green |
-| result-store → Immutable full-result bytes | Overlong line cut for an RPC read | `test/results/immutable_full_result_bytes_test.dart` | Overlong line cut for an RPC read | red |
+| result-store → Immutable full-result bytes | Overlong line cut for an RPC read | `test/results/immutable_full_result_bytes_test.dart` | Overlong line cut for an RPC read | green |
 | session-tree → Journal-only rewind | Rewind removes later turn-anchored state | `test/session/rewind_test.dart` | rewind restores end-of-turn state and keeps meta | green |
 | session-tree → Journal-only rewind | Invalid rewind target is rejected | `test/session/rewind_test.dart` | invalid rewind target is rejected | green |
 | session-tree → Journal-only rewind | Rewind survives replay | `test/session/rewind_test.dart` | two rewinds survive replay | green |
@@ -1172,53 +1172,53 @@ Each run uses the probe from group 2 on the named terminal at S-A (100×30) and 
 
 ## 7. Engine: result reads, output and resync
 
-- [ ] 7.1 Write failing tests in `test/results/immutable_full_result_bytes_test.dart` for result-store → "Immutable full-result bytes" (1 row: Overlong line cut for an RPC read); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.2 Implement "Immutable full-result bytes"; verify `dart test test/results/immutable_full_result_bytes_test.dart` passes and flip its row to green.
-- [ ] 7.3 Write failing tests in `test/rpc/additive_v1_fields_in_hello_test.dart` for engine-rpc → "Additive v1 fields in hello" (2 rows: Hello fields; Line client ignores new fields); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.4 Implement "Additive v1 fields in hello"; verify `dart test test/rpc/additive_v1_fields_in_hello_test.dart` passes and flip its 2 rows to green.
-- [ ] 7.5 Write failing tests in `test/rpc/bounded_result_reads_test.dart` for engine-rpc → "Bounded result reads" (6 rows: Tail of a result; Interrupt during a long read; Client stops reading output; Too many reads; Handle not in the tree; Completed reads remain charged while output stalls); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.6 Implement "Bounded result reads"; verify `dart test test/rpc/bounded_result_reads_test.dart` passes and flip its 6 rows to green.
-- [ ] 7.7 Write failing tests in `test/rpc/asynchronous_output_pauses_command_reading_test.dart` for engine-rpc → "Asynchronous output pauses command reading" (3 rows: Asynchronous result crosses the reliable-output threshold; Output exactly at the threshold; Initial snapshot reservation at the threshold); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.8 Implement "Asynchronous output pauses command reading"; verify `dart test test/rpc/asynchronous_output_pauses_command_reading_test.dart` passes and flip its 3 rows to green.
-- [ ] 7.9 Write failing tests in `test/rpc/output_failure_stops_the_engine_test.dart` for engine-rpc → "Output failure stops the engine" (2 rows: Output failure while command reading is paused; Output failure while command reading is enabled); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.10 Implement "Output failure stops the engine"; verify `dart test test/rpc/output_failure_stops_the_engine_test.dart` passes and flip its 2 rows to green.
-- [ ] 7.11 Write failing tests in `test/rpc/engine_exit_skips_its_failed_output_test.dart` for engine-rpc → "Engine exit skips its failed output" (3 rows: Final RPC flush fails after input EOF; Startup failure output fails; Clean RPC exit keeps its final flush); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.12 Implement "Engine exit skips its failed output"; verify `dart test test/rpc/engine_exit_skips_its_failed_output_test.dart` passes and flip its 3 rows to green.
-- [ ] 7.13 Write failing tests in `test/rpc/failed_result_read_is_addressed_test.dart` for engine-rpc → "Failed result read is addressed" (2 rows: File read fails after dispatch; File failure after the timeout); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.14 Implement "Failed result read is addressed"; verify `dart test test/rpc/failed_result_read_is_addressed_test.dart` passes and flip its 2 rows to green.
-- [ ] 7.15 Write failing tests in `test/rpc/result_read_deadline_test.dart` for engine-rpc → "Result read deadline" (3 rows: Read stalls past the deadline; Late completion after the timeout; Four stalled reads and another request); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.16 Implement "Result read deadline"; verify `dart test test/rpc/result_read_deadline_test.dart` passes and flip its 3 rows to green.
-- [ ] 7.17 Write failing tests in `test/rpc/empty_result_pages_test.dart` for engine-rpc → "Empty result pages" (2 rows: Start past the end; Empty result); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.18 Implement "Empty result pages"; verify `dart test test/rpc/empty_result_pages_test.dart` passes and flip its 2 rows to green.
-- [ ] 7.19 Write failing tests in `test/rpc/result_replies_correlated_by_id_test.dart` for engine-rpc → "Result replies correlated by id" (4 rows: Same range on different handles; Longest accepted id; Overlong id; Two reads ending at the same line); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.20 Implement "Result replies correlated by id"; verify `dart test test/rpc/result_replies_correlated_by_id_test.dart` passes and flip its 4 rows to green.
-- [ ] 7.21 Write failing tests in `test/rpc/fixed_reply_destinations_test.dart` for engine-rpc → "Fixed reply destinations" (2 rows: Selection refused by destination; Interrupt failure addressed); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.22 Implement "Fixed reply destinations"; verify `dart test test/rpc/fixed_reply_destinations_test.dart` passes and flip its 2 rows to green.
-- [ ] 7.23 Write failing tests in `test/rpc/result_ids_in_use_test.dart` for engine-rpc → "Result ids in use" (3 rows: Fixed destination as a result id; Result id equal to a running submit; Id reused while a read runs); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.24 Implement "Result ids in use"; verify `dart test test/rpc/result_ids_in_use_test.dart` passes and flip its 3 rows to green.
-- [ ] 7.25 Write failing tests in `test/rpc/result_id_checked_before_capacity_test.dart` for engine-rpc → "Result id checked before capacity" (3 rows: Reused id while every slot is held; Reused id of a timed-out read; Fresh id after a timeout); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.26 Implement "Result id checked before capacity"; verify `dart test test/rpc/result_id_checked_before_capacity_test.dart` passes and flip its 3 rows to green.
-- [ ] 7.27 Write failing tests in `test/rpc/result_read_limits_test.dart` for engine-rpc → "Result read limits" (5 rows: Tail longer than the result; Byte cap; Escaping counts; Empty result; Clamped tail exceeds one reply); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.28 Implement "Result read limits"; verify `dart test test/rpc/result_read_limits_test.dart` passes and flip its 5 rows to green.
-- [ ] 7.29 Write failing tests in `test/rpc/result_reader_memory_test.dart` for engine-rpc → "Result reader memory" (1 row: Line far over the cap); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.30 Implement "Result reader memory"; verify `dart test test/rpc/result_reader_memory_test.dart` passes and flip its row to green.
-- [ ] 7.31 Write failing tests in `test/rpc/result_line_decoding_test.dart` for engine-rpc → "Result line decoding" (5 rows: Malformed bytes between valid lines; Character across the cut; CRLF split across chunks; Standalone CR kept; Character across a chunk boundary); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.32 Implement "Result line decoding"; verify `dart test test/rpc/result_line_decoding_test.dart` passes and flip its 5 rows to green.
-- [ ] 7.33 Write failing tests in `test/rpc/result_read_ranges_and_long_lines_test.dart` for engine-rpc → "Result read ranges and long lines" (5 rows: Overlong line; Line much larger than the cap; Invalid range; Start past the end; Invalid range on an empty result); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.34 Implement "Result read ranges and long lines"; verify `dart test test/rpc/result_read_ranges_and_long_lines_test.dart` passes and flip its 5 rows to green.
-- [ ] 7.35 Write failing tests in `test/rpc/result_reads_at_shutdown_test.dart` for engine-rpc → "Result reads at shutdown" (3 rows: Shutdown during a read; End of input with a file gate that never opens; Fatal shutdown after a read timed out); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.36 Implement "Result reads at shutdown"; verify `dart test test/rpc/result_reads_at_shutdown_test.dart` passes and flip its 3 rows to green.
-- [ ] 7.37 Write failing tests in `test/rpc/reply_destinations_never_shared_test.dart` for engine-rpc → "Reply destinations never shared" (2 rows: Steer named after an outstanding interrupt; Status of a recorded request named interrupt); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.38 Implement "Reply destinations never shared"; verify `dart test test/rpc/reply_destinations_never_shared_test.dart` passes and flip its 2 rows to green.
-- [ ] 7.39 Write failing tests in `test/rpc/signals_and_client_loss_test.dart` for engine-rpc → "Signals and client loss" (2 rows: Client exits mid-exchange; Output failure after input EOF); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.40 Implement "Signals and client loss"; verify `dart test test/rpc/signals_and_client_loss_test.dart` passes and flip its 2 rows to green.
-- [ ] 7.41 Write failing tests in `test/rpc/materialization_then_ordered_updates_test.dart` for engine-rpc → "Materialization then ordered updates" (9 rows: Client tree matches the engine; Shutdown commits after update publication stops; Shutdown after the attachment decision; Commit before initial snapshot materialization; Rewind committed; Rewind crosses the droppable limit; Rewind while a resync is pending; Offsets after resume; Torn tail followed by request recovery); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.42 Implement "Materialization then ordered updates"; verify `dart test test/rpc/materialization_then_ordered_updates_test.dart` passes and flip its 9 rows to green.
-- [ ] 7.43 Write failing tests in `test/rpc/resync_of_a_slow_client_test.dart` for engine-rpc → "Resync of a slow client" (9 rows: Client stops reading; Stalled reader below the droppable threshold; Mixed droppable backlog crosses the limit; Repeated overflow while stalled; Commands while output is stalled; Client keeps up; Droppable overflow despite a prompt reader; Prompt reader during rewind; Second rewind before the first resync is consumed); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.44 Implement "Resync of a slow client"; verify `dart test test/rpc/resync_of_a_slow_client_test.dart` passes and flip its 9 rows to green.
-- [ ] 7.45 Write failing tests in `test/rpc/interrupt_answer_and_status_test.dart` for engine-rpc → "Interrupt, answer and status" (3 rows: Interrupt during the end record's flush; Interrupt during the request completion's flush; Status after an interrupt before the end record); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 7.46 Implement "Interrupt, answer and status"; verify `dart test test/rpc/interrupt_answer_and_status_test.dart` passes and flip its 3 rows to green.
-- [ ] 7.47 Re-run the existing tests of the 7 unchanged scenarios this group carries (Large result stored whole, Producer fails after emitting output, Storage fails during write, Ctrl-C reaches the engine, Status after a crash, Unknown request, Wrong answer): `dart test test/results/result_store_test.dart test/rpc/process_test.dart test/rpc/server_test.dart` stays green.
+- [x] 7.1 Write failing tests in `test/results/immutable_full_result_bytes_test.dart` for result-store → "Immutable full-result bytes" (1 row: Overlong line cut for an RPC read); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.2 Implement "Immutable full-result bytes"; verify `dart test test/results/immutable_full_result_bytes_test.dart` passes and flip its row to green.
+- [x] 7.3 Write failing tests in `test/rpc/additive_v1_fields_in_hello_test.dart` for engine-rpc → "Additive v1 fields in hello" (2 rows: Hello fields; Line client ignores new fields); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.4 Implement "Additive v1 fields in hello"; verify `dart test test/rpc/additive_v1_fields_in_hello_test.dart` passes and flip its 2 rows to green.
+- [x] 7.5 Write failing tests in `test/rpc/bounded_result_reads_test.dart` for engine-rpc → "Bounded result reads" (6 rows: Tail of a result; Interrupt during a long read; Client stops reading output; Too many reads; Handle not in the tree; Completed reads remain charged while output stalls); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.6 Implement "Bounded result reads"; verify `dart test test/rpc/bounded_result_reads_test.dart` passes and flip its 6 rows to green.
+- [x] 7.7 Write failing tests in `test/rpc/asynchronous_output_pauses_command_reading_test.dart` for engine-rpc → "Asynchronous output pauses command reading" (3 rows: Asynchronous result crosses the reliable-output threshold; Output exactly at the threshold; Initial snapshot reservation at the threshold); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.8 Implement "Asynchronous output pauses command reading"; verify `dart test test/rpc/asynchronous_output_pauses_command_reading_test.dart` passes and flip its 3 rows to green.
+- [x] 7.9 Write failing tests in `test/rpc/output_failure_stops_the_engine_test.dart` for engine-rpc → "Output failure stops the engine" (2 rows: Output failure while command reading is paused; Output failure while command reading is enabled); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.10 Implement "Output failure stops the engine"; verify `dart test test/rpc/output_failure_stops_the_engine_test.dart` passes and flip its 2 rows to green.
+- [x] 7.11 Write failing tests in `test/rpc/engine_exit_skips_its_failed_output_test.dart` for engine-rpc → "Engine exit skips its failed output" (3 rows: Final RPC flush fails after input EOF; Startup failure output fails; Clean RPC exit keeps its final flush); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.12 Implement "Engine exit skips its failed output"; verify `dart test test/rpc/engine_exit_skips_its_failed_output_test.dart` passes and flip its 3 rows to green.
+- [x] 7.13 Write failing tests in `test/rpc/failed_result_read_is_addressed_test.dart` for engine-rpc → "Failed result read is addressed" (2 rows: File read fails after dispatch; File failure after the timeout); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.14 Implement "Failed result read is addressed"; verify `dart test test/rpc/failed_result_read_is_addressed_test.dart` passes and flip its 2 rows to green.
+- [x] 7.15 Write failing tests in `test/rpc/result_read_deadline_test.dart` for engine-rpc → "Result read deadline" (3 rows: Read stalls past the deadline; Late completion after the timeout; Four stalled reads and another request); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.16 Implement "Result read deadline"; verify `dart test test/rpc/result_read_deadline_test.dart` passes and flip its 3 rows to green.
+- [x] 7.17 Write failing tests in `test/rpc/empty_result_pages_test.dart` for engine-rpc → "Empty result pages" (2 rows: Start past the end; Empty result); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.18 Implement "Empty result pages"; verify `dart test test/rpc/empty_result_pages_test.dart` passes and flip its 2 rows to green.
+- [x] 7.19 Write failing tests in `test/rpc/result_replies_correlated_by_id_test.dart` for engine-rpc → "Result replies correlated by id" (4 rows: Same range on different handles; Longest accepted id; Overlong id; Two reads ending at the same line); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.20 Implement "Result replies correlated by id"; verify `dart test test/rpc/result_replies_correlated_by_id_test.dart` passes and flip its 4 rows to green.
+- [x] 7.21 Write failing tests in `test/rpc/fixed_reply_destinations_test.dart` for engine-rpc → "Fixed reply destinations" (2 rows: Selection refused by destination; Interrupt failure addressed); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.22 Implement "Fixed reply destinations"; verify `dart test test/rpc/fixed_reply_destinations_test.dart` passes and flip its 2 rows to green.
+- [x] 7.23 Write failing tests in `test/rpc/result_ids_in_use_test.dart` for engine-rpc → "Result ids in use" (3 rows: Fixed destination as a result id; Result id equal to a running submit; Id reused while a read runs); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.24 Implement "Result ids in use"; verify `dart test test/rpc/result_ids_in_use_test.dart` passes and flip its 3 rows to green.
+- [x] 7.25 Write failing tests in `test/rpc/result_id_checked_before_capacity_test.dart` for engine-rpc → "Result id checked before capacity" (3 rows: Reused id while every slot is held; Reused id of a timed-out read; Fresh id after a timeout); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.26 Implement "Result id checked before capacity"; verify `dart test test/rpc/result_id_checked_before_capacity_test.dart` passes and flip its 3 rows to green.
+- [x] 7.27 Write failing tests in `test/rpc/result_read_limits_test.dart` for engine-rpc → "Result read limits" (5 rows: Tail longer than the result; Byte cap; Escaping counts; Empty result; Clamped tail exceeds one reply); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.28 Implement "Result read limits"; verify `dart test test/rpc/result_read_limits_test.dart` passes and flip its 5 rows to green.
+- [x] 7.29 Write failing tests in `test/rpc/result_reader_memory_test.dart` for engine-rpc → "Result reader memory" (1 row: Line far over the cap); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.30 Implement "Result reader memory"; verify `dart test test/rpc/result_reader_memory_test.dart` passes and flip its row to green.
+- [x] 7.31 Write failing tests in `test/rpc/result_line_decoding_test.dart` for engine-rpc → "Result line decoding" (5 rows: Malformed bytes between valid lines; Character across the cut; CRLF split across chunks; Standalone CR kept; Character across a chunk boundary); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.32 Implement "Result line decoding"; verify `dart test test/rpc/result_line_decoding_test.dart` passes and flip its 5 rows to green.
+- [x] 7.33 Write failing tests in `test/rpc/result_read_ranges_and_long_lines_test.dart` for engine-rpc → "Result read ranges and long lines" (5 rows: Overlong line; Line much larger than the cap; Invalid range; Start past the end; Invalid range on an empty result); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.34 Implement "Result read ranges and long lines"; verify `dart test test/rpc/result_read_ranges_and_long_lines_test.dart` passes and flip its 5 rows to green.
+- [x] 7.35 Write failing tests in `test/rpc/result_reads_at_shutdown_test.dart` for engine-rpc → "Result reads at shutdown" (3 rows: Shutdown during a read; End of input with a file gate that never opens; Fatal shutdown after a read timed out); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.36 Implement "Result reads at shutdown"; verify `dart test test/rpc/result_reads_at_shutdown_test.dart` passes and flip its 3 rows to green.
+- [x] 7.37 Write failing tests in `test/rpc/reply_destinations_never_shared_test.dart` for engine-rpc → "Reply destinations never shared" (2 rows: Steer named after an outstanding interrupt; Status of a recorded request named interrupt); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.38 Implement "Reply destinations never shared"; verify `dart test test/rpc/reply_destinations_never_shared_test.dart` passes and flip its 2 rows to green.
+- [x] 7.39 Write failing tests in `test/rpc/signals_and_client_loss_test.dart` for engine-rpc → "Signals and client loss" (2 rows: Client exits mid-exchange; Output failure after input EOF); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.40 Implement "Signals and client loss"; verify `dart test test/rpc/signals_and_client_loss_test.dart` passes and flip its 2 rows to green.
+- [x] 7.41 Write failing tests in `test/rpc/materialization_then_ordered_updates_test.dart` for engine-rpc → "Materialization then ordered updates" (9 rows: Client tree matches the engine; Shutdown commits after update publication stops; Shutdown after the attachment decision; Commit before initial snapshot materialization; Rewind committed; Rewind crosses the droppable limit; Rewind while a resync is pending; Offsets after resume; Torn tail followed by request recovery); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.42 Implement "Materialization then ordered updates"; verify `dart test test/rpc/materialization_then_ordered_updates_test.dart` passes and flip its 9 rows to green.
+- [x] 7.43 Write failing tests in `test/rpc/resync_of_a_slow_client_test.dart` for engine-rpc → "Resync of a slow client" (9 rows: Client stops reading; Stalled reader below the droppable threshold; Mixed droppable backlog crosses the limit; Repeated overflow while stalled; Commands while output is stalled; Client keeps up; Droppable overflow despite a prompt reader; Prompt reader during rewind; Second rewind before the first resync is consumed); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.44 Implement "Resync of a slow client"; verify `dart test test/rpc/resync_of_a_slow_client_test.dart` passes and flip its 9 rows to green.
+- [x] 7.45 Write failing tests in `test/rpc/interrupt_answer_and_status_test.dart` for engine-rpc → "Interrupt, answer and status" (3 rows: Interrupt during the end record's flush; Interrupt during the request completion's flush; Status after an interrupt before the end record); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 7.46 Implement "Interrupt, answer and status"; verify `dart test test/rpc/interrupt_answer_and_status_test.dart` passes and flip its 3 rows to green.
+- [x] 7.47 Re-run the existing tests of the 7 unchanged scenarios this group carries (Large result stored whole, Producer fails after emitting output, Storage fails during write, Ctrl-C reaches the engine, Status after a crash, Unknown request, Wrong answer): `dart test test/results/result_store_test.dart test/rpc/process_test.dart test/rpc/server_test.dart` stays green.
 
 ## 8. Line client and CLI default
 

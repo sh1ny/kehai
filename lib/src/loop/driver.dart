@@ -155,6 +155,7 @@ final class DriverSeams {
     this.afterStepCommit,
     this.sleep,
     this.attachQueued,
+    this.beforeAttach,
   });
 
   /// Runs with the step's turn before its completion record is written.
@@ -171,6 +172,10 @@ final class DriverSeams {
   /// Runs synchronously with the step's turn right after a steered step's
   /// attachment entered the write gate (design D12).
   final void Function(int turn)? attachQueued;
+
+  /// Runs with the step's turn after a steered step's request was built and
+  /// before its attachment enters the write gate.
+  final Future<void> Function(int turn)? beforeAttach;
 }
 
 const String _staleAdmission = 'stale';
@@ -1188,6 +1193,7 @@ final class ExchangeDriver {
         if (!afterCalls) steers!.closed = true;
         return _Rejected(members, guard);
       }
+      await seams.beforeAttach?.call(turn);
       final attaching = _gated(
         () => writer.attachSteers(
           exchange: exchange,

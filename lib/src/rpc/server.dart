@@ -4,9 +4,13 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import '../config/effort.dart';
 import '../loop/driver.dart';
 import '../loop/selection.dart';
 import '../loop/steering.dart';
+import '../results/descriptor.dart';
+import '../results/handles.dart';
+import '../results/line_pages.dart';
 import '../session/errors.dart';
 import '../session/path.dart';
 import '../session/record.dart';
@@ -85,6 +89,35 @@ final class RpcAnswerer implements Answerer, ProgressSink {
 /// How long the server waits for a cancelled exchange to end at shutdown.
 const Duration _shutdownWait = Duration(seconds: 10);
 
+/// The most `result` reads that run at once (design D13).
+const int maxResultReads = 4;
+
+/// How long one `result` read may take on the injected clock (design D13).
+const Duration resultReadDeadline = Duration(seconds: 10);
+
+/// Starts a timer; the server's clock for read deadlines, injectable.
+typedef StartTimer = Timer Function(Duration duration, void Function() fire);
+
+/// Opens a stored result's bytes for a `result` read, injectable.
+typedef OpenResult = Future<ResultChunks> Function(File file);
+
+/// Interrupts the running exchange; returns whether one was running.
+typedef InterruptExchange = Future<bool> Function();
+
+/// One running `result` read, from admission until its task stops.
+final class _Read {
+  _Read(this.id);
+
+  final String id;
+  late final Timer deadline;
+
+  /// Set once its one reply or error was sent, or it timed out.
+  bool settled = false;
+
+  /// Set when it should stop at its next chunk: a timeout or shutdown.
+  bool stopped = false;
+}
+
 /// Serves one client over [input] and [output].
 ///
 /// The server reads commands only after it sent `hello` and the first
@@ -100,6 +133,9 @@ final class RpcServer {
     required this.output,
     required this.hello,
     this.limits = const PumpLimits(),
+    this.startTimer = Timer.new,
+    this.openResult = openResultChunks,
+    this.interruptExchange,
   });
 
   /// The session writer.
@@ -126,15 +162,36 @@ final class RpcServer {
   /// The output bounds.
   final PumpLimits limits;
 
+  /// The clock of `result` read deadlines.
+  final StartTimer startTimer;
+
+  /// Opens a stored result for a `result` read.
+  final OpenResult openResult;
+
+  /// Interrupts the running exchange in place of the driver, for tests.
+  final InterruptExchange? interruptExchange;
+
+  /// Whether the output channel failed; the engine then exits 1.
+  bool get outputFailed => _pump.broken;
+
   /// The reliable bytes waiting to be written.
   int get pendingReliableBytes => _pump.reliableBytes;
+
+  /// The droppable output bytes queued or being written.
+  int get pendingDroppableBytes => _pump.droppableBytes;
+
+  /// Whether a resync is waiting to be written.
+  bool get resyncPending => _pump.resyncPending;
 
   late final OutputPump _pump = OutputPump(
     output,
     limits: limits,
     resync: _resyncEvents,
     onRelief: _syncReading,
+    onSaturated: _syncReading,
+    onFailure: _outputFailure,
   );
+  final Map<String, _Read> _reads = {};
   final Completer<int> _end = Completer<int>();
   StreamSubscription<CommittedUpdate>? _updates;
   StreamSubscription<LineEvent>? _commands;
@@ -165,6 +222,11 @@ final class RpcServer {
         calls: hello.calls,
         jobs: hello.jobs,
         exchanges: hello.exchanges,
+        effort: driver.selection.effort,
+        selection: driver.selection.selection,
+        models: [for (final info in driver.models) info.id],
+        efforts: effortValues,
+        sensoriumMaxTokens: runtime.config.sensorium.maxTokens,
       ),
     );
     final deltas = driver.deltas.listen(
@@ -176,6 +238,9 @@ final class RpcServer {
     final commands = _commands = readLines(input).listen(null);
     commands
       ..onData((event) {
+        // After a failed output or once shutdown began, no command is
+        // admitted, even one already buffered.
+        if (_end.isCompleted || _pump.broken) return;
         _handling = true;
         _syncReading();
         _handle(event).whenComplete(() {
@@ -187,6 +252,13 @@ final class RpcServer {
       ..onDone(() => _finish(0));
     final code = await _end.future;
 
+    // Reads are cancelled and detached: their replies are dropped and no
+    // file call is awaited, so a stalled one ends with the process.
+    for (final read in _reads.values) {
+      read
+        ..stopped = true
+        ..deadline.cancel();
+    }
     await commands.cancel();
     await deltas.cancel();
     await _updates?.cancel();
@@ -198,7 +270,8 @@ final class RpcServer {
     await _running.timeout(_shutdownWait, onTimeout: () {});
     answerer.bind((_) {});
     await _pump.flush();
-    return code;
+    // An output failure before shutdown completes overrides a clean end.
+    return _pump.broken ? 1 : code;
   }
 
   /// Reads commands only while none is being handled and the replies are not
@@ -206,7 +279,7 @@ final class RpcServer {
   void _syncReading() {
     final commands = _commands;
     if (commands == null || _end.isCompleted) return;
-    final wantPaused = _handling || _pump.saturated;
+    final wantPaused = _handling || _pump.saturated || _pump.broken;
     if (wantPaused == _readPaused) return;
     _readPaused = wantPaused;
     if (wantPaused) {
@@ -214,6 +287,13 @@ final class RpcServer {
     } else {
       commands.resume();
     }
+  }
+
+  /// The output channel failed for good: reading stops and the engine shuts
+  /// down without waiting for input EOF.
+  void _outputFailure() {
+    _syncReading();
+    _finish(1);
   }
 
   void _finish(int code) {
@@ -374,7 +454,123 @@ final class RpcServer {
         _status(id);
       case SelectCommand(:final model, :final setEffort, :final effort):
         _select(model, setEffort, effort);
+      case ResultCommand():
+        _result(command);
     }
+  }
+
+  /// Admits a `result` read or refuses it at once; an admitted read runs as
+  /// its own task and replies when done, so command reading goes on (design
+  /// D13).
+  ///
+  /// The id is checked before the read capacity: a command type name, a read
+  /// still running (a timed-out one until its task stops) or an admitted
+  /// request not yet ended makes it `result id <id> in use`, addressed to
+  /// `result`.
+  void _result(ResultCommand command) {
+    final id = command.id;
+    if (commandTypes.contains(id) || _reads.containsKey(id) || _admitted(id)) {
+      _pump.send(errorEvent('result id $id in use', to: 'result'));
+      return;
+    }
+    if (command.from == 0 || command.lines < 1) {
+      _pump.send(errorEvent('invalid range', to: id));
+      return;
+    }
+    if (!_inTree(command.handle)) {
+      _pump.send(errorEvent('unknown result handle', to: id));
+      return;
+    }
+    if (_reads.length >= maxResultReads) {
+      _pump.send(errorEvent('busy: too many result reads', to: id));
+      return;
+    }
+    final read = _Read(id);
+    _reads[id] = read;
+    read.deadline = startTimer(resultReadDeadline, () {
+      if (read.settled || read.stopped) return;
+      read
+        ..settled = true
+        ..stopped = true;
+      _pump.send(errorEvent('result read timed out', to: id));
+    });
+    // The slot is held until the task stops, a timed-out one included.
+    unawaited(
+      _read(read, command).whenComplete(() {
+        read.deadline.cancel();
+        if (identical(_reads[id], read)) _reads.remove(id);
+      }),
+    );
+  }
+
+  Future<void> _read(_Read read, ResultCommand command) async {
+    ResultChunks? source;
+    try {
+      final stored = resolveHandle(
+        writer.tree,
+        writer.sessionDir,
+        command.handle,
+      );
+      final total = stored.descriptor.lines;
+      final start = resolveStart(command.from, total);
+      final LinePage page;
+      if (start > total) {
+        page = LinePage(lines: const [], from: start, total: total);
+      } else {
+        source = await openResult(stored.file);
+        page = await readLinePage(
+          source,
+          from: start,
+          count: command.lines,
+          total: total,
+          stopped: () => read.stopped,
+        );
+      }
+      if (read.settled || read.stopped) return;
+      read.settled = true;
+      _pump.send(
+        replyEvent(read.id, {
+          'from': page.from,
+          'last': page.last,
+          'total': page.total,
+          'cut': page.cut,
+          'lines': page.lines,
+        }),
+      );
+    } on LineReadStopped {
+      // Timed out or shut down: its one answer was already settled.
+    } on Object catch (e) {
+      if (read.settled || read.stopped) return;
+      read.settled = true;
+      _pump.send(
+        errorEvent('result read failed: ${_readFailure(e)}', to: read.id),
+      );
+    } finally {
+      try {
+        await source?.close();
+      } on Object {
+        // The page is settled; a failed close changes nothing for it.
+      }
+    }
+  }
+
+  /// Whether [handle] is the `result.handle` of a call node in the tree.
+  bool _inTree(String handle) {
+    final calls = writer.tree.get(SessionPath.parse('body/calls'));
+    if (calls is! Map<String, Object?>) return false;
+    for (final call in calls.values) {
+      if (call case {'result': {'handle': final String held}}
+          when held == handle) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether [id] names a request admitted and not yet ended.
+  bool _admitted(String id) {
+    final node = writer.tree.get(SessionPath.parse('meta/requests/$id'));
+    return node is Map<String, Object?> && node['state'] == 'admitted';
   }
 
   /// Applies `select` at once; its reply carries the status of its own
@@ -477,12 +673,14 @@ final class RpcServer {
   Future<void> _interrupt() async {
     final bool running;
     try {
-      running = await driver.interrupt();
+      running = await (interruptExchange ?? driver.interrupt)();
     } on StorageError catch (e) {
       _fatal('storage failure: ${e.message}');
       return;
     } on Object catch (e) {
-      _pump.send(errorEvent('interrupt failed: ${e.runtimeType}'));
+      _pump.send(
+        errorEvent('interrupt failed: ${e.runtimeType}', to: 'interrupt'),
+      );
       return;
     }
     _pump.send(replyEvent('interrupt', {'running': running}));
@@ -504,4 +702,14 @@ Map<String, Object?> _recorded(String state, Map<String, Object?> node) => {
   'state': state,
   'outcome': ?node['outcome'],
   'reason': ?node['reason'],
+};
+
+/// The reason a `result` read failed, without its path.
+String _readFailure(Object error) => switch (error) {
+  ResultError(:final message) => message,
+  FileSystemException(:final message, :final osError) => [
+    message,
+    ?osError?.message,
+  ].where((s) => s.isNotEmpty).join(': '),
+  _ => error.runtimeType.toString(),
 };

@@ -27,6 +27,7 @@ import '../config/user_config.dart';
 import '../provider/provider.dart' show CancelToken;
 import '../workspace/inventory.dart';
 import 'doctor.dart';
+import 'entry.dart';
 import 'rpc_command.dart';
 import 'settings.dart';
 
@@ -57,6 +58,7 @@ final class CliContext {
     this.rpcOutput,
     this.engineStarter = startEngineProcess,
     this.rpcRunner = runRpc,
+    this.rpcWorkspace,
   }) : environment = environment ?? Platform.environment,
        out = out ?? stdout,
        err = err ?? stderr;
@@ -89,6 +91,13 @@ final class CliContext {
   /// Starts the RPC engine after command-line validation.
   final RpcRunner rpcRunner;
 
+  /// The workspace `kehai rpc` serves, or `null` for the current directory.
+  final Directory? rpcWorkspace;
+
+  /// The standard destinations whose writes failed; the entry point does not
+  /// flush them again.
+  final Set<StdDestination> abandoned = {};
+
   /// Whether standard input is a terminal.
   bool get stdinIsTerminal {
     final explicit = stdinTerminalOverride;
@@ -100,6 +109,43 @@ final class CliContext {
     }
   }
 }
+
+/// The executable's main: runs the command line with [args], flushes the
+/// standard destinations that did not fail, and exits with the code.
+///
+/// The process ends explicitly: on Windows a cancelled read of standard input
+/// (login's paste listener) can stay pending and keep it alive. [out], [err],
+/// [input], [environment], [workspace] and [exit] replace the process's own
+/// for tests.
+Future<void> runExecutable(
+  List<String> args, {
+  IOSink? out,
+  IOSink? err,
+  Stream<List<int>>? input,
+  Map<String, String>? environment,
+  Directory? workspace,
+  void Function(int code)? exit,
+}) async {
+  final output = out ?? stdout;
+  final errors = err ?? stderr;
+  final result = await runCliExit(
+    args,
+    environment: environment,
+    out: output,
+    err: errors,
+    rpcInput: input,
+    rpcOutput: output,
+    rpcWorkspace: workspace,
+  );
+  await finishProcess(
+    result,
+    out: output,
+    err: errors,
+    exit: exit ?? _exitProcess,
+  );
+}
+
+void _exitProcess(int code) => exit(code);
 
 /// Runs the `kehai` command line with [args] and returns the exit code.
 ///
@@ -117,6 +163,34 @@ Future<int> runCli(
   IOSink? rpcOutput,
   EngineStarter engineStarter = startEngineProcess,
   RpcRunner rpcRunner = runRpc,
+}) async => (await runCliExit(
+  args,
+  environment: environment,
+  out: out,
+  err: err,
+  interrupts: interrupts,
+  stdinIsTerminal: stdinIsTerminal,
+  rpcInput: rpcInput,
+  rpcOutput: rpcOutput,
+  engineStarter: engineStarter,
+  rpcRunner: rpcRunner,
+)).code;
+
+/// Runs the `kehai` command line like [runCli], and also reports the standard
+/// destinations whose writes failed, which the entry point must not flush
+/// again (spec *Engine exit skips its failed output*).
+Future<CliExit> runCliExit(
+  List<String> args, {
+  Map<String, String>? environment,
+  StringSink? out,
+  StringSink? err,
+  Stream<Object?>? interrupts,
+  bool? stdinIsTerminal,
+  Stream<List<int>>? rpcInput,
+  IOSink? rpcOutput,
+  EngineStarter engineStarter = startEngineProcess,
+  RpcRunner rpcRunner = runRpc,
+  Directory? rpcWorkspace,
 }) async {
   final context = CliContext(
     environment: environment,
@@ -128,7 +202,13 @@ Future<int> runCli(
     rpcOutput: rpcOutput,
     engineStarter: engineStarter,
     rpcRunner: rpcRunner,
+    rpcWorkspace: rpcWorkspace,
   );
+  final code = await _run(args, context);
+  return (code: code, abandoned: Set.of(context.abandoned));
+}
+
+Future<int> _run(List<String> args, CliContext context) async {
   if (_startsClient(args)) return _runClient(args, context);
   final runner =
       CommandRunner<int>('kehai', 'Kehai headless coding-agent engine.')
@@ -486,11 +566,16 @@ class _RpcCommand extends _KehaiCommand {
       context.err.writeln(e.message);
       return exitFailure;
     }
+    // A failed RPC output is abandoned: the entry point never awaits it again.
+    final output = WatchedSink(
+      context.rpcOutput ?? stdout,
+      () => context.abandoned.add(StdDestination.stdout),
+    );
     return context.rpcRunner(
       settings: settings,
-      workspace: Directory.current,
+      workspace: context.rpcWorkspace ?? Directory.current,
       input: context.rpcInput ?? stdin,
-      output: context.rpcOutput ?? stdout,
+      output: output,
       resume: results.flag('resume'),
       sessionId: results.option('session'),
       modelFlag: results.option('model'),

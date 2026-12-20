@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'rpc_support.dart';
+
 /// A flush held by a [GatedSink] until [release].
 final class HeldFlush {
   HeldFlush._(this._when);
@@ -18,6 +20,13 @@ final class HeldFlush {
   void release() {
     if (!_release.isCompleted) _release.complete();
   }
+
+  /// Fails the held flush, as a broken pipe would; its bytes go nowhere.
+  void fail() {
+    if (!_release.isCompleted) {
+      _release.completeError(const FileSystemException('broken pipe'));
+    }
+  }
 }
 
 /// An output sink that passes bytes on only at a flush, and can hold the
@@ -28,6 +37,15 @@ final class GatedSink implements IOSink {
   final IOSink _inner;
   final BytesBuilder _pending = BytesBuilder(copy: false);
   HeldFlush? _hold;
+
+  /// Flushes that passed bytes on.
+  int flushes = 0;
+
+  /// Flushes started, held or failed ones included.
+  int started = 0;
+
+  /// Set once a held flush failed.
+  bool failed = false;
 
   /// Holds the next flush whose batch text satisfies [when].
   HeldFlush holdWhen(bool Function(String text) when) =>
@@ -47,13 +65,22 @@ final class GatedSink implements IOSink {
 
   @override
   Future<void> flush() async {
+    started++;
+    // After a failure the pipe is gone: a later flush never completes.
+    if (failed) return Completer<void>().future;
     final bytes = _pending.takeBytes();
     final hold = _hold;
     if (hold != null && hold._when(utf8.decode(bytes, allowMalformed: true))) {
       _hold = null;
       hold._reached.complete();
-      await hold._release.future;
+      try {
+        await hold._release.future;
+      } on Object {
+        failed = true;
+        rethrow;
+      }
     }
+    flushes++;
     _inner.add(bytes);
     await _inner.flush();
   }
@@ -99,4 +126,14 @@ Future<void> until(bool Function() condition) async {
     if (i > 200000) throw StateError('condition never held');
     await Future<void>.delayed(Duration.zero);
   }
+}
+
+/// Holds the next output flush of [rig], whose output must be a [GatedSink]:
+/// a reliable `withdraw` makes the flush, which waits until released.
+Future<HeldFlush> holdOutput(RpcRig rig) async {
+  final sink = rig.server.output as GatedSink;
+  final held = sink.holdNext();
+  rig.answerer.withdraw('hold');
+  await held.reached;
+  return held;
 }

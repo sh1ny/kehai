@@ -64,12 +64,16 @@ final class OutputPump {
   ///
   /// [resync] makes the events written for a pending resync, by default a bare
   /// `resync`. [onRelief] runs when the reliable bytes fall back to the limit
-  /// after exceeding it.
+  /// after exceeding it, and [onSaturated] as soon as a queued line takes them
+  /// above it. [onFailure] runs once when a write or flush fails; the pump is
+  /// then [broken] for good, which is never relief.
   OutputPump(
     this._sink, {
     this.limits = const PumpLimits(),
     this.resync,
     this.onRelief,
+    this.onSaturated,
+    this.onFailure,
   });
 
   final IOSink _sink;
@@ -82,6 +86,12 @@ final class OutputPump {
 
   /// Runs when the reliable bytes fall back to the limit.
   final void Function()? onRelief;
+
+  /// Runs when a queued line takes the reliable bytes above the limit.
+  final void Function()? onSaturated;
+
+  /// Runs once when writing to the sink fails.
+  final void Function()? onFailure;
   final Queue<_Line> _queue = Queue();
   static const _Line _marker = _Line(null);
   int _reliableBytes = 0;
@@ -95,6 +105,9 @@ final class OutputPump {
 
   /// The reliable bytes queued or being written.
   int get reliableBytes => _reliableBytes;
+
+  /// The droppable bytes queued or being written, reservations included.
+  int get droppableBytes => _droppableBytes;
 
   /// Whether more than the reliable limit is queued, so input should wait.
   bool get saturated => _reliableBytes > limits.reliable;
@@ -135,9 +148,17 @@ final class OutputPump {
       _droppableBytes += bytes.length;
       if (_droppableBytes > limits.droppable) requestResync();
     } else {
-      _reliableBytes += bytes.length;
+      _charge(bytes.length);
     }
     _draining ??= _drain();
+  }
+
+  /// Adds [bytes] to the reliable charge, telling [onSaturated] when it
+  /// crosses the limit.
+  void _charge(int bytes) {
+    final was = saturated;
+    _reliableBytes += bytes;
+    if (!was && saturated) onSaturated?.call();
   }
 
   /// Queues a projection materialized in wire order at write time.
@@ -157,7 +178,7 @@ final class OutputPump {
       _droppableBytes += reserved;
       if (_droppableBytes > limits.droppable) requestResync();
     } else {
-      _reliableBytes += reserved;
+      _charge(reserved);
     }
     _draining ??= _drain();
   }
@@ -226,12 +247,14 @@ final class OutputPump {
         if (wasSaturated && !saturated) onRelief?.call();
       }
     } on Object {
+      // A failed sink is failed for good: the counters are cleared, but that
+      // is not relief, so nothing waiting on relief resumes.
       _broken = true;
       _queue.clear();
       _reliableBytes = 0;
       _droppableBytes = 0;
       _resyncPending = false;
-      onRelief?.call();
+      onFailure?.call();
     } finally {
       _draining = null;
     }
