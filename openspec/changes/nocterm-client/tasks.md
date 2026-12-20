@@ -309,30 +309,30 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | terminal-client → Staged replies of a failed unit admitted | Failed unit's staged lines exceed the cache | `test/tui/client/staged_replies_of_a_failed_unit_admitted_test.dart` | Failed unit's staged lines exceed the cache | green |
 | terminal-client → Staged replies of a failed unit admitted | Same overflow when the failure arrives after A | `test/tui/client/staged_replies_of_a_failed_unit_admitted_test.dart` | Same overflow when the failure arrives after A | green |
 | terminal-client → Card reads around the view | Large resumed session | `test/tui/client/card_reads_around_the_view_test.dart` | Large resumed session | green |
-| terminal-client → App-owned scrolling | Output while scrolled up | `test/tui/client/app_owned_scrolling_test.dart` | Output while scrolled up | red |
-| terminal-client → App-owned scrolling | Resize while scrolled | `test/tui/client/app_owned_scrolling_test.dart` | Resize while scrolled | red |
-| terminal-client → App-owned scrolling | Resize inside a block larger than one slice | `test/tui/client/app_owned_scrolling_test.dart` | Resize inside a block larger than one slice | red |
-| terminal-client → App-owned scrolling | Resizes in a row | `test/tui/client/app_owned_scrolling_test.dart` | Resizes in a row | red |
-| terminal-client → Bounded work in a visible frame | Combining marks in one cluster | `test/tui/client/bounded_work_in_a_visible_frame_test.dart` | Combining marks in one cluster | red |
-| terminal-client → Bounded work in a visible frame | Width change over many tiny blocks | `test/tui/client/bounded_work_in_a_visible_frame_test.dart` | Width change over many tiny blocks | red |
-| terminal-client → Transcript search and copy | Search | `test/tui/client/transcript_search_and_copy_test.dart` | Search | red |
-| terminal-client → Search work per frame | Query changes during a scan | `test/tui/client/search_work_per_frame_test.dart` | Query changes during a scan | red |
-| terminal-client → Search work per frame | Search in one large block | `test/tui/client/search_work_per_frame_test.dart` | Search in one large block | red |
-| terminal-client → Search work per frame | Many tiny blocks with no match | `test/tui/client/search_work_per_frame_test.dart` | Many tiny blocks with no match | red |
-| terminal-client → Search work per frame | Query changes during a many-block scan | `test/tui/client/search_work_per_frame_test.dart` | Query changes during a many-block scan | red |
-| terminal-client → What search covers | Match only in card output | `test/tui/client/what_search_covers_test.dart` | Match only in card output | red |
-| terminal-client → Search follows the transcript | Streamed match gone at commit | `test/tui/client/search_follows_the_transcript_test.dart` | Streamed match gone at commit | red |
-| terminal-client → Search follows the transcript | Rewind removes the selected match | `test/tui/client/search_follows_the_transcript_test.dart` | Rewind removes the selected match | red |
-| terminal-client → Search follows the transcript | Text appended during a search | `test/tui/client/search_follows_the_transcript_test.dart` | Text appended during a search | red |
-| terminal-client → Search follows the transcript | Saturated search loses matches | `test/tui/client/search_follows_the_transcript_test.dart` | Saturated search loses matches | red |
-| terminal-client → Search follows the transcript | Earlier block changes before the frontier | `test/tui/client/search_follows_the_transcript_test.dart` | Earlier block changes before the frontier | red |
-| terminal-client → Search follows the transcript | Earlier replacement exceeds the cap | `test/tui/client/search_follows_the_transcript_test.dart` | Earlier replacement exceeds the cap | red |
-| terminal-client → Search frontier block changed | Frontier block replaced by shorter text | `test/tui/client/search_frontier_block_changed_test.dart` | Frontier block replaced by shorter text | red |
-| terminal-client → Search frontier block changed | Frontier block removed | `test/tui/client/search_frontier_block_changed_test.dart` | Frontier block removed | red |
-| terminal-client → Search frontier block changed | Replacement block saturates the search | `test/tui/client/search_frontier_block_changed_test.dart` | Replacement block saturates the search | red |
-| terminal-client → Search query size | Multibyte match across a slice boundary | `test/tui/client/search_query_size_test.dart` | Multibyte match across a slice boundary | red |
-| terminal-client → Search query size | Multibyte match at the end of the transcript | `test/tui/client/search_query_size_test.dart` | Multibyte match at the end of the transcript | red |
-| terminal-client → Search query size | Longest query with both boundary adjustments | `test/tui/client/search_query_size_test.dart` | Longest query with both boundary adjustments | red |
+| terminal-client → App-owned scrolling | Output while scrolled up | `test/tui/client/app_owned_scrolling_test.dart` | Output while scrolled up | green |
+| terminal-client → App-owned scrolling | Resize while scrolled | `test/tui/client/app_owned_scrolling_test.dart` | Resize while scrolled | green |
+| terminal-client → App-owned scrolling | Resize inside a block larger than one slice | `test/tui/client/app_owned_scrolling_test.dart` | Resize inside a block larger than one slice | green |
+| terminal-client → App-owned scrolling | Resizes in a row | `test/tui/client/app_owned_scrolling_test.dart` | Resizes in a row | green |
+| terminal-client → Bounded work in a visible frame | Combining marks in one cluster | `test/tui/client/bounded_work_in_a_visible_frame_test.dart` | Combining marks in one cluster | green |
+| terminal-client → Bounded work in a visible frame | Width change over many tiny blocks | `test/tui/client/bounded_work_in_a_visible_frame_test.dart` | Width change over many tiny blocks | green |
+| terminal-client → Transcript search and copy | Search | `test/tui/client/transcript_search_and_copy_test.dart` | Search | green |
+| terminal-client → Search work per frame | Query changes during a scan | `test/tui/client/search_work_per_frame_test.dart` | Query changes during a scan | green |
+| terminal-client → Search work per frame | Search in one large block | `test/tui/client/search_work_per_frame_test.dart` | Search in one large block | green |
+| terminal-client → Search work per frame | Many tiny blocks with no match | `test/tui/client/search_work_per_frame_test.dart` | Many tiny blocks with no match | green |
+| terminal-client → Search work per frame | Query changes during a many-block scan | `test/tui/client/search_work_per_frame_test.dart` | Query changes during a many-block scan | green |
+| terminal-client → What search covers | Match only in card output | `test/tui/client/what_search_covers_test.dart` | Match only in card output | green |
+| terminal-client → Search follows the transcript | Streamed match gone at commit | `test/tui/client/search_follows_the_transcript_test.dart` | Streamed match gone at commit | green |
+| terminal-client → Search follows the transcript | Rewind removes the selected match | `test/tui/client/search_follows_the_transcript_test.dart` | Rewind removes the selected match | green |
+| terminal-client → Search follows the transcript | Text appended during a search | `test/tui/client/search_follows_the_transcript_test.dart` | Text appended during a search | green |
+| terminal-client → Search follows the transcript | Saturated search loses matches | `test/tui/client/search_follows_the_transcript_test.dart` | Saturated search loses matches | green |
+| terminal-client → Search follows the transcript | Earlier block changes before the frontier | `test/tui/client/search_follows_the_transcript_test.dart` | Earlier block changes before the frontier | green |
+| terminal-client → Search follows the transcript | Earlier replacement exceeds the cap | `test/tui/client/search_follows_the_transcript_test.dart` | Earlier replacement exceeds the cap | green |
+| terminal-client → Search frontier block changed | Frontier block replaced by shorter text | `test/tui/client/search_frontier_block_changed_test.dart` | Frontier block replaced by shorter text | green |
+| terminal-client → Search frontier block changed | Frontier block removed | `test/tui/client/search_frontier_block_changed_test.dart` | Frontier block removed | green |
+| terminal-client → Search frontier block changed | Replacement block saturates the search | `test/tui/client/search_frontier_block_changed_test.dart` | Replacement block saturates the search | green |
+| terminal-client → Search query size | Multibyte match across a slice boundary | `test/tui/client/search_query_size_test.dart` | Multibyte match across a slice boundary | green |
+| terminal-client → Search query size | Multibyte match at the end of the transcript | `test/tui/client/search_query_size_test.dart` | Multibyte match at the end of the transcript | green |
+| terminal-client → Search query size | Longest query with both boundary adjustments | `test/tui/client/search_query_size_test.dart` | Longest query with both boundary adjustments | green |
 | terminal-client → Clipboard copies | Copy unavailable | `test/tui/client/clipboard_copies_test.dart` | Copy unavailable | red |
 | terminal-client → Clipboard copies | Clipboard helper hangs | `test/tui/client/clipboard_copies_test.dart` | Clipboard helper hangs | red |
 | terminal-client → Clipboard copies | Helper starts after the deadline | `test/tui/client/clipboard_copies_test.dart` | Helper starts after the deadline | red |
@@ -1318,22 +1318,22 @@ Each run uses the probe from group 2 on the named terminal at S-A (100×30) and 
 
 ## 12. Client: scrolling and search
 
-- [ ] 12.1 Write failing tests in `test/tui/client/app_owned_scrolling_test.dart` for terminal-client → "App-owned scrolling" (4 rows: Output while scrolled up; Resize while scrolled; Resize inside a block larger than one slice; Resizes in a row); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 12.2 Implement "App-owned scrolling"; verify `dart test test/tui/client/app_owned_scrolling_test.dart` passes and flip its 4 rows to green.
-- [ ] 12.3 Write failing tests in `test/tui/client/bounded_work_in_a_visible_frame_test.dart` for terminal-client → "Bounded work in a visible frame" (2 rows: Combining marks in one cluster; Width change over many tiny blocks); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 12.4 Implement "Bounded work in a visible frame"; verify `dart test test/tui/client/bounded_work_in_a_visible_frame_test.dart` passes and flip its 2 rows to green.
-- [ ] 12.5 Write failing tests in `test/tui/client/transcript_search_and_copy_test.dart` for terminal-client → "Transcript search and copy" (1 row: Search); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 12.6 Implement "Transcript search and copy"; verify `dart test test/tui/client/transcript_search_and_copy_test.dart` passes and flip its row to green.
-- [ ] 12.7 Write failing tests in `test/tui/client/search_work_per_frame_test.dart` for terminal-client → "Search work per frame" (4 rows: Query changes during a scan; Search in one large block; Many tiny blocks with no match; Query changes during a many-block scan); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 12.8 Implement "Search work per frame"; verify `dart test test/tui/client/search_work_per_frame_test.dart` passes and flip its 4 rows to green.
-- [ ] 12.9 Write failing tests in `test/tui/client/what_search_covers_test.dart` for terminal-client → "What search covers" (1 row: Match only in card output); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 12.10 Implement "What search covers"; verify `dart test test/tui/client/what_search_covers_test.dart` passes and flip its row to green.
-- [ ] 12.11 Write failing tests in `test/tui/client/search_follows_the_transcript_test.dart` for terminal-client → "Search follows the transcript" (6 rows: Streamed match gone at commit; Rewind removes the selected match; Text appended during a search; Saturated search loses matches; Earlier block changes before the frontier; Earlier replacement exceeds the cap); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 12.12 Implement "Search follows the transcript"; verify `dart test test/tui/client/search_follows_the_transcript_test.dart` passes and flip its 6 rows to green.
-- [ ] 12.13 Write failing tests in `test/tui/client/search_frontier_block_changed_test.dart` for terminal-client → "Search frontier block changed" (3 rows: Frontier block replaced by shorter text; Frontier block removed; Replacement block saturates the search); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 12.14 Implement "Search frontier block changed"; verify `dart test test/tui/client/search_frontier_block_changed_test.dart` passes and flip its 3 rows to green.
-- [ ] 12.15 Write failing tests in `test/tui/client/search_query_size_test.dart` for terminal-client → "Search query size" (3 rows: Multibyte match across a slice boundary; Multibyte match at the end of the transcript; Longest query with both boundary adjustments); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 12.16 Implement "Search query size"; verify `dart test test/tui/client/search_query_size_test.dart` passes and flip its 3 rows to green.
+- [x] 12.1 Write failing tests in `test/tui/client/app_owned_scrolling_test.dart` for terminal-client → "App-owned scrolling" (4 rows: Output while scrolled up; Resize while scrolled; Resize inside a block larger than one slice; Resizes in a row); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 12.2 Implement "App-owned scrolling"; verify `dart test test/tui/client/app_owned_scrolling_test.dart` passes and flip its 4 rows to green.
+- [x] 12.3 Write failing tests in `test/tui/client/bounded_work_in_a_visible_frame_test.dart` for terminal-client → "Bounded work in a visible frame" (2 rows: Combining marks in one cluster; Width change over many tiny blocks); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 12.4 Implement "Bounded work in a visible frame"; verify `dart test test/tui/client/bounded_work_in_a_visible_frame_test.dart` passes and flip its 2 rows to green.
+- [x] 12.5 Write failing tests in `test/tui/client/transcript_search_and_copy_test.dart` for terminal-client → "Transcript search and copy" (1 row: Search); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 12.6 Implement "Transcript search and copy"; verify `dart test test/tui/client/transcript_search_and_copy_test.dart` passes and flip its row to green.
+- [x] 12.7 Write failing tests in `test/tui/client/search_work_per_frame_test.dart` for terminal-client → "Search work per frame" (4 rows: Query changes during a scan; Search in one large block; Many tiny blocks with no match; Query changes during a many-block scan); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 12.8 Implement "Search work per frame"; verify `dart test test/tui/client/search_work_per_frame_test.dart` passes and flip its 4 rows to green.
+- [x] 12.9 Write failing tests in `test/tui/client/what_search_covers_test.dart` for terminal-client → "What search covers" (1 row: Match only in card output); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 12.10 Implement "What search covers"; verify `dart test test/tui/client/what_search_covers_test.dart` passes and flip its row to green.
+- [x] 12.11 Write failing tests in `test/tui/client/search_follows_the_transcript_test.dart` for terminal-client → "Search follows the transcript" (6 rows: Streamed match gone at commit; Rewind removes the selected match; Text appended during a search; Saturated search loses matches; Earlier block changes before the frontier; Earlier replacement exceeds the cap); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 12.12 Implement "Search follows the transcript"; verify `dart test test/tui/client/search_follows_the_transcript_test.dart` passes and flip its 6 rows to green.
+- [x] 12.13 Write failing tests in `test/tui/client/search_frontier_block_changed_test.dart` for terminal-client → "Search frontier block changed" (3 rows: Frontier block replaced by shorter text; Frontier block removed; Replacement block saturates the search); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 12.14 Implement "Search frontier block changed"; verify `dart test test/tui/client/search_frontier_block_changed_test.dart` passes and flip its 3 rows to green.
+- [x] 12.15 Write failing tests in `test/tui/client/search_query_size_test.dart` for terminal-client → "Search query size" (3 rows: Multibyte match across a slice boundary; Multibyte match at the end of the transcript; Longest query with both boundary adjustments); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 12.16 Implement "Search query size"; verify `dart test test/tui/client/search_query_size_test.dart` passes and flip its 3 rows to green.
 
 ## 13. Client: copy and clipboard routes
 

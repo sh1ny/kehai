@@ -18,10 +18,11 @@ import '../../session/record.dart';
 import '../input/events.dart';
 import '../keys/key_map.dart';
 import '../keys/newline_keys.dart';
-import '../safe_text.dart' show SafeKind, SafeRun;
+import '../safe_text.dart' show SafeKind, SafeRun, safeRow, wrapRow;
 import '../view/dock_layout.dart';
 import 'draft.dart';
 import 'result_loader.dart';
+import 'search.dart';
 import 'transcript.dart';
 
 /// What the model asks its caller to do.
@@ -84,6 +85,9 @@ const draftBudgetBytes = 4 * 1024 * 1024;
 
 /// The most steers the engine queues for one exchange.
 const maxPendingSteers = 16;
+
+/// The rows one mouse wheel step scrolls.
+const wheelRows = 3;
 
 /// Dock notices.
 abstract final class Notices {
@@ -214,6 +218,17 @@ final class ClientModel {
     blocks: () => blocksOf(mirror, streams: _streams, elapsed: _elapsed),
   );
 
+  /// The transcript search, over the same blocks.
+  late final TranscriptSearch search = TranscriptSearch(
+    () => transcript.blocks,
+  );
+
+  /// Whether the search bar is open.
+  bool searchOpen = false;
+
+  /// The scroll position when the search opened.
+  ScrollMark? _searchMark;
+
   /// Streamed text by step turn, until the step commits.
   final Map<int, String> _streams = {};
 
@@ -324,6 +339,7 @@ final class ClientModel {
       return const [];
     }
     if (layer == InputLayer.prompt) return _promptAction(routed);
+    if (searchOpen) return _searchAction(routed);
     if (event is KeyEvent &&
         routed.action == KeyAction.newline &&
         event.key == Key.enter &&
@@ -495,10 +511,99 @@ final class ClientModel {
     if (session case final id?) 'session $id',
   ].join(' · ');
 
-  /// What the screen draws now: [transcript] rows when given, else the
-  /// transcript's window.
-  ScreenInput screenInput({List<List<SafeRun>>? transcript}) =>
-      _input(transcript ?? [for (final row in _window().rows) row.runs]);
+  /// What the screen draws now: [transcript] rows when given, else one
+  /// frame of the transcript. A frame scans a slice of the search, wraps
+  /// the visible rows within its budget, then a slice of the rest.
+  ScreenInput screenInput({List<List<SafeRun>>? transcript}) {
+    if (transcript != null) return _input(transcript);
+    this.transcript.beginFrame();
+    if (searchOpen) {
+      search.step();
+      if (search.takeReveal() case final match?) {
+        this.transcript.reveal(match.block, match.offset);
+      }
+    }
+    final window = _window();
+    final rows = [
+      for (final row in window.rows) row.runs,
+      if (window.marker case final marker?) safeRow(marker),
+      if (searchOpen) _searchBar(),
+    ];
+    final input = _input(rows);
+    this.transcript
+      ..background()
+      ..endFrame();
+    return input;
+  }
+
+  /// Whether another frame has work: wrapping or a search scan.
+  bool get needsFrame =>
+      transcript.rewrapping || (searchOpen && search.working);
+
+  /// The search bar: the query, the match count and what is not searched.
+  List<SafeRun> _searchBar() {
+    final status = search.status;
+    final runs = [
+      const SafeRun('/ '),
+      ...safeRow(search.query),
+      if (status.isNotEmpty) SafeRun('  $status'),
+      const SafeRun(' · $cardOutputNotSearchedText'),
+    ];
+    return wrapRow(runs, math.max(1, columns)).first;
+  }
+
+  /// Input while the search bar is open: typing edits the query, Enter
+  /// and Shift+Enter move between matches, Esc closes it and restores the
+  /// scroll position. The draft does not change.
+  List<Effect> _searchAction(RoutedAction action) {
+    switch (action.action) {
+      case KeyAction.insertText || KeyAction.paste:
+        final query = search.query + (action.text ?? '');
+        if (utf8Length(query) > queryLimitBytes) {
+          notice = queryTooLongText;
+        } else {
+          notice = null;
+          search.setQuery(query);
+        }
+      case KeyAction.deleteBackward:
+        final query = search.query;
+        if (query.isNotEmpty) {
+          final runes = query.runes.toList()..removeLast();
+          search.setQuery(String.fromCharCodes(runes));
+        }
+      case KeyAction.submit:
+        search.next();
+      case KeyAction.newline:
+        search.previous();
+      case KeyAction.escape || KeyAction.cancel:
+        _closeSearch();
+      case KeyAction.pageUp ||
+          KeyAction.pageDown ||
+          KeyAction.lineUp ||
+          KeyAction.lineDown ||
+          KeyAction.wheelUp ||
+          KeyAction.wheelDown ||
+          KeyAction.scrollTop ||
+          KeyAction.scrollEnd:
+        return dispatch(action);
+      default:
+        break;
+    }
+    return const [];
+  }
+
+  void _openSearch() {
+    searchOpen = true;
+    _searchMark = transcript.saveScroll();
+    search.setQuery('');
+  }
+
+  void _closeSearch() {
+    searchOpen = false;
+    search.setQuery('');
+    if (_searchMark case final mark?) transcript.restoreScroll(mark);
+    _searchMark = null;
+  }
 
   ScreenInput _input(List<List<SafeRun>> transcript) => ScreenInput(
     columns: columns,
@@ -559,11 +664,32 @@ final class ClientModel {
         overlay = null;
       case KeyAction.detailOrFold:
         transcript.toggleFold();
+      case KeyAction.search:
+        _openSearch();
+      case KeyAction.pageUp:
+        transcript.scrollBy(_page);
+      case KeyAction.pageDown:
+        transcript.scrollBy(-_page);
+      case KeyAction.lineUp:
+        transcript.scrollBy(1);
+      case KeyAction.lineDown:
+        transcript.scrollBy(-1);
+      case KeyAction.wheelUp:
+        transcript.scrollBy(wheelRows);
+      case KeyAction.wheelDown:
+        transcript.scrollBy(-wheelRows);
+      case KeyAction.scrollTop:
+        transcript.scrollToTop();
+      case KeyAction.scrollEnd:
+        transcript.follow();
       default:
         break;
     }
     return const [];
   }
+
+  /// The rows a PgUp or PgDn moves: the window less one row of overlap.
+  int get _page => math.max(1, _transcriptHeight() - 2);
 
   void _changeDraft(bool Function() change) {
     if (change()) notice = null;
@@ -924,13 +1050,15 @@ final class ClientModel {
     return [for (final command in loader.takeCommands()) SendCommand(command)];
   }
 
-  /// The transcript's window at the current size.
-  TranscriptWindow _window() {
+  /// The transcript's window at the current size, less the search bar.
+  TranscriptWindow _window() => transcript.window(
+    math.max(1, columns),
+    math.max(1, _transcriptHeight() - (searchOpen ? 1 : 0)),
+  );
+
+  int _transcriptHeight() {
     final blank = layoutScreen(_input(const []));
-    final height = blank.rows
-        .where((row) => row.kind == RowKind.transcript)
-        .length;
-    return transcript.window(math.max(1, columns), height);
+    return blank.rows.where((row) => row.kind == RowKind.transcript).length;
   }
 
   List<Effect> _applyEvent(Map<String, Object?> event) {
@@ -977,6 +1105,7 @@ final class ClientModel {
         _callStarted.clear();
         _gapOpen = true;
         transcript.invalidate();
+        search.resync();
         return const [];
       case 'stream':
         _onStream(event);

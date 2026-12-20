@@ -8,6 +8,7 @@
 /// the ones one window above and below, which become the loader's view.
 library;
 
+import 'dart:collection';
 import 'dart:math' as math;
 
 import '../../client/mirror.dart';
@@ -26,6 +27,35 @@ String hiddenLinesText(int hidden) => '+$hidden lines (Ctrl+O)';
 
 /// The row shown when a unit's read failed with [reason].
 String unavailableText(String reason) => 'output unavailable: $reason';
+
+/// The UTF-8 bytes of text a frame wraps for its visible rows, and the
+/// bytes a frame's background rewrap takes (design D5).
+const frameBytes = 256 * 1024;
+
+/// The blocks a frame's background rewrap visits.
+const frameBlocks = 4096;
+
+/// A row not wrapped yet.
+const pendingRowText = '…';
+
+/// The marker under the window while scrolled up, for [n] rows below.
+String linesBelowText(int n) => n == 1 ? '1 line below' : '$n lines below';
+
+/// What one frame wrapped.
+final class FrameWork {
+  /// The bytes wrapped for visible rows.
+  int visibleBytes = 0;
+
+  /// The bytes the background rewrap wrapped.
+  int backgroundBytes = 0;
+
+  /// The blocks the background rewrap visited.
+  int backgroundBlocks = 0;
+
+  /// Each wrapping slice: the block and the UTF-16 offsets it went from
+  /// and to.
+  final slices = <(String, int, int)>[];
+}
 
 /// What a block is.
 enum BlockKind {
@@ -278,9 +308,21 @@ Map<String, Object?> _map(Object? value) =>
 /// One row of the transcript: its runs, and for card output the unit and
 /// line it shows.
 final class TranscriptRow {
-  const TranscriptRow(this.runs, {this.unit, this.line});
+  const TranscriptRow(
+    this.runs, {
+    this.unit,
+    this.line,
+    this.offset,
+    this.pending = false,
+  });
 
   final List<SafeRun> runs;
+
+  /// Where in a text block's text the row starts, or null.
+  final int? offset;
+
+  /// Whether the row stands for text not wrapped yet.
+  final bool pending;
 
   /// The unit whose output the row shows, or null.
   final UnitKey? unit;
@@ -301,7 +343,15 @@ final class TranscriptWindow {
     required this.nearby,
     required this.above,
     required this.below,
+    this.marker,
+    this.topBlock,
   });
+
+  /// The key of the block holding the top row, or null when empty.
+  final String? topBlock;
+
+  /// The `N lines below` marker while scrolled up, else null.
+  final String? marker;
 
   /// The visible rows, top to bottom.
   final List<TranscriptRow> rows;
@@ -347,15 +397,54 @@ final class Transcript {
   int _width = 80;
   int _height = 1;
 
-  final Map<String, _Cached> _blockRows = {};
+  final Map<String, _TextWrap> _texts = {};
   final Map<UnitKey, _Cached> _unitRows = {};
   final Map<String, _Cached> _cardRows = {};
 
   /// The last window laid out, or null.
   TranscriptWindow? lastWindow;
 
+  /// What the current frame wrapped.
+  FrameWork work = FrameWork();
+
+  int _visibleLeft = frameBytes;
+
+  /// The rewrap pass after a width change: it visits every block once,
+  /// from the top visible block forward and round.
+  _Rewrap? _rewrap;
+
+  /// Text blocks whose rows are not all wrapped, in the order they were
+  /// seen.
+  final _dirty = <String>{};
+
+  List<Block>? _pruned;
+
   /// The blocks, built again after [invalidate].
   List<Block> get blocks => _blocks ??= _source();
+
+  /// Starts a frame: its visible wrapping budget is full again.
+  void beginFrame() {
+    _visibleLeft = frameBytes;
+    work = FrameWork();
+    _touched.clear();
+  }
+
+  /// Blocks the visible wrap worked on this frame: the background leaves
+  /// them to the next frame, so no frame wraps more than [frameBytes] of
+  /// one block.
+  final _touched = <String>{};
+
+  /// Ends a frame: layouts until the next [beginFrame] wrap nothing.
+  void endFrame() => _visibleLeft = 0;
+
+  /// Whether text is still to be wrapped at the current width.
+  bool get rewrapping =>
+      _rewrap != null ||
+      _dirty.isNotEmpty ||
+      (lastWindow?.rows.any((r) => r.pending) ?? false);
+
+  /// The widths text rows are cached for.
+  Set<int> get cachedWidths => {for (final w in _texts.values) w.width};
 
   /// The tree or the stream changed: the blocks are built again.
   void invalidate() => _blocks = null;
@@ -363,17 +452,82 @@ final class Transcript {
   /// Whether the window follows the end.
   bool get following => _anchor == null;
 
+  /// The rows the window shows: one fewer while scrolled up, for the
+  /// marker.
+  int get _shown => following ? _height : math.max(1, _height - 1);
+
   /// Scrolls [rows] up (positive) or down (negative). Reaching the end
   /// follows it again.
   void scrollBy(int rows) => _inPass(() {
     final all = blocks;
     final top = _top(all);
     if (top == null || rows == 0) return;
-    final moved = rows > 0 ? _up(all, top, rows) : _down(all, top, -rows);
+    // Leaving the end gives a row to the marker, so the bottom row moves
+    // up by [rows].
+    final moved = rows > 0
+        ? _up(all, top, following ? rows - 1 : rows)
+        : _down(all, top, -rows);
     _anchor = _countFrom(all, moved, _height) < _height
         ? null
         : _anchorAt(all, moved);
   });
+
+  /// Scrolls so that [offset] of [key]'s searched text is at the top: the
+  /// row holding it for a text block, the block's first row otherwise.
+  void reveal(String key, int offset) {
+    final block = blocks.where((b) => b.key == key).firstOrNull;
+    if (block == null) return;
+    final text = block.card == null;
+    _anchor = _Anchor(
+      key,
+      unit: null,
+      line: null,
+      sub: 0,
+      offset: text ? offset : null,
+      fromTop: 0,
+      fromBottom: 0,
+      beforeUnits: true,
+    );
+  }
+
+  /// The scroll position, to restore later.
+  ScrollMark saveScroll() {
+    final anchor = _anchor;
+    return ScrollMark._(
+      anchor,
+      anchor == null ? -1 : blocks.indexWhere((b) => b.key == anchor.block),
+    );
+  }
+
+  /// Restores [mark]; when its block is gone, the nearest block that
+  /// remains is at the top.
+  void restoreScroll(ScrollMark mark) {
+    final anchor = mark._anchor;
+    if (anchor == null) {
+      _anchor = null;
+      return;
+    }
+    final all = blocks;
+    if (all.any((b) => b.key == anchor.block)) {
+      _anchor = anchor;
+      return;
+    }
+    if (all.isEmpty) {
+      _anchor = null;
+      return;
+    }
+    final nearest = all[math.min(math.max(0, mark._index), all.length - 1)];
+    _anchor = _Anchor(
+      nearest.key,
+      unit: null,
+      line: null,
+      sub: 0,
+      offset: null,
+      fromTop: 0,
+      fromBottom: 0,
+      beforeUnits: true,
+    );
+  }
 
   /// Scrolls to the first row.
   void scrollToTop() => _inPass(() {
@@ -418,41 +572,208 @@ final class Transcript {
   List<TranscriptRow> _rowsOf(Block block, int width) {
     final card = block.card;
     if (card != null) return _card(block, card, width);
-    final signature = (block, width);
-    final cached = _blockRows[block.key];
-    if (cached != null && cached.signature == signature) return cached.rows;
-    final rows = switch (block.kind) {
-      BlockKind.prompt || BlockKind.steer => [
+    if (width != _width) {
+      return [
         ..._plain(block.title, width),
         for (final row in safeRows(block.text, SafeKind.multiLine, width))
           TranscriptRow(row),
-      ],
-      _ => [
-        for (final row in safeRows(block.text, SafeKind.multiLine, width))
-          TranscriptRow(row),
-      ],
-    };
-    _blockRows[block.key] = _Cached(signature, rows);
-    return rows;
+      ];
+    }
+    return _wrapOf(block).rows;
+  }
+
+  /// The wrapping state of text block [block] at the current width. Text
+  /// that grew keeps what was wrapped; other changes start again.
+  _TextWrap _wrapOf(Block block) {
+    final wrap = _texts[block.key];
+    if (wrap != null && wrap.width == _width) {
+      if (identical(wrap.block, block) || wrap.block == block) return wrap;
+      if (wrap.block.title == block.title) {
+        if (wrap.text == block.text) {
+          wrap.block = block;
+          return wrap;
+        }
+        if (block.text.startsWith(wrap.text) && wrap.extend(block)) {
+          _dirty.add(block.key);
+          return wrap;
+        }
+      }
+    }
+    final fresh = _TextWrap(block, _width, _plain(block.title, _width));
+    _texts[block.key] = fresh;
+    if (!fresh.done) _dirty.add(block.key);
+    return fresh;
+  }
+
+  /// Wraps the rows of text block [index] up to row [row] with the frame's
+  /// visible budget, from where the wrap or the anchor's wrap stands.
+  void _wrapTo(List<Block> all, int index, int row) {
+    final block = all[index];
+    if (block.card != null) return;
+    final wrap = _wrapOf(block);
+    for (var guard = 0; guard < 64 && _visibleLeft > 0; guard++) {
+      if (wrap.done) return;
+      final rows = wrap.rows;
+      final target = math.min(row, rows.length - 1);
+      if (target >= 0 && !rows[target].pending) return;
+      final (cursor, until) = wrap.cursorFor(target);
+      final from = cursor.offset;
+      final used = cursor.advance(_visibleLeft, untilRows: until);
+      _touched.add(block.key);
+      _visibleLeft -= used;
+      work.visibleBytes += used;
+      wrap.changed();
+      _pass?.remove(block.key);
+      if (cursor.offset != from) {
+        work.slices.add((block.key, from, cursor.offset));
+      }
+      if (used == 0) return;
+    }
+  }
+
+  /// Wraps whole text blocks from the end up while the window is not
+  /// full: the window follows the end.
+  void _fillEnd(List<Block> all) {
+    var left = _height;
+    for (var b = all.length - 1; b >= 0 && left > 0; b--) {
+      final block = all[b];
+      if (block.card == null && _visibleLeft > 0) {
+        final wrap = _wrapOf(block);
+        if (!wrap.done) {
+          final from = wrap.full.offset;
+          final used = wrap.full.advance(_visibleLeft);
+          _touched.add(block.key);
+          _visibleLeft -= used;
+          work.visibleBytes += used;
+          wrap.changed();
+          _pass?.remove(block.key);
+          if (wrap.full.offset != from) {
+            work.slices.add((block.key, from, wrap.full.offset));
+          }
+        }
+      }
+      left -= rowsOf(block, _width).length;
+    }
+  }
+
+  /// Wraps the visible rows from [top] down.
+  void _fillFrom(List<Block> all, _Position top) {
+    var (block, row) = top;
+    var left = _shown;
+    while (left > 0 && block < all.length && _visibleLeft > 0) {
+      _wrapTo(all, block, row + left - 1);
+      left -= rowsOf(all[block], _width).length - row;
+      block++;
+      row = 0;
+    }
+  }
+
+  /// One frame's background rewrap: at most [frameBytes] of text and
+  /// [frameBlocks] blocks, the rewrap pass first, then text that changed.
+  void background() {
+    final all = blocks;
+    var left = frameBytes;
+    var visits = 0;
+    Map<String, Block>? byKey;
+    while (visits < frameBlocks && left > 0) {
+      Block? block;
+      final pass = _rewrap;
+      if (pass != null) {
+        while (pass.step < pass.total && block == null) {
+          if (pass.total != all.length) {
+            pass.total = math.min(pass.total, all.length);
+            if (pass.step >= pass.total) break;
+          }
+          final candidate = all[(pass.start + pass.step) % pass.total];
+          final wrap = _texts[candidate.key];
+          if (candidate.card != null ||
+              (wrap != null && wrap.width == _width && wrap.done)) {
+            pass.step++;
+          } else if (_touched.contains(candidate.key)) {
+            // Left for the changed-text work of a later frame.
+            _dirty.add(candidate.key);
+            pass.step++;
+          } else {
+            block = candidate;
+          }
+        }
+        if (block == null) _rewrap = null;
+      }
+      if (block == null) {
+        final gone = <String>[];
+        for (final key in _dirty) {
+          if (_touched.contains(key)) continue;
+          byKey ??= {for (final b in all) b.key: b};
+          final candidate = byKey[key];
+          final wrap = _texts[key];
+          if (candidate == null ||
+              candidate.card != null ||
+              (wrap != null && wrap.width == _width && wrap.done)) {
+            gone.add(key);
+          } else {
+            block = candidate;
+            break;
+          }
+        }
+        _dirty.removeAll(gone);
+      }
+      if (block == null) break;
+      visits++;
+      final wrap = _wrapOf(block);
+      final from = wrap.full.offset;
+      final used = wrap.full.advance(left);
+      left -= used;
+      work.backgroundBytes += used;
+      wrap.changed();
+      _pass?.remove(block.key);
+      work.slices.add((block.key, from, wrap.full.offset));
+      if (!wrap.done) break;
+      wrap.anchor = null;
+      _dirty.remove(block.key);
+      if (_rewrap case final pass?) pass.step++;
+    }
+    work.backgroundBlocks = visits;
   }
 
   /// The window of [height] rows at [width]: the rows from the top row
   /// down, and the units within one window above and below them. Only the
   /// blocks near the window are laid out.
   TranscriptWindow window(int width, int height) {
-    _width = width;
+    if (width != _width) _rewidth(width);
     return _inPass(() => _window(width, height));
+  }
+
+  /// The width changed: rows wrapped for the old width are dropped, and a
+  /// rewrap pass starts at the top visible block.
+  void _rewidth(int width) {
+    final all = blocks;
+    var start = all.isEmpty ? 0 : all.length - 1;
+    final anchor = _anchor;
+    if (anchor != null) {
+      final i = all.indexWhere((b) => b.key == anchor.block);
+      if (i >= 0) start = i;
+    }
+    _width = width;
+    _texts.clear();
+    _dirty.clear();
+    _rewrap = all.isEmpty ? null : _Rewrap(start, all.length);
   }
 
   TranscriptWindow _window(int width, int height) {
     _height = math.max(1, height);
     final all = blocks;
     _prune(all);
+    if (_anchor == null) _fillEnd(all);
     var top = _top(all);
+    if (top != null && _anchor != null) {
+      _fillFrom(all, top);
+      top = _top(all);
+    }
     if (top != null &&
         _anchor != null &&
         _countFrom(all, top, _height) < _height) {
       _anchor = null;
+      _fillEnd(all);
       top = _top(all);
     }
     if (top == null) {
@@ -466,13 +787,15 @@ final class Transcript {
       );
       return lastWindow = empty;
     }
-    final visibleRows = _collect(all, top, _height);
-    final bottom = _down(all, top, visibleRows.length - 1);
-    final aboveRows = _collect(all, _up(all, top, _height), _height)
-      ..length = math.min(_height, _distance(all, _up(all, top, _height), top));
+    final top0 = top;
+    final shown = _shown;
+    final visibleRows = _collect(all, top0, shown);
+    final bottom = _down(all, top0, visibleRows.length - 1);
+    final aboveRows = _collect(all, _up(all, top0, shown), shown)
+      ..length = math.min(shown, _distance(all, _up(all, top0, shown), top0));
     final belowRows = _countFrom(all, bottom, 2) < 2
         ? const <TranscriptRow>[]
-        : _collect(all, _down(all, bottom, 1), _height);
+        : _collect(all, _down(all, bottom, 1), shown);
 
     final firstVisible = <UnitKey, int?>{};
     for (final row in visibleRows) {
@@ -491,6 +814,7 @@ final class Transcript {
         if (row.unit case final unit? when !firstVisible.containsKey(unit))
           unit,
     };
+    final below = _heightAfter(all, bottom);
     return lastWindow = TranscriptWindow(
       rows: visibleRows,
       width: width,
@@ -499,8 +823,10 @@ final class Transcript {
           ViewUnit(key, firstVisible: key.isTail ? null : value),
       ],
       nearby: nearby.toList(),
-      above: _heightBefore(all, top.$1) + top.$2,
-      below: _heightAfter(all, bottom),
+      above: _heightBefore(all, top0.$1) + top0.$2,
+      below: below,
+      marker: following ? null : linesBelowText(below),
+      topBlock: all[top0.$1].key,
     );
   }
 
@@ -515,7 +841,7 @@ final class Transcript {
     }
     final lastBlock = all.length - 1;
     final last = (lastBlock, rowsOf(all[lastBlock], _width).length - 1);
-    return _up(all, last, _height - 1);
+    return _up(all, last, _shown - 1);
   }
 
   /// [position] moved [n] rows up, stopping at the first row.
@@ -610,8 +936,13 @@ final class Transcript {
     if (block.card != null) {
       return _cardRows[block.key]?.rows.length ?? 1;
     }
-    return _blockRows[block.key]?.rows.length ?? 1;
+    final wrap = _texts[block.key];
+    if (wrap != null && wrap.width == _width) return wrap.rows.length;
+    return (block.title.isEmpty ? 0 : 1) + _estimate(block.text.length);
   }
+
+  int _estimate(int units) =>
+      units <= 0 ? 1 : math.max(1, (units + _width - 1) ~/ _width);
 
   /// The anchor for the row at [position].
   _Anchor _anchorAt(List<Block> all, _Position position) {
@@ -636,6 +967,7 @@ final class Transcript {
       unit: unit,
       line: row.line,
       sub: sub,
+      offset: row.offset,
       fromTop: index,
       fromBottom: rows.length - 1 - index,
       beforeUnits: firstUnit < 0 || index < firstUnit,
@@ -646,6 +978,12 @@ final class Transcript {
   _Position? _find(List<Block> all, _Anchor anchor) {
     final block = all.indexWhere((b) => b.key == anchor.block);
     if (block < 0) return null;
+    final offset = anchor.offset;
+    if (offset != null && all[block].card == null) {
+      final index = _wrapOf(all[block]).indexOf(offset);
+      _pass?.remove(anchor.block);
+      return (block, index);
+    }
     final rows = rowsOf(all[block], _width);
     if (rows.isEmpty) return (block, 0);
     final unit = anchor.unit;
@@ -682,9 +1020,12 @@ final class Transcript {
 
   /// Drops the cached rows of blocks and units that are gone.
   void _prune(List<Block> all) {
-    final live = {for (final b in all) b.key};
-    _blockRows.removeWhere((key, _) => !live.contains(key));
-    _cardRows.removeWhere((key, _) => !live.contains(key));
+    if (!identical(all, _pruned)) {
+      _pruned = all;
+      final live = {for (final b in all) b.key};
+      _texts.removeWhere((key, _) => !live.contains(key));
+      _cardRows.removeWhere((key, _) => !live.contains(key));
+    }
     final handles = {for (final b in all) ?b.card?.handle};
     _unitRows.removeWhere((key, _) => !handles.contains(key.handle));
     // A unit the loader evicted keeps no measured rows, and its card's
@@ -909,6 +1250,7 @@ final class _Anchor {
     required this.unit,
     required this.line,
     required this.sub,
+    this.offset,
     required this.fromTop,
     required this.fromBottom,
     required this.beforeUnits,
@@ -918,6 +1260,9 @@ final class _Anchor {
   final UnitKey? unit;
   final int? line;
   final int sub;
+
+  /// For a text row, where in the block's text the row starts.
+  final int? offset;
   final int fromTop;
   final int fromBottom;
   final bool beforeUnits;
@@ -939,4 +1284,255 @@ final class _Cached {
 
   /// Whether the rows come from held lines.
   final bool measured;
+}
+
+/// A saved scroll position: the anchor and its block's place.
+final class ScrollMark {
+  ScrollMark._(this._anchor, this._index);
+
+  final _Anchor? _anchor;
+  final int _index;
+}
+
+/// The rewrap pass over every block after a width change.
+final class _Rewrap {
+  _Rewrap(this.start, this.total);
+
+  final int start;
+  int total;
+  int step = 0;
+}
+
+/// A text block's rows at one width: the wrap from the block's start, and
+/// while that has not reached the anchor, a wrap from the anchor's offset.
+/// Rows neither has reached are estimated from the text's length and drawn
+/// as [pendingRowText].
+final class _TextWrap {
+  _TextWrap(this.block, this.width, this.title)
+    : full = WrapCursor(block.text, width);
+
+  Block block;
+  final int width;
+  final List<TranscriptRow> title;
+  final WrapCursor full;
+  WrapCursor? anchor;
+
+  final _fullRows = <TranscriptRow>[];
+  final _anchorRows = <TranscriptRow>[];
+  List<TranscriptRow>? _rows;
+
+  String get text => full.text;
+
+  bool get done => full.done;
+
+  /// The block's text grew; false when it must be wrapped again.
+  bool extend(Block grown) {
+    if (!full.extend(grown.text)) return false;
+    if (anchor case final a? when !a.extend(grown.text)) anchor = null;
+    block = grown;
+    _rows = null;
+    return true;
+  }
+
+  void changed() => _rows = null;
+
+  List<TranscriptRow> get rows => _rows ??= _build();
+
+  static void _sync(WrapCursor cursor, List<TranscriptRow> into) {
+    for (var i = into.length; i < cursor.rows.length; i++) {
+      final row = cursor.rows[i];
+      into.add(TranscriptRow(row.runs, offset: row.start));
+    }
+  }
+
+  TranscriptRow _tailOf(WrapCursor cursor) {
+    final tail = cursor.tail;
+    return TranscriptRow(tail.runs, offset: tail.start);
+  }
+
+  /// The rows the text from [from] to [to] is expected to take: each line
+  /// at least one row, longer ones one row per [width] code units.
+  int _estimate(int from, int to) {
+    if (to <= from) return 0;
+    var rows = 0;
+    var start = from;
+    while (start < to) {
+      var end = text.indexOf('\n', start);
+      if (end < 0 || end >= to) end = to;
+      rows += math.max(1, (end - start + width - 1) ~/ width);
+      start = end + 1;
+    }
+    return rows;
+  }
+
+  List<TranscriptRow> _build() {
+    _sync(full, _fullRows);
+    if (full.done) {
+      anchor = null;
+      return [...title, ..._fullRows, _tailOf(full)];
+    }
+    final parts = <Object>[title, _fullRows];
+    final a = anchor;
+    final end = text.length;
+    if (a != null && a.begin >= full.tailStart) {
+      _sync(a, _anchorRows);
+      parts.add(
+        _Pending(
+          text,
+          full.tailStart,
+          a.begin,
+          _estimate(full.tailStart, a.begin),
+        ),
+      );
+      parts.add(_anchorRows);
+      if (a.done) {
+        parts.add([_tailOf(a)]);
+      } else {
+        parts.add(
+          _Pending(
+            text,
+            a.tailStart,
+            end,
+            math.max(1, _estimate(a.tailStart, end)),
+          ),
+        );
+      }
+    } else {
+      if (a != null) {
+        anchor = null;
+        _anchorRows.clear();
+      }
+      parts.add(
+        _Pending(
+          text,
+          full.tailStart,
+          end,
+          math.max(1, _estimate(full.tailStart, end)),
+        ),
+      );
+    }
+    return _Rows(parts);
+  }
+
+  /// The cursor that wraps row [index], and the rows it must hold for it.
+  (WrapCursor, int) cursorFor(int index) {
+    final a = anchor;
+    final fullEnd = title.length + _fullRows.length;
+    if (a != null && a.begin >= full.tailStart) {
+      final anchorStart = fullEnd + _estimate(full.tailStart, a.begin);
+      if (index >= anchorStart) return (a, index - anchorStart + 1);
+    }
+    return (full, math.max(1, index - title.length + 1));
+  }
+
+  /// The row that holds [offset] of the text. Past the wrapped rows, a
+  /// wrap starts at [offset] so the row there begins it.
+  int indexOf(int offset) {
+    _sync(full, _fullRows);
+    if (full.done || offset < full.tailStart) {
+      final rows = full.done ? [..._fullRows, _tailOf(full)] : _fullRows;
+      return title.length + _last(rows, offset);
+    }
+    final fullEnd = title.length + _fullRows.length;
+    var a = anchor;
+    if (a != null && a.begin >= full.tailStart && offset >= a.begin) {
+      _sync(a, _anchorRows);
+      final rows = a.done ? [..._anchorRows, _tailOf(a)] : _anchorRows;
+      if (a.done || (rows.isNotEmpty && offset < a.tailStart)) {
+        return fullEnd +
+            _estimate(full.tailStart, a.begin) +
+            _last(rows, offset);
+      }
+    }
+    var start = math.min(offset, text.length);
+    if (start > 0 && start < text.length) {
+      final c = text.codeUnitAt(start);
+      if (c >= 0xdc00 && c <= 0xdfff) start++;
+    }
+    a = anchor = WrapCursor(text, width, start: start);
+    _anchorRows.clear();
+    _rows = null;
+    return fullEnd + _estimate(full.tailStart, a.begin);
+  }
+
+  /// The last of [rows] starting at or before [offset].
+  static int _last(List<TranscriptRow> rows, int offset) {
+    var lo = 0;
+    var hi = rows.length - 1;
+    var found = 0;
+    while (lo <= hi) {
+      final mid = (lo + hi) >> 1;
+      if ((rows[mid].offset ?? 0) <= offset) {
+        found = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return found;
+  }
+}
+
+/// Rows of text not wrapped yet, [count] of them standing for the text
+/// from [from] to [to].
+final class _Pending {
+  _Pending(this.text, this.from, this.to, this.count);
+
+  final String text;
+  final int from;
+  final int to;
+  final int count;
+
+  TranscriptRow row(int i) {
+    var at = count <= 1 ? from : from + (to - from) * i ~/ count;
+    if (at > 0 && at < text.length) {
+      final c = text.codeUnitAt(at);
+      if (c >= 0xdc00 && c <= 0xdfff) at++;
+    }
+    return TranscriptRow(
+      const [SafeRun(pendingRowText)],
+      offset: at,
+      pending: true,
+    );
+  }
+}
+
+/// A block's rows made of wrapped rows and [_Pending] runs.
+final class _Rows extends ListBase<TranscriptRow> {
+  _Rows(this._parts) {
+    var end = 0;
+    for (final part in _parts) {
+      end += part is _Pending ? part.count : (part as List).length;
+      _ends.add(end);
+    }
+  }
+
+  final List<Object> _parts;
+  final _ends = <int>[];
+
+  @override
+  int get length => _ends.isEmpty ? 0 : _ends.last;
+
+  @override
+  set length(int value) => throw UnsupportedError('rows are read-only');
+
+  @override
+  TranscriptRow operator [](int index) {
+    RangeError.checkValidIndex(index, this);
+    var start = 0;
+    for (var i = 0; i < _parts.length; i++) {
+      if (index < _ends[i]) {
+        final part = _parts[i];
+        return part is _Pending
+            ? part.row(index - start)
+            : (part as List<TranscriptRow>)[index - start];
+      }
+      start = _ends[i];
+    }
+    throw RangeError.index(index, this);
+  }
+
+  @override
+  void operator []=(int index, TranscriptRow value) =>
+      throw UnsupportedError('rows are read-only');
 }

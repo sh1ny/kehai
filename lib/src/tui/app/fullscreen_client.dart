@@ -88,6 +88,7 @@ final class _FullscreenClient {
   StreamSubscription<InputEvent>? _input;
   Timer? _tick;
   Timer? _readWake;
+  Timer? _more;
   ScreenFrame? _reported;
   var _exiting = false;
   String? _fatal;
@@ -111,6 +112,13 @@ final class _FullscreenClient {
     final next = layoutScreen(model.screenInput());
     frame.value = next;
     _armReadWake();
+    // Wrapping and search work go on a slice a frame.
+    if (model.needsFrame) {
+      _more ??= Timer(Duration.zero, () {
+        _more = null;
+        _publish();
+      });
+    }
     // Frames coalesce: the frame written is the one published last, and
     // each is reported once.
     session.afterNextFrame(() {
@@ -179,6 +187,7 @@ final class _FullscreenClient {
     if (_result.isCompleted) return;
     _tick?.cancel();
     _readWake?.cancel();
+    _more?.cancel();
     await _input?.cancel();
     try {
       await session.stop();

@@ -52,6 +52,14 @@ String controlMarker(int c) => c == 0x1b
 
 bool _isControl(int c) => c < 0x20 || c == 0x7f || (c >= 0x80 && c <= 0x9f);
 
+/// The most code points one grapheme cluster holds. A zero-width code
+/// point past it is drawn as a marker, so segmentation always advances.
+const clusterCap = 32;
+
+/// The marker for code point [c]: `\u{XXXX}`.
+String codePointMarker(int c) =>
+    '\\u{${c.toRadixString(16).toUpperCase().padLeft(4, '0')}}';
+
 /// The terminal columns code point [c] takes: 2 for wide characters, 0 for
 /// combining marks and joiners, 1 otherwise.
 int codePointColumns(int c) {
@@ -124,6 +132,7 @@ final class _Line {
 List<List<SafeRun>> safeLines(String text, SafeKind kind) {
   final lines = <List<SafeRun>>[];
   var line = _Line();
+  var cluster = 0;
   final units = text.length;
   for (var i = 0; i < units; i++) {
     var c = text.codeUnitAt(i);
@@ -135,26 +144,40 @@ List<List<SafeRun>> safeLines(String text, SafeKind kind) {
           text.codeUnitAt(i + 1) <= 0xdfff;
       if (!paired) {
         line.marker(surrogateMarker);
+        cluster = 0;
         continue;
       }
       c = 0x10000 + ((c - 0xd800) << 10) + (text.codeUnitAt(i + 1) - 0xdc00);
       line.text(text.substring(i, i + 2), codePointColumns(c));
+      cluster = 1;
       i++;
       continue;
     }
     if (kind == SafeKind.multiLine && c == 0x0a) {
       lines.add(line.done());
       line = _Line();
+      cluster = 0;
       continue;
     }
     if (kind == SafeKind.multiLine && c == 0x09) {
       final spaces = 4 - line.columns % 4;
       line.text(' ' * spaces, spaces);
+      cluster = 1;
       continue;
     }
     if (_isControl(c)) {
       line.marker(controlMarker(c));
+      cluster = 0;
       continue;
+    }
+    if (isZeroWidth(c)) {
+      if (cluster >= clusterCap) {
+        line.marker(codePointMarker(c));
+        continue;
+      }
+      cluster++;
+    } else {
+      cluster = 1;
     }
     line.text(String.fromCharCode(c), codePointColumns(c));
   }
@@ -240,9 +263,194 @@ List<List<SafeRun>> wrapRow(List<SafeRun> line, int width) {
 }
 
 /// Every line of [text] of [kind], wrapped to [width].
-List<List<SafeRun>> safeRows(String text, SafeKind kind, int width) => [
-  for (final line in safeLines(text, kind)) ...wrapRow(line, width),
-];
+List<List<SafeRun>> safeRows(String text, SafeKind kind, int width) {
+  if (kind == SafeKind.singleLine) {
+    return [for (final line in safeLines(text, kind)) ...wrapRow(line, width)];
+  }
+  final cursor = WrapCursor(text, width)..advance(-1);
+  return [for (final row in cursor.rows) row.runs, cursor.tail.runs];
+}
+
+/// The bytes code point [c] takes in UTF-8; a lone surrogate takes the 3
+/// of its replacement.
+int utf8Bytes(int c) => c < 0x80
+    ? 1
+    : c < 0x800
+    ? 2
+    : c < 0x10000
+    ? 3
+    : 4;
+
+/// One wrapped row of multi-line text, and where in the text it starts.
+final class WrappedRow {
+  const WrappedRow(this.runs, this.start);
+
+  final List<SafeRun> runs;
+
+  /// The UTF-16 offset of the row's first character.
+  final int start;
+}
+
+/// Multi-line text wrapped to [width] a slice at a time.
+///
+/// It stops after a byte budget and resumes where it stopped, carrying the
+/// row's columns, the logical line's columns for tabs and the grapheme
+/// cluster it is in, so where the slices fall never changes the rows. The
+/// rows are the ones [safeLines] and [wrapRow] give for the same text.
+final class WrapCursor {
+  /// A cursor over [text] from UTF-16 offset [start], which begins a row.
+  WrapCursor(String text, this.width, {int start = 0})
+    : _text = text,
+      begin = start,
+      _offset = start,
+      _rowStart = start;
+
+  String _text;
+
+  final int width;
+
+  /// Where the cursor began.
+  final int begin;
+
+  int _offset;
+  int _bytes = 0;
+  int _rowStart;
+  int _columns = 0;
+  int _lineColumns = 0;
+  int _cluster = 0;
+  List<SafeRun> _runs = [];
+  final _buffer = StringBuffer();
+
+  /// The rows finished so far.
+  final rows = <WrappedRow>[];
+
+  String get text => _text;
+
+  /// The UTF-16 offset of the next character.
+  int get offset => _offset;
+
+  /// The UTF-8 bytes processed so far.
+  int get bytes => _bytes;
+
+  /// Whether every character has been processed.
+  bool get done => _offset >= _text.length;
+
+  /// Where the row being filled starts.
+  int get tailStart => _rowStart;
+
+  /// The row being filled: the last row once [done].
+  WrappedRow get tail => WrappedRow([
+    ..._runs,
+    if (_buffer.isNotEmpty) SafeRun(_buffer.toString()),
+  ], _rowStart);
+
+  /// The text grew to [text], which starts with the old text. False when
+  /// the old text ended inside a surrogate pair, which must be read again.
+  bool extend(String text) {
+    final old = _text;
+    if (old.isNotEmpty) {
+      final last = old.codeUnitAt(old.length - 1);
+      if (last >= 0xd800 && last <= 0xdbff) return false;
+    }
+    _text = text;
+    return true;
+  }
+
+  /// Processes characters until [budget] UTF-8 bytes would be passed (a
+  /// negative budget has no limit) or [rows] holds [untilRows]. Returns the
+  /// bytes processed.
+  int advance(int budget, {int? untilRows}) {
+    final text = _text;
+    final units = text.length;
+    var used = 0;
+    while (_offset < units) {
+      if (untilRows != null && rows.length >= untilRows) break;
+      var c = text.codeUnitAt(_offset);
+      var length = 1;
+      var lone = false;
+      if (c >= 0xd800 && c <= 0xdfff) {
+        if (c <= 0xdbff &&
+            _offset + 1 < units &&
+            text.codeUnitAt(_offset + 1) >= 0xdc00 &&
+            text.codeUnitAt(_offset + 1) <= 0xdfff) {
+          c =
+              0x10000 +
+              ((c - 0xd800) << 10) +
+              (text.codeUnitAt(_offset + 1) - 0xdc00);
+          length = 2;
+        } else {
+          lone = true;
+        }
+      }
+      final cost = lone ? 3 : utf8Bytes(c);
+      if (budget >= 0 && used + cost > budget) break;
+      used += cost;
+      if (lone) {
+        _marker(surrogateMarker);
+        _cluster = 0;
+      } else if (c == 0x0a) {
+        _endRow();
+        _rowStart = _offset + 1;
+        _lineColumns = 0;
+        _cluster = 0;
+      } else if (c == 0x09) {
+        final spaces = 4 - _lineColumns % 4;
+        for (var i = 0; i < spaces; i++) {
+          _place(0x20, 1);
+        }
+        _lineColumns += spaces;
+        _cluster = 1;
+      } else if (_isControl(c)) {
+        _marker(controlMarker(c));
+        _cluster = 0;
+      } else if (isZeroWidth(c) && _cluster >= clusterCap) {
+        _marker(codePointMarker(c));
+      } else {
+        final w = codePointColumns(c);
+        _cluster = w == 0 ? _cluster + 1 : 1;
+        _place(c, w);
+        _lineColumns += w;
+      }
+      _offset += length;
+    }
+    _bytes += used;
+    return used;
+  }
+
+  void _place(int c, int w) {
+    if (w > 0 && _columns + w > width) {
+      _endRow();
+      _rowStart = _offset;
+    }
+    _buffer.writeCharCode(c);
+    _columns += w;
+  }
+
+  void _marker(String s) {
+    final w = s.length;
+    if (_columns > 0 && _columns + w > width) {
+      _endRow();
+      _rowStart = _offset;
+    }
+    _flush();
+    _runs.add(SafeRun(s, marker: true));
+    _columns += w;
+    _lineColumns += w;
+  }
+
+  void _flush() {
+    if (_buffer.isEmpty) return;
+    _runs.add(SafeRun(_buffer.toString()));
+    _buffer.clear();
+  }
+
+  void _endRow() {
+    _flush();
+    rows.add(WrappedRow(_runs, _rowStart));
+    _runs = [];
+    _columns = 0;
+  }
+}
 
 /// The plain text of [row], markers included.
 String rowText(List<SafeRun> row) => row.map((r) => r.text).join();
