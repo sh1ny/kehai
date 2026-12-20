@@ -7,7 +7,9 @@
 /// no file: recall reads the pending sends and the mirror (design D20).
 library;
 
+import 'dart:collection';
 import 'dart:convert';
+import 'dart:developer' show Timeline;
 import 'dart:math' as math;
 
 import '../../client/mirror.dart';
@@ -69,10 +71,13 @@ final class CommandOverlay extends Overlay {
 
 /// The active prompt's detail view: its whole target and preview.
 final class DetailOverlay extends Overlay {
-  const DetailOverlay(this.key);
+  DetailOverlay(this.key);
 
   /// The prompt it shows.
   final String key;
+
+  /// The first row shown.
+  int top = 0;
 }
 
 /// How long a drawn prompt waits before Enter, a number or Esc counts for
@@ -85,6 +90,16 @@ const clientCommands = ['sense', 'context', 'model', 'effort', 'help', 'quit'];
 /// The shared budget of the draft, queue, pending sends and cleared-draft
 /// slot.
 const draftBudgetBytes = 4 * 1024 * 1024;
+
+/// The answer buffer's own allowance; only its bytes beyond it count
+/// against [draftBudgetBytes] (design D8).
+const answerAllowanceBytes = 64 * 1024;
+
+/// The frames the arming log keeps (design D8).
+const frameLogSize = 64;
+
+/// The row a question that accepts text offers last.
+const typeAnAnswer = 'type an answer';
 
 /// The most steers the engine queues for one exchange.
 const maxPendingSteers = 16;
@@ -104,6 +119,12 @@ abstract final class Notices {
   static const expandsAPaste = '; Alt+E expands a paste';
   static const steeringOpens = 'steering opens when the turn starts';
   static const tooManySteers = 'too many queued steers';
+  static const waitingForAnswer = 'waiting for the previous answer';
+  static const ctrlCExits = 'Ctrl+D or /quit exits';
+  static const answerTooLarge = 'answer too large to send (limit 1 MiB)';
+  static const answerLimit =
+      'answer limit: 64 KiB, then the shared 4 MiB draft budget';
+  static const scopeTooLong = 'scope too long to show; widen the terminal';
 
   static String shadowed(String name) =>
       '/$name is a client command here; the workspace command $name '
@@ -126,9 +147,33 @@ final class PendingSend {
   /// The exchange a submit's reply named.
   String? exchange;
 
+  /// Whether the user interrupted its exchange: its queue is never
+  /// dispatched automatically.
+  bool interrupted = false;
+
   /// Whether its text still counts against the budget: a steer until it is
   /// delivered or dropped, a submit until its exchange holds it.
   bool get counts => steer || !admitted;
+}
+
+/// One written frame in the arming log (design D8): when its write
+/// finished, and the active prompt's choice and scope as it drew them.
+final class _FrameMark {
+  const _FrameMark(
+    this.seq,
+    this.at, {
+    this.promptKey,
+    this.selected,
+    this.scope,
+    this.scopeTooLong = false,
+  });
+
+  final int seq;
+  final Duration at;
+  final String? promptKey;
+  final int? selected;
+  final String? scope;
+  final bool scopeTooLong;
 }
 
 final class _Recall {
@@ -173,6 +218,10 @@ final class ClientModel {
   /// [clock] is the client's clock; the arming delay, the working row's
   /// elapsed time and the copy deadlines read it. Copies go through
   /// [clipboard]; [outputLost] runs when the terminal output is given up.
+  ///
+  /// [runToken] is the run's 16 hex digits for read and dismiss ids;
+  /// without one a random token is drawn. The default clock is the
+  /// monotonic clock the input reader stamps segments with.
   ClientModel({
     required this.idBase,
     Set<NewlineKey>? qualifiedNewlines,
@@ -181,8 +230,25 @@ final class ClientModel {
     this.rows = 24,
     this._clipboard = const NoClipboard(),
     this._outputLost,
+    String? runToken,
   }) : _qualified = qualifiedNewlines,
-       _clock = clock ?? _stopwatchClock();
+       _clock = clock ?? _monotonicClock,
+       runToken = runToken ?? _randomToken();
+
+  /// The run's token in `c<run>-<n>` ids.
+  final String runToken;
+  var _commandIds = 0;
+
+  static String _randomToken() {
+    final random = math.Random.secure();
+    return [for (var i = 0; i < 16; i++) random.nextInt(16).toRadixString(16)]
+        .join();
+  }
+
+  static Duration _monotonicClock() => Duration(microseconds: Timeline.now);
+
+  /// A fresh `c<run>-<n>` id for a `result` read or a `dismiss`.
+  String _commandId() => 'c$runToken-${++_commandIds}';
 
   final ClipboardRoute _clipboard;
   final void Function()? _outputLost;
@@ -204,11 +270,6 @@ final class ClientModel {
   (int, int, int)? _dragFrom;
   (int, int, int)? _dragTo;
 
-  static Duration Function() _stopwatchClock() {
-    final watch = Stopwatch()..start();
-    return () => watch.elapsed;
-  }
-
   final Duration Function() _clock;
 
   /// The window size.
@@ -222,9 +283,41 @@ final class ClientModel {
   /// The engine's prompts: the active one and those waiting behind it.
   final PromptState prompts = PromptState();
   int _selected = 0;
-  Duration? _promptDrawnAt;
   bool _targetFits = true;
-  ({String key, int revision, int columns})? _inspected;
+
+  /// The active prompt's first written frame in the current arming epoch.
+  ({int seq, Duration at})? _firstDrawn;
+
+  /// The written frames, newest last, at most [frameLogSize].
+  final ListQueue<_FrameMark> _frames = ListQueue();
+  var _frameSeq = 0;
+
+  /// The target rows written detail-view frames have drawn, for one
+  /// prompt, revision and width.
+  ({String key, int revision, int columns})? _seenOf;
+  final Set<int> _seenRows = {};
+  var _seenTotal = 0;
+
+  /// The words a command session grant covers, for the active prompt.
+  int? _prefix;
+
+  /// The prompt key whose `answer` is in flight: the one answer slot.
+  String? _answerSlot;
+
+  /// Whether an `interrupt` is in flight.
+  bool _interruptInFlight = false;
+
+  /// The `dismiss` commands in flight, by id: the steer each dismisses.
+  final Map<String, String> _dismissals = {};
+
+  /// The prompt whose answer editor is open, and the answer buffer.
+  String? _answering;
+
+  /// The answer being typed; the draft stays set aside meanwhile.
+  final Draft answer = Draft();
+
+  bool _shuttingDown = false;
+  String? _unsentAnswer;
 
   Duration? _runningSince;
 
@@ -236,7 +329,10 @@ final class ClientModel {
   final TreeMirror mirror = TreeMirror();
 
   /// The `result` reads of card output.
-  late final ResultLoader loader = ResultLoader(clock: _clock);
+  late final ResultLoader loader = ResultLoader(
+    clock: _clock,
+    newId: _commandId,
+  );
 
   /// The transcript, built from [mirror] and the stream.
   late final Transcript transcript = Transcript(
@@ -312,7 +408,11 @@ final class ClientModel {
 
   /// The bytes the budget counts now.
   int get budgetUsed {
-    var used = draft.bytes + _queueJoinedBytes + (_slot?.bytes ?? 0);
+    var used =
+        draft.bytes +
+        _queueJoinedBytes +
+        (_slot?.bytes ?? 0) +
+        math.max<int>(0, answer.bytes - answerAllowanceBytes);
     if (_queue.isNotEmpty && !draft.isEmpty) used += 2;
     for (final p in _pending.values) {
       if (p.counts) used += p.bytes;
@@ -359,19 +459,16 @@ final class ClientModel {
     }
     final routed = route(event, layer);
     if (routed == null) return const [];
-    if (layer == InputLayer.tooSmall) {
-      return routed.action == KeyAction.cancel ? dispatch(routed) : const [];
-    }
+    if (routed.action == KeyAction.cancel) return _ctrlC();
+    if (layer == InputLayer.tooSmall) return const [];
+    if (routed.action == KeyAction.escape) return _esc(event);
     if (layer == InputLayer.overlay) {
-      if (routed.action == KeyAction.escape ||
-          (routed.action == KeyAction.detailOrFold &&
-              overlay is DetailOverlay)) {
-        _closeOverlay();
-      }
+      _overlayAction(routed);
       return const [];
     }
-    if (layer == InputLayer.prompt) return _promptAction(routed);
+    if (layer == InputLayer.prompt) return _promptAction(routed, event);
     if (searchOpen) return _searchAction(routed);
+    if (_answering != null) return _answerAction(routed, event);
     if (event is KeyEvent &&
         routed.action == KeyAction.newline &&
         event.key == Key.enter &&
@@ -385,9 +482,29 @@ final class ClientModel {
   InputLayer get layer {
     if (tooSmall) return InputLayer.tooSmall;
     if (overlay != null) return InputLayer.overlay;
+    if (_answering != null) return InputLayer.composer;
     if (prompts.active != null) return InputLayer.prompt;
     return InputLayer.composer;
   }
+
+  /// Whether the ordinary composer owns input: no overlay, no prompt and no
+  /// answer editor.
+  bool get _composerOwns =>
+      overlay == null && _answering == null && prompts.active == null;
+
+  /// Whether the answer editor is open.
+  bool get answering => _answering != null;
+
+  /// Whether an `answer` or an `interrupt` is in flight.
+  bool get answerInFlight => _answerSlot != null;
+  bool get interruptInFlight => _interruptInFlight;
+
+  /// The `dismiss` commands in flight, by id.
+  Map<String, String> get dismissals => Map.unmodifiable(_dismissals);
+
+  /// Whether a turn runs: the newest exchange is running or the watched
+  /// submit has no outcome yet.
+  bool get _turnRunning => _runningSince != null || _submit != null;
 
   /// Whether the window is below the minimum.
   bool get tooSmall => columns < minimumColumns || rows < minimumRows;
@@ -399,34 +516,188 @@ final class ClientModel {
   }
 
   void _closeOverlay() {
-    // Closing an overlay over a prompt starts its arming delay again.
-    if (overlay is DetailOverlay) _promptDrawnAt = null;
+    // Closing an overlay over a prompt starts a new arming epoch.
+    _firstDrawn = null;
     overlay = null;
   }
 
-  // Prompts.
-
-  List<Effect> _promptAction(RoutedAction action) {
-    final prompt = prompts.active!;
-    final choices = _choicesOf(prompt);
+  /// Keys while an overlay is open: Ctrl+O closes the detail view, and the
+  /// detail view scrolls.
+  void _overlayAction(RoutedAction action) {
+    final open = overlay;
+    if (open is! DetailOverlay) return;
+    final room = rows - 1;
+    final prompt = dockPrompt;
+    final content = prompt == null ? 0 : detailRowsOf(prompt, columns);
     switch (action.action) {
-      case KeyAction.selectPrevious:
-        if (_selected > 0) _selected--;
-      case KeyAction.selectNext:
-        if (_selected < choices.length - 1) _selected++;
       case KeyAction.detailOrFold:
-        overlay = DetailOverlay(prompt.key);
-      case KeyAction.choose:
-        if (_selected < choices.length) return _answer(choices[_selected]);
-      case KeyAction.chooseNumber:
-        final index = (action.number ?? 0) - 1;
-        if (index >= 0 && index < choices.length) {
-          _selected = index;
-          return _answer(choices[index]);
-        }
-      case KeyAction.escape:
-        if (prompt.kind == 'permission') return _answer('deny');
-      case KeyAction.cancel:
+        _closeOverlay();
+        return;
+      case KeyAction.selectPrevious || KeyAction.lineUp:
+        open.top -= 1;
+      case KeyAction.selectNext || KeyAction.lineDown:
+        open.top += 1;
+      case KeyAction.pageUp:
+        open.top -= math.max(1, room - 1);
+      case KeyAction.pageDown:
+        open.top += math.max(1, room - 1);
+      case KeyAction.scrollTop:
+        open.top = 0;
+      case KeyAction.scrollEnd:
+        open.top = content;
+      default:
+        return;
+    }
+    open.top = detailTopFor(content, room, open.top);
+  }
+
+  // Esc, Ctrl+C and interrupt.
+
+  /// Esc closes the innermost open layer, one per press (design D8).
+  List<Effect> _esc(InputEvent event) {
+    if (overlay != null) {
+      _closeOverlay();
+      return const [];
+    }
+    if (searchOpen) {
+      _closeSearch();
+      return const [];
+    }
+    if (_answering != null) {
+      _closeEditor();
+      return const [];
+    }
+    final prompt = prompts.active;
+    if (prompt != null && prompt.kind == 'permission') {
+      return _answer(prompt, 'deny', event);
+    }
+    if (_turnRunning) return _interrupt();
+    return const [];
+  }
+
+  /// Ctrl+C acts on the first layer that applies and never answers a
+  /// prompt (design D8).
+  List<Effect> _ctrlC() {
+    if (overlay != null) {
+      _closeOverlay();
+      return const [];
+    }
+    if (searchOpen) {
+      _closeSearch();
+      return const [];
+    }
+    if (_answering != null) {
+      if (!answer.isEmpty) {
+        answer.clear();
+        notice = null;
+        return const [];
+      }
+    } else if (_composerOwns && !draft.isEmpty) {
+      _clear();
+      return const [];
+    }
+    if (_turnRunning) return _interrupt();
+    notice = Notices.ctrlCExits;
+    return const [];
+  }
+
+  /// Sends `interrupt` unless one is in flight, marking the watched submit
+  /// so its queue is never dispatched automatically.
+  List<Effect> _interrupt() {
+    if (_interruptInFlight || _shuttingDown) return const [];
+    _interruptInFlight = true;
+    _submit?.interrupted = true;
+    return [
+      SendCommand({'type': 'interrupt'}),
+    ];
+  }
+
+  /// Sends `dismiss` for dropped steer [request] with a fresh id.
+  List<Effect> dismiss(String request) {
+    final id = _commandId();
+    _dismissals[id] = request;
+    return [
+      SendCommand({'type': 'dismiss', 'id': id, 'request': request}),
+    ];
+  }
+
+  // Shutdown.
+
+  /// Shutdown has started: nothing more is sent, and the queue and a typed
+  /// answer stay for the exit printout.
+  void beginShutdown() {
+    if (_shuttingDown) return;
+    _shuttingDown = true;
+    if (_answering != null && !answer.isEmpty) _unsentAnswer = answer.text;
+  }
+
+  /// The exit printout's unsent parts, in order, each with its heading.
+  List<(String, String)> get unsent => [
+    if (_unsentAnswer case final text?) ('answer, not sent', text),
+    if (_queue.isNotEmpty) ('queued, not sent', _queue.join('\n\n')),
+    if (!draft.isEmpty) ('draft, not sent', draft.text),
+  ];
+
+  // The answer editor.
+
+  void _openEditor(OpenPrompt prompt) {
+    _answering = prompt.key;
+    answer.clear();
+    notice = null;
+  }
+
+  /// Closes the answer editor; the set-aside draft is back as it was.
+  void _closeEditor() {
+    _answering = null;
+    answer.clear();
+  }
+
+  /// Keys while the answer editor is open: they edit the answer buffer, and
+  /// Enter sends it.
+  List<Effect> _answerAction(RoutedAction action, InputEvent event) {
+    switch (action.action) {
+      case KeyAction.insertText:
+        _answerEdit(action.text ?? '');
+      case KeyAction.newline:
+        _answerEdit('\n');
+      case KeyAction.paste:
+        _answerEdit(action.text ?? '');
+      case KeyAction.pasteTooLarge:
+        notice = Notices.answerLimit;
+      case KeyAction.deleteBackward:
+        answer.deleteBackward();
+      case KeyAction.deleteForward:
+        answer.deleteForward();
+      case KeyAction.deleteWordBackward:
+        answer.deleteWordBackward();
+      case KeyAction.wordLeft:
+        answer.wordLeft();
+      case KeyAction.wordRight:
+        answer.wordRight();
+      case KeyAction.cursorLeft:
+        answer.moveLeft();
+      case KeyAction.cursorRight:
+        answer.moveRight();
+      case KeyAction.lineStart:
+        answer.lineStart();
+      case KeyAction.lineEnd:
+        answer.lineEnd();
+      case KeyAction.historyUp:
+        if (!answer.rowUp()) answer.home();
+      case KeyAction.historyDown:
+        if (!answer.rowDown()) answer.lineEnd();
+      case KeyAction.submit:
+        final prompt = prompts.active;
+        if (prompt == null || prompt.key != _answering) return const [];
+        return _answer(prompt, answer.text, event, typed: true);
+      case KeyAction.pageUp ||
+          KeyAction.pageDown ||
+          KeyAction.lineUp ||
+          KeyAction.lineDown ||
+          KeyAction.wheelUp ||
+          KeyAction.wheelDown ||
+          KeyAction.scrollTop ||
+          KeyAction.scrollEnd:
         return dispatch(action);
       default:
         break;
@@ -434,50 +705,260 @@ final class ClientModel {
     return const [];
   }
 
-  /// Whether a key counts for the active prompt now: a frame drew it at
-  /// least [armingDelay] ago and no answer is in flight.
-  bool get _armed {
-    final drawn = _promptDrawnAt;
-    return drawn != null &&
-        prompts.inFlight == null &&
-        _clock() - drawn >= armingDelay;
+  /// Inserts [s] into the answer: free within its own allowance, and only
+  /// the bytes beyond it against the shared budget.
+  void _answerEdit(String s) {
+    if (s.isEmpty) return;
+    final before = math.max(0, answer.bytes - answerAllowanceBytes);
+    final after = math.max(
+      0,
+      answer.bytes + utf8Length(s) - answerAllowanceBytes,
+    );
+    if (after > before && !_room(after - before, Notices.answerLimit)) return;
+    notice = null;
+    answer.insert(s);
+  }
+
+  // Prompts.
+
+  List<Effect> _promptAction(RoutedAction action, InputEvent event) {
+    final prompt = prompts.active!;
+    final rows = _rowsOf(prompt);
+    switch (action.action) {
+      case KeyAction.selectPrevious || KeyAction.selectNext:
+        final right = action.action == KeyAction.selectNext;
+        if (event is KeyEvent &&
+            (event.key == Key.left || event.key == Key.right) &&
+            _changePrefix(prompt, right ? 1 : -1)) {
+          return const [];
+        }
+        if (!right && _selected > 0) _selected--;
+        if (right && _selected < rows.length - 1) _selected++;
+      case KeyAction.detailOrFold:
+        overlay = DetailOverlay(prompt.key);
+        _firstDrawn = null;
+      case KeyAction.choose:
+        if (_selected < rows.length) {
+          return _choose(prompt, _selected, event, enter: true);
+        }
+      case KeyAction.chooseNumber:
+        final index = (action.number ?? 0) - 1;
+        if (index >= 0 && index < rows.length) {
+          _selected = index;
+          return _choose(prompt, index, event, enter: false);
+        }
+      case KeyAction.pageUp ||
+          KeyAction.pageDown ||
+          KeyAction.lineUp ||
+          KeyAction.lineDown ||
+          KeyAction.wheelUp ||
+          KeyAction.wheelDown ||
+          KeyAction.scrollTop ||
+          KeyAction.scrollEnd:
+        return dispatch(action);
+      default:
+        break;
+    }
+    return const [];
+  }
+
+  /// Right lengthens a selected command grant's prefix by one word, up to
+  /// the whole argv; Left shortens it, never below the proposal. Returns
+  /// false when the key does not apply.
+  bool _changePrefix(OpenPrompt prompt, int by) {
+    final grant = _commandGrant(prompt);
+    final prefix = _prefix;
+    if (grant == null || prefix == null || _selected != _sessionIndex(prompt)) {
+      return false;
+    }
+    final next = prefix + by;
+    if (next > grant.argv.length) return true;
+    if (next < grant.proposed) return false;
+    _prefix = next;
+    return true;
+  }
+
+  /// Choosing row [index]: `type an answer` opens the answer editor, any
+  /// other row answers.
+  List<Effect> _choose(
+    OpenPrompt prompt,
+    int index,
+    InputEvent event, {
+    required bool enter,
+  }) {
+    final choices = _choicesOf(prompt);
+    if (index >= choices.length) {
+      _openEditor(prompt);
+      return const [];
+    }
+    return _answer(prompt, choices[index], event, choice: index, enter: enter);
+  }
+
+  /// The frame a key counts against, or null when it counts for no frame:
+  /// the last frame written before its acquisition time, at or after the
+  /// prompt's first frame in this epoch, with the key at least
+  /// [armingDelay] after that first frame (design D8).
+  _FrameMark? _keyMark(InputEvent event) {
+    if (event is! KeyEvent || event.afterStall) return null;
+    final first = _firstDrawn;
+    if (first == null) return null;
+    final time = event.time;
+    _FrameMark? mark;
+    for (final m in _frames.toList().reversed) {
+      if (m.at <= time) {
+        mark = m;
+        break;
+      }
+    }
+    if (mark == null || mark.seq < first.seq) return null;
+    if (time - first.at < armingDelay) return null;
+    return mark;
   }
 
   /// Whether the active prompt's whole target has been drawn: in the dock,
-  /// or in written detail-view frames for its revision and the width.
+  /// or across written detail-view frames for its revision and the width.
   bool get _targetSeen {
     if (_targetFits) return true;
     final prompt = prompts.active;
-    final seen = _inspected;
     return prompt != null &&
-        seen != null &&
-        seen.key == prompt.key &&
-        seen.revision == _revisionOf(prompt) &&
-        seen.columns == columns;
+        _seenOf ==
+            (
+              key: prompt.key,
+              revision: _revisionOf(prompt),
+              columns: columns,
+            ) &&
+        _seenTotal > 0 &&
+        _seenRows.length >= _seenTotal;
   }
 
-  List<Effect> _answer(String text) {
-    final prompt = prompts.active;
-    if (prompt == null || !_armed) return const [];
-    if (text.startsWith('allow') && !_targetSeen) return const [];
-    prompts.markSent();
-    return [
-      SendCommand({'type': 'answer', 'key': prompt.key, 'text': text}),
-    ];
+  /// Sends [text] as the answer to [prompt] when the slot is free and the
+  /// key counts; an allow choice also needs the whole target drawn and the
+  /// choice and scope drawn as they would be sent.
+  List<Effect> _answer(
+    OpenPrompt prompt,
+    String text,
+    InputEvent event, {
+    int? choice,
+    bool enter = false,
+    bool typed = false,
+  }) {
+    if (_shuttingDown) return const [];
+    if (_answerSlot != null) {
+      notice = Notices.waitingForAnswer;
+      return const [];
+    }
+    final mark = _keyMark(event);
+    if (mark == null) return const [];
+    int? prefix;
+    if (!typed && text.startsWith('allow')) {
+      if (!_targetSeen) return const [];
+      final session = text == 'allow-session';
+      if (choice != null && (enter || session)) {
+        if (mark.promptKey != prompt.key || mark.selected != choice) {
+          return const [];
+        }
+      }
+      if (session) {
+        if (mark.scopeTooLong) {
+          notice = Notices.scopeTooLong;
+          return const [];
+        }
+        final scope = _scopeOf(prompt);
+        if (scope != null && mark.scope != scope.key) return const [];
+        if (scope is CommandScope) prefix = scope.prefix;
+      }
+    }
+    final line = {
+      'type': 'answer',
+      'key': prompt.key,
+      'text': text,
+      'prefix': ?prefix,
+    };
+    if (typed && !_fits(line)) {
+      notice = Notices.answerTooLarge;
+      return const [];
+    }
+    _answerSlot = prompt.key;
+    notice = null;
+    if (typed) _closeEditor();
+    return [SendCommand(line)];
   }
 
   void _promptChanged() {
     _selected = 0;
-    _promptDrawnAt = null;
+    _firstDrawn = null;
     _targetFits = true;
-    _inspected = null;
+    _seenOf = null;
+    _seenRows.clear();
+    _seenTotal = 0;
     if (overlay is DetailOverlay) overlay = null;
+    if (_answering != null && !_shuttingDown) _closeEditor();
+    final prompt = prompts.active;
+    _prefix = prompt == null ? null : _commandGrant(prompt)?.proposed;
+    // A question that only takes typed text opens its editor at once.
+    if (prompt != null &&
+        !_shuttingDown &&
+        _choicesOf(prompt).isEmpty &&
+        prompt.allowText == true) {
+      _openEditor(prompt);
+    }
   }
 
   static List<String> _choicesOf(OpenPrompt prompt) {
+    final listed = prompt.choices;
+    if (listed != null) return listed;
     final choices = prompt.input['choices'];
     if (choices is List<Object?>) return [for (final c in choices) '$c'];
     return prompt.kind == 'permission' ? const ['allow', 'deny'] : const [];
+  }
+
+  /// The prompt's rows: its choices, then `type an answer` when it takes
+  /// typed text.
+  static List<String> _rowsOf(OpenPrompt prompt) => [
+    ..._choicesOf(prompt),
+    if (prompt.kind != 'permission' && prompt.allowText == true) typeAnAnswer,
+  ];
+
+  static int? _sessionIndex(OpenPrompt prompt) {
+    final index = _choicesOf(prompt).indexOf('allow-session');
+    return index < 0 ? null : index;
+  }
+
+  static ({List<String> argv, int proposed, String program, String directory})?
+  _commandGrant(OpenPrompt prompt) {
+    final grant = prompt.grant;
+    if (grant == null || grant['kind'] != 'prefix') return null;
+    final argv = grant['argv'];
+    final proposed = grant['proposed'];
+    final program = grant['program'];
+    final directory = grant['directory'];
+    if (argv is! List || argv.isEmpty) return null;
+    final words = argv is List<String> ? argv : [for (final w in argv) '$w'];
+    return (
+      argv: words,
+      proposed: proposed is int ? proposed.clamp(1, words.length) : 1,
+      program: program is String ? program : '',
+      directory: directory is String ? directory : '',
+    );
+  }
+
+  /// The grant an `allow-session` answer would make now, or null.
+  SessionScope? _scopeOf(OpenPrompt prompt) {
+    final command = _commandGrant(prompt);
+    if (command != null) {
+      return CommandScope(
+        _prefix ?? command.proposed,
+        command.argv.length,
+        command.argv,
+      );
+    }
+    final grant = prompt.grant;
+    if (grant != null && grant['kind'] == 'path') {
+      final tool = grant['tool'];
+      final path = grant['path'];
+      if (tool is String && path is String) return PathScope(tool, path);
+    }
+    return null;
   }
 
   static int _revisionOf(OpenPrompt prompt) {
@@ -497,7 +978,7 @@ final class ClientModel {
         title: 'question from ${prompt.tool}',
         target: question is String ? question : '',
         targetKind: SafeKind.multiLine,
-        choices: choices,
+        choices: _rowsOf(prompt),
         selected: _selected,
         revision: _revisionOf(prompt),
       );
@@ -506,26 +987,38 @@ final class ClientModel {
     final resolved = input['target'];
     final cwd = input['cwd'];
     final outside = input['outside'] == true;
+    final command = _commandGrant(prompt);
     final String target;
     if (resolved is String && resolved.isNotEmpty) {
       target = outside ? '$resolved (outside the workspace)' : resolved;
     } else {
       final argument = argumentText(input) ?? '';
-      target = cwd is String && cwd.isNotEmpty
+      target = command == null && cwd is String && cwd.isNotEmpty
           ? '$argument  in $cwd'
           : argument;
     }
+    final session = _sessionIndex(prompt);
     return DockPrompt(
       key: prompt.key,
       title: 'permission: ${prompt.tool}',
+      titleSuffix: prompt.grant?['table'] == 'full' ? ' · table full' : null,
       target: target,
+      targetExtra: command == null
+          ? const []
+          : ['program ${command.program}', 'in ${command.directory}'],
       preview: [for (final line in promptBody(prompt.tool, input)) line.raw],
       choices: [
         for (final c in choices)
-          c == 'allow-session' ? 'allow for this session' : c,
+          switch (c) {
+            'allow' when session != null => 'once',
+            'allow-session' => 'session',
+            _ => c,
+          },
       ],
       selected: _selected,
       revision: _revisionOf(prompt),
+      sessionChoice: session,
+      scope: _scopeOf(prompt),
     );
   }
 
@@ -646,16 +1139,25 @@ final class ClientModel {
     status: statusText,
     working: workingText,
     queue: queue,
-    draft: draft.drawn,
-    cursor: draft.drawnCursor,
+    draft: _answering != null ? answer.drawn : draft.drawn,
+    cursor: _answering != null ? answer.drawnCursor : draft.drawnCursor,
     prompt: dockPrompt,
     detail: overlay is DetailOverlay,
+    detailTop: switch (overlay) {
+      final DetailOverlay open => open.top,
+      _ => 0,
+    },
     transcript: transcript,
   );
 
   /// Applies one named action and returns the effects.
   List<Effect> dispatch(RoutedAction action) {
     switch (action.action) {
+      case KeyAction.quit:
+        // Ctrl+D quits on an empty draft.
+        if (!draft.isEmpty) return const [];
+        beginShutdown();
+        return const [ExitClient()];
       case KeyAction.insertText:
         _edit(action.text ?? '', Notices.draftLimit);
       case KeyAction.newline:
@@ -696,7 +1198,7 @@ final class ClientModel {
       case KeyAction.steer:
         return _altM();
       case KeyAction.escape:
-        overlay = null;
+        _closeOverlay();
       case KeyAction.detailOrFold:
         transcript.toggleFold();
       case KeyAction.search:
@@ -889,6 +1391,7 @@ final class ClientModel {
     notice = null;
     switch (name) {
       case 'quit':
+        beginShutdown();
         return const [ExitClient()];
       case 'help':
         overlay = HelpOverlay(helpLines);
@@ -1017,10 +1520,23 @@ final class ClientModel {
     ];
   }
 
-  /// A frame finished writing: an accepted selection is now drawn, and
-  /// [frame], when given, is what the terminal shows.
-  List<Effect> frameWritten([ScreenFrame? frame]) {
-    if (frame != null) _drew(frame);
+  /// A frame finished writing at [at] (now when not given): an accepted
+  /// selection is now drawn, and [frame], when given, is what the terminal
+  /// shows; the arming log records it.
+  List<Effect> frameWritten([ScreenFrame? frame, Duration? at]) {
+    final mark = _FrameMark(
+      ++_frameSeq,
+      at ?? _clock(),
+      promptKey: frame?.promptKey,
+      selected: frame == null || frame.detail ? null : frame.promptSelected,
+      scope: frame?.promptScope,
+      scopeTooLong: frame?.scopeTooLong ?? false,
+    );
+    _frames.addLast(mark);
+    while (_frames.length > frameLogSize) {
+      _frames.removeFirst();
+    }
+    if (frame != null) _drew(frame, mark);
     if (!_selectionAccepted) return const [];
     _selectionAccepted = false;
     _selectionOutstanding = false;
@@ -1029,20 +1545,29 @@ final class ClientModel {
     return _dispatchQueue();
   }
 
-  void _drew(ScreenFrame frame) {
+  /// The frame log entry of the frames the terminal holds.
+  int get frameLogLength => _frames.length;
+
+  void _drew(ScreenFrame frame, _FrameMark mark) {
     final prompt = prompts.active;
     if (prompt == null || frame.promptKey != prompt.key) return;
     final revision = _revisionOf(prompt);
-    if (overlay is DetailOverlay) {
-      if (frame.detailWhole &&
-          frame.promptRevision == revision &&
-          frame.columns == columns) {
-        _inspected = (key: prompt.key, revision: revision, columns: columns);
+    if (frame.detail) {
+      if (frame.promptRevision != revision || frame.columns != columns) return;
+      final id = (key: prompt.key, revision: revision, columns: columns);
+      if (_seenOf != id || _seenTotal != frame.targetRows) {
+        _seenOf = id;
+        _seenRows.clear();
+        _seenTotal = frame.targetRows;
+      }
+      for (var row = frame.detailFrom; row < frame.detailTo; row++) {
+        _seenRows.add(row);
       }
       return;
     }
+    if (overlay != null) return;
     _targetFits = frame.targetFits;
-    _promptDrawnAt ??= _clock();
+    _firstDrawn ??= (seq: mark.seq, at: mark.at);
   }
 
   // Engine events.
@@ -1277,7 +1802,20 @@ final class ClientModel {
         return const [];
       case 'prompt':
         final prompt = OpenPrompt.fromJson(event['item']);
-        if (prompt != null && prompts.offer(prompt)) _promptChanged();
+        if (prompt == null) return const [];
+        final active = prompts.active;
+        if (active != null &&
+            active.key == prompt.key &&
+            _revisionOf(active) != _revisionOf(prompt)) {
+          // A new target revision asks for a new inspection.
+          prompts.reviseActive(prompt);
+          _targetFits = true;
+          _seenOf = null;
+          _seenRows.clear();
+          _seenTotal = 0;
+          return const [];
+        }
+        if (prompts.offer(prompt)) _promptChanged();
         return const [];
       case 'withdraw':
         final key = event['key'];
@@ -1392,10 +1930,21 @@ final class ClientModel {
 
   void _onReply(Map<String, Object?> event) {
     final to = event['to'];
-    if (to == 'select') {
-      if (_selectionOutstanding) _selectionAccepted = true;
-      return;
+    switch (to) {
+      case 'select':
+        if (_selectionOutstanding) _selectionAccepted = true;
+        return;
+      case 'answer':
+        // The answer was accepted: its prompt is settled and closes.
+        final key = event['key'];
+        if (key == _answerSlot) _freeAnswerSlot();
+        if (key is String && prompts.remove(key)) _promptChanged();
+        return;
+      case 'interrupt':
+        _interruptInFlight = false;
+        return;
     }
+    if (_dismissals.remove(to) != null) return;
     final send = _pending[to];
     if (send == null || event['state'] != 'admitted') return;
     send.admitted = true;
@@ -1403,15 +1952,37 @@ final class ClientModel {
     if (exchange is String) send.exchange = exchange;
   }
 
+  /// Frees the answer slot; the wait it caused is over.
+  void _freeAnswerSlot() {
+    _answerSlot = null;
+    if (notice == Notices.waitingForAnswer) notice = null;
+  }
+
   void _onError(Map<String, Object?> event) {
     final to = event['to'];
-    if (to != null && to == prompts.inFlight) {
-      prompts.refused();
-      final message = event['message'];
-      if (message is String) notice = message;
-      return;
+    final message = event['message'];
+    switch (to) {
+      case 'answer':
+        // Refused: the slot is free, and the prompt, still open, shows why;
+        // a withdrawn prompt's refusal shows nothing.
+        final key = _answerSlot;
+        _freeAnswerSlot();
+        if (key != null && prompts.active?.key == key && message is String) {
+          notice = message;
+        }
+        return;
+      case 'interrupt':
+        _interruptInFlight = false;
+        if (message is String) notice = message;
+        return;
+      case null:
+        // An error for no command settles nothing.
+        if (message is String) notice = message;
+        return;
     }
+    if (_dismissals.remove(to) != null) return;
     if (to == 'select') {
+      if (message is String) notice = message;
       _selectionOutstanding = false;
       _selectionAccepted = false;
       if (_dispatchPending) {
@@ -1444,7 +2015,9 @@ final class ClientModel {
     final outcome = request['outcome'];
     final done =
         state == 'completed' && outcome is Map && outcome['state'] == 'done';
-    if (!done) {
+    // Once shutdown starts the queue stays for the exit printout.
+    if (_shuttingDown) return const [];
+    if (!done || submit.interrupted) {
       _returnQueue();
       return const [];
     }

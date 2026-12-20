@@ -302,7 +302,10 @@ final class _Send extends _Need {
 /// The loader. See the library comment.
 final class ResultLoader {
   /// Creates a loader reading time from [clock].
-  ResultLoader({required this.clock});
+  ResultLoader({required this.clock, this._newId});
+
+  /// Gives each read a fresh id; without one, ids are `rr-<generation>-<n>`.
+  final String Function()? _newId;
 
   /// The injected clock.
   final Duration Function() clock;
@@ -744,7 +747,7 @@ final class ResultLoader {
       }
       final need = _need(unit);
       if (need is! _Send) continue;
-      final id = 'rr-$_generation-${++_sequence}';
+      final id = _newId?.call() ?? 'rr-$_generation-${++_sequence}';
       _inFlight[id] = _Read(
         id: id,
         generation: _generation,

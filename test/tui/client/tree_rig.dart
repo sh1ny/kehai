@@ -58,6 +58,9 @@ final class TreeRig {
   }
 
   /// Applies [event].
+  /// Takes the commands of [effects]: reads apart from the rest.
+  void take(List<Effect> effects) => _take(effects);
+
   void event(Map<String, Object?> event) => _take(model.applyEvent(event));
 
   /// A snapshot of [tree] at [turn].

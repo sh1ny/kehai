@@ -34,6 +34,9 @@ List<String> _card(TreeRig rig, String name) {
   return rows.sublist(head, foot + 1);
 }
 
+/// A read id: `c`, the run's 16 hex digits, `-` and a counter.
+final _readId = RegExp(r'^c[0-9a-f]{16}-[0-9]+$');
+
 void main() {
   test('Result read fails', () {
     final rig = TreeRig(rows: 40);
@@ -96,12 +99,12 @@ void main() {
     }
     rig.snapshot(_cards(['one']), turn: 3);
     final old = rig.open.single;
-    expect(old['id'], startsWith('rr-7-'));
+    expect(old['id'], matches(_readId));
 
     rig.resync();
     rig.snapshot(_cards(['one']), turn: 3);
     final current = rig.open.last;
-    expect(current['id'], startsWith('rr-8-'));
+    expect(current['id'], allOf(matches(_readId), isNot(old['id'])));
     expect(rig.model.loader.inFlight, 2);
 
     rig.reply(old, _lines('old', 120));
@@ -124,7 +127,7 @@ void main() {
     }
     rig.snapshot(_cards(['one']), turn: 3);
     final old = rig.open.single;
-    expect(old['id'], startsWith('rr-7-'));
+    expect(old['id'], matches(_readId));
 
     rig.resync();
     rig.snapshot(treeOf(exchangeState: 'completed'), turn: 3);

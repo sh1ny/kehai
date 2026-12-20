@@ -12,6 +12,9 @@ final class OpenPrompt {
     required this.tool,
     required this.input,
     this.agent,
+    this.choices,
+    this.allowText,
+    this.grant,
   });
 
   /// Reads a `prompt` event's `item`, or null when it is malformed.
@@ -34,6 +37,18 @@ final class OpenPrompt {
         ),
         _ => null,
       },
+      choices: switch (json['choices']) {
+        final List<Object?> list => [for (final c in list) '$c'],
+        _ => null,
+      },
+      allowText: switch (json['allow_text']) {
+        final bool allow => allow,
+        _ => null,
+      },
+      grant: switch (json['grant']) {
+        final Map<String, Object?> grant => grant,
+        _ => null,
+      },
     );
   }
 
@@ -51,6 +66,18 @@ final class OpenPrompt {
 
   /// The child agent that asks, for a prompt relayed from one.
   final ({String role, String job})? agent;
+
+  /// The answers the engine accepts, in display order, when the item names
+  /// them.
+  final List<String>? choices;
+
+  /// For a question, whether it accepts typed text.
+  final bool? allowText;
+
+  /// The session grant an `allow-session` answer would make: `{kind:
+  /// prefix, argv, proposed, program, directory}` or `{kind: path, tool,
+  /// path}`, with `table: full` when no slot was free.
+  final Map<String, Object?>? grant;
 }
 
 /// The active prompt and the ones waiting behind it.
@@ -88,6 +115,14 @@ final class PromptState {
 
   /// Marks the answer in flight as refused; the prompt stays active.
   void refused() => _inFlight = null;
+
+  /// Replaces the active prompt with [prompt], a new revision of the same
+  /// key; returns false when [prompt] is not the active key.
+  bool reviseActive(OpenPrompt prompt) {
+    if (_active?.key != prompt.key) return false;
+    _active = prompt;
+    return true;
+  }
 
   /// Closes the prompt [key]; returns whether the active prompt changed.
   bool remove(String key) {

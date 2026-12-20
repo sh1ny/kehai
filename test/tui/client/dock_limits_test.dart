@@ -12,6 +12,10 @@ const _enter = KeyEvent(Key.enter);
 const _esc = KeyEvent(Key.escape);
 const _ctrlO = KeyEvent(Key.char, char: 'o', ctrl: true);
 
+/// [key] acquired now on [clock].
+KeyEvent _now(KeyEvent key, TestClock clock) =>
+    KeyEvent(key.key, char: key.char, ctrl: key.ctrl, time: clock.now);
+
 List<Map<String, Object?>> _sent(List<Effect> effects) => [
   for (final e in effects)
     if (e is SendCommand) e.command,
@@ -36,31 +40,31 @@ void main() {
     expect(target.first, path.substring(0, 60));
     expect(target.last, targetContinues);
     expect(dock.count(RowKind.choice), 1);
-    expect(dock.texts(RowKind.choice).single, contains('allow'));
+    expect(dock.texts(RowKind.choice).single, contains('once'));
     expect(dock.count(RowKind.transcript), 2);
 
     model.frameWritten(dock);
     clock.now = const Duration(milliseconds: 400);
     // Allow does nothing before the detail view was drawn.
-    expect(_sent(model.handle(_enter)), isEmpty);
-    model.handle(_ctrlO);
-    model.handle(_esc);
+    expect(_sent(model.handle(_now(_enter, clock))), isEmpty);
+    model.handle(_now(_ctrlO, clock));
+    model.handle(_now(_esc, clock));
     model.frameWritten(frameOf(model));
     clock.now = const Duration(milliseconds: 800);
-    expect(_sent(model.handle(_enter)), isEmpty);
+    expect(_sent(model.handle(_now(_enter, clock))), isEmpty);
 
     // A written frame of the detail view draws the whole target.
-    model.handle(_ctrlO);
+    model.handle(_now(_ctrlO, clock));
     final detail = frameOf(model);
     expect(detail.texts(RowKind.detail).join(), contains(path));
     model.frameWritten(detail);
-    model.handle(_esc);
+    model.handle(_now(_esc, clock));
     // Closing it starts the arming delay again.
     model.frameWritten(frameOf(model));
     clock.now = const Duration(milliseconds: 900);
-    expect(_sent(model.handle(_enter)), isEmpty);
+    expect(_sent(model.handle(_now(_enter, clock))), isEmpty);
     clock.now = const Duration(milliseconds: 1100);
-    expect(_sent(model.handle(_enter)), [
+    expect(_sent(model.handle(_now(_enter, clock))), [
       {'type': 'answer', 'key': 'call-1', 'text': 'allow'},
     ]);
 
@@ -74,9 +78,9 @@ void main() {
     });
     other.frameWritten(frameOf(other));
     clock.now = const Duration(milliseconds: 100);
-    expect(_sent(other.handle(_esc)), isEmpty);
+    expect(_sent(other.handle(_now(_esc, clock))), isEmpty);
     clock.now = const Duration(milliseconds: 300);
-    expect(_sent(other.handle(_esc)), [
+    expect(_sent(other.handle(_now(_esc, clock))), [
       {'type': 'answer', 'key': 'call-1', 'text': 'deny'},
     ]);
   });

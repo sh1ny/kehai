@@ -54,7 +54,7 @@ void main() {
     final moved = frameOf(model);
     expect(moved.count(RowKind.choice), 4);
     expect(moved.choiceFirst, 2);
-    expect(moved.texts(RowKind.choice).last, startsWith('>6 '));
+    expect(moved.texts(RowKind.choice).last, startsWith('▸ 6 '));
   });
 
   test('Ten choices at the minimum size', () {
@@ -70,6 +70,6 @@ void main() {
     }
     final moved = frameOf(model);
     expect(moved.choiceFirst, 1);
-    expect(moved.texts(RowKind.choice).last, startsWith('>${visible + 1} '));
+    expect(moved.texts(RowKind.choice).last, startsWith('▸ ${visible + 1} '));
   });
 }
