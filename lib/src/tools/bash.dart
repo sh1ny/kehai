@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../jobs/supervisor.dart';
+import '../permissions/grants.dart';
 import '../permissions/workspace_paths.dart';
 import '../results/composer.dart';
 import '../results/result_store.dart';
@@ -25,7 +26,16 @@ const Duration defaultForegroundBudget = Duration(seconds: 120);
 /// The `bash` tool.
 final class BashTool implements Tool {
   /// Creates the tool.
-  const BashTool();
+  ///
+  /// [environment] replaces the process environment and [start] the process
+  /// start of a direct launch; both are test seams.
+  const BashTool({this.environment, this.start});
+
+  /// The environment commands run with; null means the process environment.
+  final Map<String, String>? environment;
+
+  /// Starts a direct launch in place of the real process start.
+  final DirectStart? start;
 
   @override
   Future<ToolOutcome> run(
@@ -53,9 +63,17 @@ final class BashTool implements Tool {
     final cwd = _workingDirectory(context, input['cwd']);
     if (!Directory(cwd).existsSync()) return failure('no such directory $cwd');
     final moved = movedDenial(context, cwd);
-    if (moved != null) return moved;
+    if (moved != null) {
+      // A session-granted call names the directory the grant checked.
+      return context.grantStart == null
+          ? moved
+          : const ToolOutcome(
+              status: ResultStatus.denied,
+              summary: directoryChangedRefusal,
+            );
+    }
 
-    final environment = Platform.environment;
+    final environment = this.environment ?? Platform.environment;
     final passthrough = context.config.envPassthrough;
     final passing = passedThrough(environment, passthrough);
     final note = passing.isEmpty ? '' : '; passing ${passing.join(', ')}';
@@ -71,6 +89,7 @@ final class BashTool implements Tool {
         deadline,
         environment,
         passthrough,
+        input['cwd'],
       );
     } on _Refused catch (e) {
       return failure('${e.message}$tag');
@@ -139,9 +158,52 @@ final class BashTool implements Tool {
     Duration deadline,
     Map<String, String> environment,
     Iterable<String> passthrough,
+    Object? namedCwd,
   ) {
     final by = context.permission?['by'];
     final root = realPath(context.workspace.path) ?? context.workspace.path;
+    final checked = context.grantStart;
+    if (checked != null) {
+      // A session grant or an allow-session answer (design D9): the argv the
+      // decision tokenized, started directly with the program and directory
+      // it checked, both checked again at launch.
+      final named = p.join(root, switch (namedCwd) {
+        final String s => s,
+        _ => '.',
+      });
+      return JobRequest(
+        kind: JobKind.shell,
+        cmd: command,
+        cwd: checked.directory,
+        deadline: deadline,
+        call: context.callKey,
+        launch: () async {
+          try {
+            final process = await startDirect(
+              checked.argv,
+              cwd: named,
+              workspaceRoot: root,
+              environment: environment,
+              passthrough: passthrough,
+              setsid: shell.setsid,
+              expectedProgram: checked.program,
+              expectedDirectory: checked.directory,
+              start: start,
+            );
+            return ShellProcess(
+              process,
+              groupKnown: !Platform.isWindows && shell.setsid != null,
+            );
+          } on DirectExecRefused catch (e) {
+            throw ProcessException(
+              checked.argv.first,
+              checked.argv.skip(1).toList(),
+              e.message,
+            );
+          }
+        },
+      );
+    }
     if (by == 'builtin' || by == 'user') {
       // An autoapproved command runs without a shell: what the gate proved
       // (or the user's rule matched) is exactly the argv that runs.
@@ -178,6 +240,7 @@ final class BashTool implements Tool {
               environment: environment,
               passthrough: passthrough,
               setsid: shell.setsid,
+              start: start,
             );
             return ShellProcess(
               process,

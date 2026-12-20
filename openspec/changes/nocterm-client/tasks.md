@@ -44,16 +44,16 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | context-compaction → Preserved state and safe absence | Mixed lineage history | `test/loop/compaction/preserved_state_and_safe_absence_test.dart` | Mixed lineage history | red |
 | engine-rpc → Additive v1 fields in hello | Hello fields | `test/rpc/additive_v1_fields_in_hello_test.dart` | Hello fields | red |
 | engine-rpc → Additive v1 fields in hello | Line client ignores new fields | `test/rpc/additive_v1_fields_in_hello_test.dart` | Line client ignores new fields | red |
-| engine-rpc → Permission prompts carry their choices | Prefix grant offered | `test/rpc/permission_prompts_carry_their_choices_test.dart` | Prefix grant offered | red |
-| engine-rpc → Permission prompts carry their choices | No grant for a chained command | `test/rpc/permission_prompts_carry_their_choices_test.dart` | No grant for a chained command | red |
-| engine-rpc → Grant directory always present | Directory reached through a link | `test/rpc/grant_directory_always_present_test.dart` | Directory reached through a link | red |
-| engine-rpc → Questions carry choices and free text | Question with choices and free text | `test/rpc/questions_carry_choices_and_free_text_test.dart` | Question with choices and free text | red |
-| engine-rpc → Grant answers only for permission prompts | Free-text answer that reads like a grant | `test/rpc/grant_answers_only_for_permission_prompts_test.dart` | Free-text answer that reads like a grant | red |
-| engine-rpc → Grant answers only for permission prompts | Relayed question choice named like a grant | `test/rpc/grant_answers_only_for_permission_prompts_test.dart` | Relayed question choice named like a grant | red |
-| engine-rpc → Grant answers only for permission prompts | Path grant without a word count | `test/rpc/grant_answers_only_for_permission_prompts_test.dart` | Path grant without a word count | red |
-| engine-rpc → Answer with a grant scope | Prefix answer | `test/rpc/answer_with_a_grant_scope_test.dart` | Prefix answer | red |
-| engine-rpc → Answer with a grant scope | Whole-command answer is exact | `test/rpc/answer_with_a_grant_scope_test.dart` | Whole-command answer is exact | red |
-| engine-rpc → Answer with a grant scope | Prefix too long | `test/rpc/answer_with_a_grant_scope_test.dart` | Prefix too long | red |
+| engine-rpc → Permission prompts carry their choices | Prefix grant offered | `test/rpc/permission_prompts_carry_their_choices_test.dart` | Prefix grant offered | green |
+| engine-rpc → Permission prompts carry their choices | No grant for a chained command | `test/rpc/permission_prompts_carry_their_choices_test.dart` | No grant for a chained command | green |
+| engine-rpc → Grant directory always present | Directory reached through a link | `test/rpc/grant_directory_always_present_test.dart` | Directory reached through a link | green |
+| engine-rpc → Questions carry choices and free text | Question with choices and free text | `test/rpc/questions_carry_choices_and_free_text_test.dart` | Question with choices and free text | green |
+| engine-rpc → Grant answers only for permission prompts | Free-text answer that reads like a grant | `test/rpc/grant_answers_only_for_permission_prompts_test.dart` | Free-text answer that reads like a grant | green |
+| engine-rpc → Grant answers only for permission prompts | Relayed question choice named like a grant | `test/rpc/grant_answers_only_for_permission_prompts_test.dart` | Relayed question choice named like a grant | green |
+| engine-rpc → Grant answers only for permission prompts | Path grant without a word count | `test/rpc/grant_answers_only_for_permission_prompts_test.dart` | Path grant without a word count | green |
+| engine-rpc → Answer with a grant scope | Prefix answer | `test/rpc/answer_with_a_grant_scope_test.dart` | Prefix answer | green |
+| engine-rpc → Answer with a grant scope | Whole-command answer is exact | `test/rpc/answer_with_a_grant_scope_test.dart` | Whole-command answer is exact | green |
+| engine-rpc → Answer with a grant scope | Prefix too long | `test/rpc/answer_with_a_grant_scope_test.dart` | Prefix too long | green |
 | engine-rpc → Child models after a switch | Three roles after a switch | `test/rpc/child_models_after_a_switch_test.dart` | Three roles after a switch | red |
 | engine-rpc → Select model and effort | Select while idle | `test/rpc/select_model_and_effort_test.dart` | Select while idle | red |
 | engine-rpc → Select model and effort | Unknown model | `test/rpc/select_model_and_effort_test.dart` | Unknown model | red |
@@ -97,7 +97,7 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | engine-rpc → Result read deadline | Read stalls past the deadline | `test/rpc/result_read_deadline_test.dart` | Read stalls past the deadline | red |
 | engine-rpc → Result read deadline | Late completion after the timeout | `test/rpc/result_read_deadline_test.dart` | Late completion after the timeout | red |
 | engine-rpc → Result read deadline | Four stalled reads and another request | `test/rpc/result_read_deadline_test.dart` | Four stalled reads and another request | red |
-| engine-rpc → Full grant table marked on the prompt | Prompt with a full table | `test/rpc/full_grant_table_marked_on_the_prompt_test.dart` | Prompt with a full table | red |
+| engine-rpc → Full grant table marked on the prompt | Prompt with a full table | `test/rpc/full_grant_table_marked_on_the_prompt_test.dart` | Prompt with a full table | green |
 | engine-rpc → Steer text per step bounded | Two large steers | `test/rpc/steer_text_per_step_bounded_test.dart` | Two large steers | red |
 | engine-rpc → Steer text per step bounded | Attachment releases the steer byte allowance | `test/rpc/steer_text_per_step_bounded_test.dart` | Attachment releases the steer byte allowance | red |
 | engine-rpc → Empty result pages | Start past the end | `test/rpc/empty_result_pages_test.dart` | Start past the end | red |
@@ -795,62 +795,62 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | terminal-input → Recall within the editing budget | Recalled arguments ending in a newline | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments ending in a newline | red |
 | terminal-input → Recall within the editing budget | Recalled arguments with trailing spaces | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recalled arguments with trailing spaces | red |
 | terminal-input → Recall within the editing budget | Recall over the budget | `test/tui/input/recall_within_the_editing_budget_test.dart` | Recall over the budget | red |
-| tool-permissions → Allow for this session | Target moved while the prompt was open | `test/permissions/allow_for_this_session_test.dart` | Target moved while the prompt was open | red |
-| tool-permissions → Allow for this session | PowerShell offers no bash session grant | `test/permissions/allow_for_this_session_test.dart` | PowerShell offers no bash session grant | red |
-| tool-permissions → Allow for this session | File grant on Windows | `test/permissions/allow_for_this_session_test.dart` | File grant on Windows | red |
-| tool-permissions → Allow for this session | Program inside the workspace | `test/permissions/allow_for_this_session_test.dart` | Program inside the workspace | red |
-| tool-permissions → Allow for this session | Program containing a path separator | `test/permissions/allow_for_this_session_test.dart` | Program containing a path separator | red |
-| tool-permissions → Grant lifetime | Resume asks again | `test/permissions/grant_lifetime_test.dart` | Resume asks again | red |
-| tool-permissions → Grant lifetime | Rewind clears grants | `test/permissions/grant_lifetime_test.dart` | Rewind clears grants | red |
-| tool-permissions → Grant records | Grant not yet committed | `test/permissions/grant_records_test.dart` | Grant not yet committed | red |
-| tool-permissions → Covered call records | Grant reused | `test/permissions/covered_call_records_test.dart` | Grant reused | red |
-| tool-permissions → Covered call records | Covered bash record | `test/permissions/covered_call_records_test.dart` | Covered bash record | red |
-| tool-permissions → Session grant scope | Prefix covers arguments | `test/permissions/session_grant_scope_test.dart` | Prefix covers arguments | red |
-| tool-permissions → Session grant scope | Another directory in the workspace | `test/permissions/session_grant_scope_test.dart` | Another directory in the workspace | red |
-| tool-permissions → Session grant scope | Chained command not covered | `test/permissions/session_grant_scope_test.dart` | Chained command not covered | red |
-| tool-permissions → Session grant scope | Pipe not covered | `test/permissions/session_grant_scope_test.dart` | Pipe not covered | red |
-| tool-permissions → Session grant scope | Redirection not covered | `test/permissions/session_grant_scope_test.dart` | Redirection not covered | red |
-| tool-permissions → Session grant scope | Substitution not covered | `test/permissions/session_grant_scope_test.dart` | Substitution not covered | red |
-| tool-permissions → Session grant scope | Program resolves elsewhere | `test/permissions/session_grant_scope_test.dart` | Program resolves elsewhere | red |
-| tool-permissions → Session grant scope | Other file not covered | `test/permissions/session_grant_scope_test.dart` | Other file not covered | red |
-| tool-permissions → Granting call bound to what was shown | Program changes while the prompt is open | `test/permissions/granting_call_bound_to_what_was_shown_test.dart` | Program changes while the prompt is open | red |
-| tool-permissions → Granting call bound to what was shown | Directory changes while the prompt is open | `test/permissions/granting_call_bound_to_what_was_shown_test.dart` | Directory changes while the prompt is open | red |
-| tool-permissions → Granting call bound to what was shown | Malformed grant answer | `test/permissions/granting_call_bound_to_what_was_shown_test.dart` | Malformed grant answer | red |
-| tool-permissions → Granting edit keeps the file binding | Undisplayed line changed after a granting edit's approval | `test/permissions/granting_edit_keeps_the_file_binding_test.dart` | Undisplayed line changed after a granting edit's approval | red |
-| tool-permissions → Granting call runs directly | Granting call runs directly | `test/permissions/granting_call_runs_directly_test.dart` | Granting call runs directly | red |
-| tool-permissions → Granting call runs directly | Table full | `test/permissions/granting_call_runs_directly_test.dart` | Table full | red |
-| tool-permissions → Covered bash runs directly | Granted and covered rg calls | `test/permissions/covered_bash_runs_directly_test.dart` | Granted and covered rg calls | red |
-| tool-permissions → Covered bash runs directly | Prefix covers arguments, run directly | `test/permissions/covered_bash_runs_directly_test.dart` | Prefix covers arguments, run directly | red |
-| tool-permissions → Program checked at launch | Program changes after approval | `test/permissions/program_checked_at_launch_test.dart` | Program changes after approval | red |
-| tool-permissions → Program checked at launch | Earlier candidate with the same canonical program | `test/permissions/program_checked_at_launch_test.dart` | Earlier candidate with the same canonical program | red |
-| tool-permissions → Program checked at launch | Link retargeted after approval | `test/permissions/program_checked_at_launch_test.dart` | Link retargeted after approval | red |
-| tool-permissions → Program checked at launch | Directory replaced after approval | `test/permissions/program_checked_at_launch_test.dart` | Directory replaced after approval | red |
-| tool-permissions → Proposed grant prefix | Subcommand proposal | `test/permissions/proposed_grant_prefix_test.dart` | Subcommand proposal | red |
-| tool-permissions → Proposed grant prefix | Two subcommand words | `test/permissions/proposed_grant_prefix_test.dart` | Two subcommand words | red |
-| tool-permissions → Proposed grant prefix | Quoted subcommand | `test/permissions/proposed_grant_prefix_test.dart` | Quoted subcommand | red |
-| tool-permissions → Proposed grant prefix | Partly quoted word | `test/permissions/proposed_grant_prefix_test.dart` | Partly quoted word | red |
-| tool-permissions → Grant proposals keep the shell proof | Unquoted backslash | `test/permissions/grant_proposals_keep_the_shell_proof_test.dart` | Unquoted backslash | red |
-| tool-permissions → Grant proposals keep the shell proof | Options only | `test/permissions/grant_proposals_keep_the_shell_proof_test.dart` | Options only | red |
-| tool-permissions → Prefix length and exact grants | Bare operand | `test/permissions/prefix_length_and_exact_grants_test.dart` | Bare operand | red |
-| tool-permissions → Prefix length and exact grants | Exact grant | `test/permissions/prefix_length_and_exact_grants_test.dart` | Exact grant | red |
-| tool-permissions → Prefix length and exact grants | Exact and prefix grants of the same words | `test/permissions/prefix_length_and_exact_grants_test.dart` | Exact and prefix grants of the same words | red |
-| tool-permissions → Grant table bound | Table fills while prompts are open | `test/permissions/grant_table_bound_test.dart` | Table fills while prompts are open | red |
-| tool-permissions → Grant reservation owner | Cancelled while the gate decides | `test/permissions/grant_reservation_owner_test.dart` | Cancelled while the gate decides | red |
-| tool-permissions → Grant reservation owner | Cancelled before the running record | `test/permissions/grant_reservation_owner_test.dart` | Cancelled before the running record | red |
-| tool-permissions → Grant generation | Reservation older than a rewind | `test/permissions/grant_generation_test.dart` | Reservation older than a rewind | red |
-| tool-permissions → Grant generation | Covered call older than a rewind | `test/permissions/grant_generation_test.dart` | Covered call older than a rewind | red |
-| tool-permissions → Grant generation | Rewind after the grant was recorded | `test/permissions/grant_generation_test.dart` | Rewind after the grant was recorded | red |
-| tool-permissions → Full grant table | Full table and an ineligible prompt | `test/permissions/full_grant_table_test.dart` | Full table and an ineligible prompt | red |
-| tool-permissions → Full grant table | Table filled while the prompt was open | `test/permissions/full_grant_table_test.dart` | Table filled while the prompt was open | red |
-| tool-permissions → Grant reservations | Append fails | `test/permissions/grant_reservations_test.dart` | Append fails | red |
-| tool-permissions → Grant reservations | Cancel before the queue head | `test/permissions/grant_reservations_test.dart` | Cancel before the queue head | red |
-| tool-permissions → Grant reservations | Cancel during a held flush | `test/permissions/grant_reservations_test.dart` | Cancel during a held flush | red |
-| tool-permissions → Grant reservations | Granting record survives a failed flush | `test/permissions/grant_reservations_test.dart` | Granting record survives a failed flush | red |
-| tool-permissions → Grants never bypass refusals | Yolo and a grant | `test/permissions/grants_never_bypass_refusals_test.dart` | Yolo and a grant | red |
-| tool-permissions → Grants never bypass refusals | Yolo with a matching user rule | `test/permissions/grants_never_bypass_refusals_test.dart` | Yolo with a matching user rule | red |
-| tool-permissions → Grants never bypass refusals | Credential file | `test/permissions/grants_never_bypass_refusals_test.dart` | Credential file | red |
-| tool-permissions → Grants never bypass refusals | Hook denies a covered call | `test/permissions/grants_never_bypass_refusals_test.dart` | Hook denies a covered call | red |
-| tool-permissions → Relayed child prompts stay two-way | Relayed prompt | `test/permissions/relayed_child_prompts_stay_two_way_test.dart` | Relayed prompt | red |
+| tool-permissions → Allow for this session | Target moved while the prompt was open | `test/permissions/allow_for_this_session_test.dart` | Target moved while the prompt was open | green |
+| tool-permissions → Allow for this session | PowerShell offers no bash session grant | `test/permissions/allow_for_this_session_test.dart` | PowerShell offers no bash session grant | green |
+| tool-permissions → Allow for this session | File grant on Windows | `test/permissions/allow_for_this_session_test.dart` | File grant on Windows | green |
+| tool-permissions → Allow for this session | Program inside the workspace | `test/permissions/allow_for_this_session_test.dart` | Program inside the workspace | green |
+| tool-permissions → Allow for this session | Program containing a path separator | `test/permissions/allow_for_this_session_test.dart` | Program containing a path separator | green |
+| tool-permissions → Grant lifetime | Resume asks again | `test/permissions/grant_lifetime_test.dart` | Resume asks again | green |
+| tool-permissions → Grant lifetime | Rewind clears grants | `test/permissions/grant_lifetime_test.dart` | Rewind clears grants | green |
+| tool-permissions → Grant records | Grant not yet committed | `test/permissions/grant_records_test.dart` | Grant not yet committed | green |
+| tool-permissions → Covered call records | Grant reused | `test/permissions/covered_call_records_test.dart` | Grant reused | green |
+| tool-permissions → Covered call records | Covered bash record | `test/permissions/covered_call_records_test.dart` | Covered bash record | green |
+| tool-permissions → Session grant scope | Prefix covers arguments | `test/permissions/session_grant_scope_test.dart` | Prefix covers arguments | green |
+| tool-permissions → Session grant scope | Another directory in the workspace | `test/permissions/session_grant_scope_test.dart` | Another directory in the workspace | green |
+| tool-permissions → Session grant scope | Chained command not covered | `test/permissions/session_grant_scope_test.dart` | Chained command not covered | green |
+| tool-permissions → Session grant scope | Pipe not covered | `test/permissions/session_grant_scope_test.dart` | Pipe not covered | green |
+| tool-permissions → Session grant scope | Redirection not covered | `test/permissions/session_grant_scope_test.dart` | Redirection not covered | green |
+| tool-permissions → Session grant scope | Substitution not covered | `test/permissions/session_grant_scope_test.dart` | Substitution not covered | green |
+| tool-permissions → Session grant scope | Program resolves elsewhere | `test/permissions/session_grant_scope_test.dart` | Program resolves elsewhere | green |
+| tool-permissions → Session grant scope | Other file not covered | `test/permissions/session_grant_scope_test.dart` | Other file not covered | green |
+| tool-permissions → Granting call bound to what was shown | Program changes while the prompt is open | `test/permissions/granting_call_bound_to_what_was_shown_test.dart` | Program changes while the prompt is open | green |
+| tool-permissions → Granting call bound to what was shown | Directory changes while the prompt is open | `test/permissions/granting_call_bound_to_what_was_shown_test.dart` | Directory changes while the prompt is open | green |
+| tool-permissions → Granting call bound to what was shown | Malformed grant answer | `test/permissions/granting_call_bound_to_what_was_shown_test.dart` | Malformed grant answer | green |
+| tool-permissions → Granting edit keeps the file binding | Undisplayed line changed after a granting edit's approval | `test/permissions/granting_edit_keeps_the_file_binding_test.dart` | Undisplayed line changed after a granting edit's approval | green |
+| tool-permissions → Granting call runs directly | Granting call runs directly | `test/permissions/granting_call_runs_directly_test.dart` | Granting call runs directly | green |
+| tool-permissions → Granting call runs directly | Table full | `test/permissions/granting_call_runs_directly_test.dart` | Table full | green |
+| tool-permissions → Covered bash runs directly | Granted and covered rg calls | `test/permissions/covered_bash_runs_directly_test.dart` | Granted and covered rg calls | green |
+| tool-permissions → Covered bash runs directly | Prefix covers arguments, run directly | `test/permissions/covered_bash_runs_directly_test.dart` | Prefix covers arguments, run directly | green |
+| tool-permissions → Program checked at launch | Program changes after approval | `test/permissions/program_checked_at_launch_test.dart` | Program changes after approval | green |
+| tool-permissions → Program checked at launch | Earlier candidate with the same canonical program | `test/permissions/program_checked_at_launch_test.dart` | Earlier candidate with the same canonical program | green |
+| tool-permissions → Program checked at launch | Link retargeted after approval | `test/permissions/program_checked_at_launch_test.dart` | Link retargeted after approval | green |
+| tool-permissions → Program checked at launch | Directory replaced after approval | `test/permissions/program_checked_at_launch_test.dart` | Directory replaced after approval | green |
+| tool-permissions → Proposed grant prefix | Subcommand proposal | `test/permissions/proposed_grant_prefix_test.dart` | Subcommand proposal | green |
+| tool-permissions → Proposed grant prefix | Two subcommand words | `test/permissions/proposed_grant_prefix_test.dart` | Two subcommand words | green |
+| tool-permissions → Proposed grant prefix | Quoted subcommand | `test/permissions/proposed_grant_prefix_test.dart` | Quoted subcommand | green |
+| tool-permissions → Proposed grant prefix | Partly quoted word | `test/permissions/proposed_grant_prefix_test.dart` | Partly quoted word | green |
+| tool-permissions → Grant proposals keep the shell proof | Unquoted backslash | `test/permissions/grant_proposals_keep_the_shell_proof_test.dart` | Unquoted backslash | green |
+| tool-permissions → Grant proposals keep the shell proof | Options only | `test/permissions/grant_proposals_keep_the_shell_proof_test.dart` | Options only | green |
+| tool-permissions → Prefix length and exact grants | Bare operand | `test/permissions/prefix_length_and_exact_grants_test.dart` | Bare operand | green |
+| tool-permissions → Prefix length and exact grants | Exact grant | `test/permissions/prefix_length_and_exact_grants_test.dart` | Exact grant | green |
+| tool-permissions → Prefix length and exact grants | Exact and prefix grants of the same words | `test/permissions/prefix_length_and_exact_grants_test.dart` | Exact and prefix grants of the same words | green |
+| tool-permissions → Grant table bound | Table fills while prompts are open | `test/permissions/grant_table_bound_test.dart` | Table fills while prompts are open | green |
+| tool-permissions → Grant reservation owner | Cancelled while the gate decides | `test/permissions/grant_reservation_owner_test.dart` | Cancelled while the gate decides | green |
+| tool-permissions → Grant reservation owner | Cancelled before the running record | `test/permissions/grant_reservation_owner_test.dart` | Cancelled before the running record | green |
+| tool-permissions → Grant generation | Reservation older than a rewind | `test/permissions/grant_generation_test.dart` | Reservation older than a rewind | green |
+| tool-permissions → Grant generation | Covered call older than a rewind | `test/permissions/grant_generation_test.dart` | Covered call older than a rewind | green |
+| tool-permissions → Grant generation | Rewind after the grant was recorded | `test/permissions/grant_generation_test.dart` | Rewind after the grant was recorded | green |
+| tool-permissions → Full grant table | Full table and an ineligible prompt | `test/permissions/full_grant_table_test.dart` | Full table and an ineligible prompt | green |
+| tool-permissions → Full grant table | Table filled while the prompt was open | `test/permissions/full_grant_table_test.dart` | Table filled while the prompt was open | green |
+| tool-permissions → Grant reservations | Append fails | `test/permissions/grant_reservations_test.dart` | Append fails | green |
+| tool-permissions → Grant reservations | Cancel before the queue head | `test/permissions/grant_reservations_test.dart` | Cancel before the queue head | green |
+| tool-permissions → Grant reservations | Cancel during a held flush | `test/permissions/grant_reservations_test.dart` | Cancel during a held flush | green |
+| tool-permissions → Grant reservations | Granting record survives a failed flush | `test/permissions/grant_reservations_test.dart` | Granting record survives a failed flush | green |
+| tool-permissions → Grants never bypass refusals | Yolo and a grant | `test/permissions/grants_never_bypass_refusals_test.dart` | Yolo and a grant | green |
+| tool-permissions → Grants never bypass refusals | Yolo with a matching user rule | `test/permissions/grants_never_bypass_refusals_test.dart` | Yolo with a matching user rule | green |
+| tool-permissions → Grants never bypass refusals | Credential file | `test/permissions/grants_never_bypass_refusals_test.dart` | Credential file | green |
+| tool-permissions → Grants never bypass refusals | Hook denies a covered call | `test/permissions/grants_never_bypass_refusals_test.dart` | Hook denies a covered call | green |
+| tool-permissions → Relayed child prompts stay two-way | Relayed prompt | `test/permissions/relayed_child_prompts_stay_two_way_test.dart` | Relayed prompt | green |
 | turn-steering → Steer admission | Same id, other submit | `test/loop/steering/steer_admission_test.dart` | Same id, other submit | red |
 | turn-steering → Steer admission | Delayed steer after the key was reused | `test/loop/steering/steer_admission_test.dart` | Delayed steer after the key was reused | red |
 | turn-steering → Steer admission | Idle engine | `test/loop/steering/steer_admission_test.dart` | Idle engine | red |
@@ -1011,58 +1011,58 @@ Each run uses the probe from group 2 on the named terminal at S-A (100×30) and 
 
 ## 4. Engine: session grants and prompt choices
 
-- [ ] 4.1 Write failing tests in `test/permissions/allow_for_this_session_test.dart` for tool-permissions → "Allow for this session" (5 rows: Target moved while the prompt was open; PowerShell offers no bash session grant; File grant on Windows; Program inside the workspace; Program containing a path separator); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.2 Implement "Allow for this session"; verify `dart test test/permissions/allow_for_this_session_test.dart` passes and flip its 5 rows to green.
-- [ ] 4.3 Write failing tests in `test/permissions/grant_lifetime_test.dart` for tool-permissions → "Grant lifetime" (2 rows: Resume asks again; Rewind clears grants); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.4 Implement "Grant lifetime"; verify `dart test test/permissions/grant_lifetime_test.dart` passes and flip its 2 rows to green.
-- [ ] 4.5 Write failing tests in `test/permissions/grant_records_test.dart` for tool-permissions → "Grant records" (1 row: Grant not yet committed); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.6 Implement "Grant records"; verify `dart test test/permissions/grant_records_test.dart` passes and flip its row to green.
-- [ ] 4.7 Write failing tests in `test/permissions/covered_call_records_test.dart` for tool-permissions → "Covered call records" (2 rows: Grant reused; Covered bash record); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.8 Implement "Covered call records"; verify `dart test test/permissions/covered_call_records_test.dart` passes and flip its 2 rows to green.
-- [ ] 4.9 Write failing tests in `test/permissions/session_grant_scope_test.dart` for tool-permissions → "Session grant scope" (8 rows: Prefix covers arguments; Another directory in the workspace; Chained command not covered; Pipe not covered; Redirection not covered; Substitution not covered; Program resolves elsewhere; Other file not covered); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.10 Implement "Session grant scope"; verify `dart test test/permissions/session_grant_scope_test.dart` passes and flip its 8 rows to green.
-- [ ] 4.11 Write failing tests in `test/permissions/granting_call_bound_to_what_was_shown_test.dart` for tool-permissions → "Granting call bound to what was shown" (3 rows: Program changes while the prompt is open; Directory changes while the prompt is open; Malformed grant answer); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.12 Implement "Granting call bound to what was shown"; verify `dart test test/permissions/granting_call_bound_to_what_was_shown_test.dart` passes and flip its 3 rows to green.
-- [ ] 4.13 Write failing tests in `test/permissions/granting_edit_keeps_the_file_binding_test.dart` for tool-permissions → "Granting edit keeps the file binding" (1 row: Undisplayed line changed after a granting edit's approval); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.14 Implement "Granting edit keeps the file binding"; verify `dart test test/permissions/granting_edit_keeps_the_file_binding_test.dart` passes and flip its row to green.
-- [ ] 4.15 Write failing tests in `test/permissions/granting_call_runs_directly_test.dart` for tool-permissions → "Granting call runs directly" (2 rows: Granting call runs directly; Table full); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.16 Implement "Granting call runs directly"; verify `dart test test/permissions/granting_call_runs_directly_test.dart` passes and flip its 2 rows to green.
-- [ ] 4.17 Write failing tests in `test/permissions/covered_bash_runs_directly_test.dart` for tool-permissions → "Covered bash runs directly" (2 rows: Granted and covered rg calls; Prefix covers arguments, run directly); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.18 Implement "Covered bash runs directly"; verify `dart test test/permissions/covered_bash_runs_directly_test.dart` passes and flip its 2 rows to green.
-- [ ] 4.19 Write failing tests in `test/permissions/program_checked_at_launch_test.dart` for tool-permissions → "Program checked at launch" (4 rows: Program changes after approval; Earlier candidate with the same canonical program; Link retargeted after approval; Directory replaced after approval); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.20 Implement "Program checked at launch"; verify `dart test test/permissions/program_checked_at_launch_test.dart` passes and flip its 4 rows to green.
-- [ ] 4.21 Write failing tests in `test/permissions/proposed_grant_prefix_test.dart` for tool-permissions → "Proposed grant prefix" (4 rows: Subcommand proposal; Two subcommand words; Quoted subcommand; Partly quoted word); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.22 Implement "Proposed grant prefix"; verify `dart test test/permissions/proposed_grant_prefix_test.dart` passes and flip its 4 rows to green.
-- [ ] 4.23 Write failing tests in `test/permissions/grant_proposals_keep_the_shell_proof_test.dart` for tool-permissions → "Grant proposals keep the shell proof" (2 rows: Unquoted backslash; Options only); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.24 Implement "Grant proposals keep the shell proof"; verify `dart test test/permissions/grant_proposals_keep_the_shell_proof_test.dart` passes and flip its 2 rows to green.
-- [ ] 4.25 Write failing tests in `test/permissions/prefix_length_and_exact_grants_test.dart` for tool-permissions → "Prefix length and exact grants" (3 rows: Bare operand; Exact grant; Exact and prefix grants of the same words); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.26 Implement "Prefix length and exact grants"; verify `dart test test/permissions/prefix_length_and_exact_grants_test.dart` passes and flip its 3 rows to green.
-- [ ] 4.27 Write failing tests in `test/permissions/grant_table_bound_test.dart` for tool-permissions → "Grant table bound" (1 row: Table fills while prompts are open); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.28 Implement "Grant table bound"; verify `dart test test/permissions/grant_table_bound_test.dart` passes and flip its row to green.
-- [ ] 4.29 Write failing tests in `test/permissions/grant_reservation_owner_test.dart` for tool-permissions → "Grant reservation owner" (2 rows: Cancelled while the gate decides; Cancelled before the running record); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.30 Implement "Grant reservation owner"; verify `dart test test/permissions/grant_reservation_owner_test.dart` passes and flip its 2 rows to green.
-- [ ] 4.31 Write failing tests in `test/permissions/grant_generation_test.dart` for tool-permissions → "Grant generation" (3 rows: Reservation older than a rewind; Covered call older than a rewind; Rewind after the grant was recorded); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.32 Implement "Grant generation"; verify `dart test test/permissions/grant_generation_test.dart` passes and flip its 3 rows to green.
-- [ ] 4.33 Write failing tests in `test/permissions/full_grant_table_test.dart` for tool-permissions → "Full grant table" (2 rows: Full table and an ineligible prompt; Table filled while the prompt was open); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.34 Implement "Full grant table"; verify `dart test test/permissions/full_grant_table_test.dart` passes and flip its 2 rows to green.
-- [ ] 4.35 Write failing tests in `test/permissions/grant_reservations_test.dart` for tool-permissions → "Grant reservations" (4 rows: Append fails; Cancel before the queue head; Cancel during a held flush; Granting record survives a failed flush); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.36 Implement "Grant reservations"; verify `dart test test/permissions/grant_reservations_test.dart` passes and flip its 4 rows to green.
-- [ ] 4.37 Write failing tests in `test/permissions/grants_never_bypass_refusals_test.dart` for tool-permissions → "Grants never bypass refusals" (4 rows: Yolo and a grant; Yolo with a matching user rule; Credential file; Hook denies a covered call); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.38 Implement "Grants never bypass refusals"; verify `dart test test/permissions/grants_never_bypass_refusals_test.dart` passes and flip its 4 rows to green.
-- [ ] 4.39 Write failing tests in `test/permissions/relayed_child_prompts_stay_two_way_test.dart` for tool-permissions → "Relayed child prompts stay two-way" (1 row: Relayed prompt); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.40 Implement "Relayed child prompts stay two-way"; verify `dart test test/permissions/relayed_child_prompts_stay_two_way_test.dart` passes and flip its row to green.
-- [ ] 4.41 Write failing tests in `test/rpc/permission_prompts_carry_their_choices_test.dart` for engine-rpc → "Permission prompts carry their choices" (2 rows: Prefix grant offered; No grant for a chained command); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.42 Implement "Permission prompts carry their choices"; verify `dart test test/rpc/permission_prompts_carry_their_choices_test.dart` passes and flip its 2 rows to green.
-- [ ] 4.43 Write failing tests in `test/rpc/grant_directory_always_present_test.dart` for engine-rpc → "Grant directory always present" (1 row: Directory reached through a link); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.44 Implement "Grant directory always present"; verify `dart test test/rpc/grant_directory_always_present_test.dart` passes and flip its row to green.
-- [ ] 4.45 Write failing tests in `test/rpc/questions_carry_choices_and_free_text_test.dart` for engine-rpc → "Questions carry choices and free text" (1 row: Question with choices and free text); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.46 Implement "Questions carry choices and free text"; verify `dart test test/rpc/questions_carry_choices_and_free_text_test.dart` passes and flip its row to green.
-- [ ] 4.47 Write failing tests in `test/rpc/grant_answers_only_for_permission_prompts_test.dart` for engine-rpc → "Grant answers only for permission prompts" (3 rows: Free-text answer that reads like a grant; Relayed question choice named like a grant; Path grant without a word count); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.48 Implement "Grant answers only for permission prompts"; verify `dart test test/rpc/grant_answers_only_for_permission_prompts_test.dart` passes and flip its 3 rows to green.
-- [ ] 4.49 Write failing tests in `test/rpc/answer_with_a_grant_scope_test.dart` for engine-rpc → "Answer with a grant scope" (3 rows: Prefix answer; Whole-command answer is exact; Prefix too long); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.50 Implement "Answer with a grant scope"; verify `dart test test/rpc/answer_with_a_grant_scope_test.dart` passes and flip its 3 rows to green.
-- [ ] 4.51 Write failing tests in `test/rpc/full_grant_table_marked_on_the_prompt_test.dart` for engine-rpc → "Full grant table marked on the prompt" (1 row: Prompt with a full table); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 4.52 Implement "Full grant table marked on the prompt"; verify `dart test test/rpc/full_grant_table_marked_on_the_prompt_test.dart` passes and flip its row to green.
+- [x] 4.1 Write failing tests in `test/permissions/allow_for_this_session_test.dart` for tool-permissions → "Allow for this session" (5 rows: Target moved while the prompt was open; PowerShell offers no bash session grant; File grant on Windows; Program inside the workspace; Program containing a path separator); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.2 Implement "Allow for this session"; verify `dart test test/permissions/allow_for_this_session_test.dart` passes and flip its 5 rows to green.
+- [x] 4.3 Write failing tests in `test/permissions/grant_lifetime_test.dart` for tool-permissions → "Grant lifetime" (2 rows: Resume asks again; Rewind clears grants); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.4 Implement "Grant lifetime"; verify `dart test test/permissions/grant_lifetime_test.dart` passes and flip its 2 rows to green.
+- [x] 4.5 Write failing tests in `test/permissions/grant_records_test.dart` for tool-permissions → "Grant records" (1 row: Grant not yet committed); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.6 Implement "Grant records"; verify `dart test test/permissions/grant_records_test.dart` passes and flip its row to green.
+- [x] 4.7 Write failing tests in `test/permissions/covered_call_records_test.dart` for tool-permissions → "Covered call records" (2 rows: Grant reused; Covered bash record); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.8 Implement "Covered call records"; verify `dart test test/permissions/covered_call_records_test.dart` passes and flip its 2 rows to green.
+- [x] 4.9 Write failing tests in `test/permissions/session_grant_scope_test.dart` for tool-permissions → "Session grant scope" (8 rows: Prefix covers arguments; Another directory in the workspace; Chained command not covered; Pipe not covered; Redirection not covered; Substitution not covered; Program resolves elsewhere; Other file not covered); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.10 Implement "Session grant scope"; verify `dart test test/permissions/session_grant_scope_test.dart` passes and flip its 8 rows to green.
+- [x] 4.11 Write failing tests in `test/permissions/granting_call_bound_to_what_was_shown_test.dart` for tool-permissions → "Granting call bound to what was shown" (3 rows: Program changes while the prompt is open; Directory changes while the prompt is open; Malformed grant answer); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.12 Implement "Granting call bound to what was shown"; verify `dart test test/permissions/granting_call_bound_to_what_was_shown_test.dart` passes and flip its 3 rows to green.
+- [x] 4.13 Write failing tests in `test/permissions/granting_edit_keeps_the_file_binding_test.dart` for tool-permissions → "Granting edit keeps the file binding" (1 row: Undisplayed line changed after a granting edit's approval); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.14 Implement "Granting edit keeps the file binding"; verify `dart test test/permissions/granting_edit_keeps_the_file_binding_test.dart` passes and flip its row to green.
+- [x] 4.15 Write failing tests in `test/permissions/granting_call_runs_directly_test.dart` for tool-permissions → "Granting call runs directly" (2 rows: Granting call runs directly; Table full); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.16 Implement "Granting call runs directly"; verify `dart test test/permissions/granting_call_runs_directly_test.dart` passes and flip its 2 rows to green.
+- [x] 4.17 Write failing tests in `test/permissions/covered_bash_runs_directly_test.dart` for tool-permissions → "Covered bash runs directly" (2 rows: Granted and covered rg calls; Prefix covers arguments, run directly); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.18 Implement "Covered bash runs directly"; verify `dart test test/permissions/covered_bash_runs_directly_test.dart` passes and flip its 2 rows to green.
+- [x] 4.19 Write failing tests in `test/permissions/program_checked_at_launch_test.dart` for tool-permissions → "Program checked at launch" (4 rows: Program changes after approval; Earlier candidate with the same canonical program; Link retargeted after approval; Directory replaced after approval); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.20 Implement "Program checked at launch"; verify `dart test test/permissions/program_checked_at_launch_test.dart` passes and flip its 4 rows to green.
+- [x] 4.21 Write failing tests in `test/permissions/proposed_grant_prefix_test.dart` for tool-permissions → "Proposed grant prefix" (4 rows: Subcommand proposal; Two subcommand words; Quoted subcommand; Partly quoted word); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.22 Implement "Proposed grant prefix"; verify `dart test test/permissions/proposed_grant_prefix_test.dart` passes and flip its 4 rows to green.
+- [x] 4.23 Write failing tests in `test/permissions/grant_proposals_keep_the_shell_proof_test.dart` for tool-permissions → "Grant proposals keep the shell proof" (2 rows: Unquoted backslash; Options only); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.24 Implement "Grant proposals keep the shell proof"; verify `dart test test/permissions/grant_proposals_keep_the_shell_proof_test.dart` passes and flip its 2 rows to green.
+- [x] 4.25 Write failing tests in `test/permissions/prefix_length_and_exact_grants_test.dart` for tool-permissions → "Prefix length and exact grants" (3 rows: Bare operand; Exact grant; Exact and prefix grants of the same words); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.26 Implement "Prefix length and exact grants"; verify `dart test test/permissions/prefix_length_and_exact_grants_test.dart` passes and flip its 3 rows to green.
+- [x] 4.27 Write failing tests in `test/permissions/grant_table_bound_test.dart` for tool-permissions → "Grant table bound" (1 row: Table fills while prompts are open); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.28 Implement "Grant table bound"; verify `dart test test/permissions/grant_table_bound_test.dart` passes and flip its row to green.
+- [x] 4.29 Write failing tests in `test/permissions/grant_reservation_owner_test.dart` for tool-permissions → "Grant reservation owner" (2 rows: Cancelled while the gate decides; Cancelled before the running record); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.30 Implement "Grant reservation owner"; verify `dart test test/permissions/grant_reservation_owner_test.dart` passes and flip its 2 rows to green.
+- [x] 4.31 Write failing tests in `test/permissions/grant_generation_test.dart` for tool-permissions → "Grant generation" (3 rows: Reservation older than a rewind; Covered call older than a rewind; Rewind after the grant was recorded); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.32 Implement "Grant generation"; verify `dart test test/permissions/grant_generation_test.dart` passes and flip its 3 rows to green.
+- [x] 4.33 Write failing tests in `test/permissions/full_grant_table_test.dart` for tool-permissions → "Full grant table" (2 rows: Full table and an ineligible prompt; Table filled while the prompt was open); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.34 Implement "Full grant table"; verify `dart test test/permissions/full_grant_table_test.dart` passes and flip its 2 rows to green.
+- [x] 4.35 Write failing tests in `test/permissions/grant_reservations_test.dart` for tool-permissions → "Grant reservations" (4 rows: Append fails; Cancel before the queue head; Cancel during a held flush; Granting record survives a failed flush); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.36 Implement "Grant reservations"; verify `dart test test/permissions/grant_reservations_test.dart` passes and flip its 4 rows to green.
+- [x] 4.37 Write failing tests in `test/permissions/grants_never_bypass_refusals_test.dart` for tool-permissions → "Grants never bypass refusals" (4 rows: Yolo and a grant; Yolo with a matching user rule; Credential file; Hook denies a covered call); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.38 Implement "Grants never bypass refusals"; verify `dart test test/permissions/grants_never_bypass_refusals_test.dart` passes and flip its 4 rows to green.
+- [x] 4.39 Write failing tests in `test/permissions/relayed_child_prompts_stay_two_way_test.dart` for tool-permissions → "Relayed child prompts stay two-way" (1 row: Relayed prompt); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.40 Implement "Relayed child prompts stay two-way"; verify `dart test test/permissions/relayed_child_prompts_stay_two_way_test.dart` passes and flip its row to green.
+- [x] 4.41 Write failing tests in `test/rpc/permission_prompts_carry_their_choices_test.dart` for engine-rpc → "Permission prompts carry their choices" (2 rows: Prefix grant offered; No grant for a chained command); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.42 Implement "Permission prompts carry their choices"; verify `dart test test/rpc/permission_prompts_carry_their_choices_test.dart` passes and flip its 2 rows to green.
+- [x] 4.43 Write failing tests in `test/rpc/grant_directory_always_present_test.dart` for engine-rpc → "Grant directory always present" (1 row: Directory reached through a link); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.44 Implement "Grant directory always present"; verify `dart test test/rpc/grant_directory_always_present_test.dart` passes and flip its row to green.
+- [x] 4.45 Write failing tests in `test/rpc/questions_carry_choices_and_free_text_test.dart` for engine-rpc → "Questions carry choices and free text" (1 row: Question with choices and free text); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.46 Implement "Questions carry choices and free text"; verify `dart test test/rpc/questions_carry_choices_and_free_text_test.dart` passes and flip its row to green.
+- [x] 4.47 Write failing tests in `test/rpc/grant_answers_only_for_permission_prompts_test.dart` for engine-rpc → "Grant answers only for permission prompts" (3 rows: Free-text answer that reads like a grant; Relayed question choice named like a grant; Path grant without a word count); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.48 Implement "Grant answers only for permission prompts"; verify `dart test test/rpc/grant_answers_only_for_permission_prompts_test.dart` passes and flip its 3 rows to green.
+- [x] 4.49 Write failing tests in `test/rpc/answer_with_a_grant_scope_test.dart` for engine-rpc → "Answer with a grant scope" (3 rows: Prefix answer; Whole-command answer is exact; Prefix too long); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.50 Implement "Answer with a grant scope"; verify `dart test test/rpc/answer_with_a_grant_scope_test.dart` passes and flip its 3 rows to green.
+- [x] 4.51 Write failing tests in `test/rpc/full_grant_table_marked_on_the_prompt_test.dart` for engine-rpc → "Full grant table marked on the prompt" (1 row: Prompt with a full table); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 4.52 Implement "Full grant table marked on the prompt"; verify `dart test test/rpc/full_grant_table_marked_on_the_prompt_test.dart` passes and flip its row to green.
 
 ## 5. Engine: live model and effort selection
 

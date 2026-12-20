@@ -26,6 +26,9 @@ final class PromptItem {
     required this.tool,
     required this.input,
     this.agent,
+    this.choices,
+    this.allowText,
+    this.grant,
   });
 
   /// The call key; the answerer replies by it.
@@ -44,15 +47,51 @@ final class PromptItem {
   /// that asks (design D10); null for the engine's own prompts.
   final Map<String, String>? agent;
 
-  /// The item as `{key, kind, tool, input}`, with `agent` when it has one.
+  /// The answers the engine accepts, in display order; set by
+  /// [PromptChannel.open] as it delivers the item.
+  final List<String>? choices;
+
+  /// For a question, whether it accepts typed text; null for a permission
+  /// prompt.
+  final bool? allowText;
+
+  /// For a permission prompt that offers `allow-session`, the grant it would
+  /// make: `{kind: prefix, argv, proposed, program, directory}` or `{kind:
+  /// path, tool, path}`, with `table: full` when no slot was free.
+  final Map<String, Object?>? grant;
+
+  /// The item as `{key, kind, tool, input}`, with `agent`, `choices`,
+  /// `allow_text` and `grant` when it has them.
   Map<String, Object?> toJson() => {
     'key': key,
     'kind': kind.name,
     'tool': tool,
     'input': input,
     'agent': ?agent,
+    'choices': ?choices,
+    'allow_text': ?allowText,
+    'grant': ?grant,
   };
+
+  PromptItem _delivered(List<String> choices, bool acceptText) => PromptItem(
+    key: key,
+    kind: kind,
+    tool: tool,
+    input: input,
+    agent: agent,
+    choices: List.unmodifiable(choices),
+    allowText: kind == PromptKind.question ? acceptText : null,
+    grant: grant,
+  );
 }
+
+/// An accepted reply: the answer and, for a session grant over a command,
+/// the number of words it covers.
+typedef PromptReply = ({String text, int? prefix});
+
+/// Checks a reply that is one of the prompt's choices; returns the refusal
+/// text, or null to accept it.
+typedef ReplyCheck = String? Function(String text, int? prefix);
 
 /// The user-facing end of the channel: where questions and prompts arrive.
 ///
@@ -107,6 +146,25 @@ final class PromptChannel {
     CancelToken cancel, {
     List<String> choices = const [],
     bool acceptText = false,
+  }) async => (await openChecked(
+    item,
+    cancel,
+    choices: choices,
+    acceptText: acceptText,
+  ))?.text;
+
+  /// Delivers [item] as [open] does and waits for an accepted reply with its
+  /// word count.
+  ///
+  /// A reply that is one of [choices] is also passed to [check], whose
+  /// refusal keeps the prompt open. A word count is kept only for a
+  /// permission prompt; a question's reply keeps its question meaning.
+  Future<PromptReply?> openChecked(
+    PromptItem item,
+    CancelToken cancel, {
+    List<String> choices = const [],
+    bool acceptText = false,
+    ReplyCheck? check,
   }) {
     final target = answerer;
     if (target == null) throw StateError('no answerer is attached');
@@ -114,18 +172,19 @@ final class PromptChannel {
       throw StateError('prompt ${item.key} is already open');
     }
     if (cancel.isCancelled) return Future.value();
-    final open = _Open(choices, acceptText);
+    final open = _Open(choices, acceptText, check, item.kind);
     open.detach = cancel.listen(() => withdraw(item.key));
     _open[item.key] = open;
-    target.prompt(item);
+    target.prompt(item._delivered(choices, acceptText));
     return open.reply.future;
   }
 
-  /// Offers the reply [answer] for the prompt [key].
+  /// Offers the reply [answer] for the prompt [key], with the word count
+  /// [prefix] of a session grant over a command.
   ///
   /// Returns null when it was accepted and ended the prompt, or the refusal
   /// text; a refused prompt stays open.
-  String? reply(String key, String answer) {
+  String? reply(String key, String answer, {int? prefix}) {
     final open = _open[key];
     if (open == null) {
       return switch (_closed[key]) {
@@ -134,10 +193,19 @@ final class PromptChannel {
         _ => 'no open question $key',
       };
     }
-    if (!open.acceptText && !open.choices.contains(answer)) {
+    final chosen = open.choices.contains(answer);
+    if (!open.acceptText && !chosen) {
       return 'answer must be one of: ${open.choices.join(', ')}';
     }
-    _end(key, 'answered').reply.complete(answer);
+    final permission = open.kind == PromptKind.permission;
+    if (chosen && permission) {
+      final refusal = open.check?.call(answer, prefix);
+      if (refusal != null) return refusal;
+    }
+    _end(
+      key,
+      'answered',
+    ).reply.complete((text: answer, prefix: permission ? prefix : null));
     return null;
   }
 
@@ -157,11 +225,13 @@ final class PromptChannel {
 }
 
 final class _Open {
-  _Open(this.choices, this.acceptText);
+  _Open(this.choices, this.acceptText, this.check, this.kind);
 
   final List<String> choices;
   final bool acceptText;
-  final Completer<String?> reply = Completer<String?>();
+  final ReplyCheck? check;
+  final PromptKind kind;
+  final Completer<PromptReply?> reply = Completer<PromptReply?>();
   void Function() detach = () {};
 }
 

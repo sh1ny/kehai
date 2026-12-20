@@ -11,6 +11,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../permissions/grants.dart';
 import '../permissions/workspace_paths.dart';
 import '../tools/child_env.dart';
 import 'detect.dart';
@@ -82,6 +83,13 @@ final class DirectExecRefused implements Exception {
   String toString() => 'DirectExecRefused: $message';
 }
 
+/// Starts a checked program: the seam tests observe direct starts through.
+typedef DirectStart = Future<Process> Function(
+  String executable,
+  List<String> arguments,
+  String workingDirectory,
+);
+
 /// The outcome of [runDirect].
 final class DirectResult {
   /// Creates the result.
@@ -104,6 +112,14 @@ final class DirectResult {
 /// child's environment is `directEnvironment` of [environment], with
 /// [passthrough] exceptions, and `rg` gets `--no-config`. Stdin is closed.
 ///
+/// With [expectedProgram] and [expectedDirectory], the canonical paths a
+/// session-grant decision checked (design D9), it resolves the program
+/// again right before the start and takes the real paths of both: it
+/// refuses `program changed since approval` or `directory changed since
+/// approval` when either differs or the directory left the workspace, and
+/// otherwise starts the checked candidate in the checked directory. [start]
+/// replaces the process start, as a test seam.
+///
 /// Throws [DirectExecRefused] when the program does not resolve.
 Future<Process> startDirect(
   List<String> argv, {
@@ -112,22 +128,45 @@ Future<Process> startDirect(
   required Map<String, String> environment,
   Iterable<String> passthrough = const [],
   String? setsid,
+  String? expectedProgram,
+  String? expectedDirectory,
+  DirectStart? start,
 }) async {
+  var directory = cwd;
+  if (expectedDirectory != null) {
+    final real = realPath(cwd);
+    final root = realPath(workspaceRoot);
+    if (real == null ||
+        root == null ||
+        !p.equals(real, expectedDirectory) ||
+        !isInside(root, real)) {
+      throw const DirectExecRefused(directoryChangedRefusal);
+    }
+    directory = real;
+  }
   final program = resolveProgram(
     argv.first,
     workspaceRoot: workspaceRoot,
     environment: environment,
   );
+  if (expectedProgram != null) {
+    final real = program == null ? null : realPath(program);
+    if (real == null || !p.equals(real, expectedProgram)) {
+      throw const DirectExecRefused(programChangedRefusal);
+    }
+  }
   if (program == null) {
     throw DirectExecRefused(
       '${argv.first} does not resolve through an absolute PATH entry outside '
       'the workspace',
     );
   }
+  final arguments = [if (argv.first == 'rg') '--no-config', ...argv.skip(1)];
+  if (start != null) return start(program, arguments, directory);
   return startProcess(
     program,
-    [if (argv.first == 'rg') '--no-config', ...argv.skip(1)],
-    workingDirectory: cwd,
+    arguments,
+    workingDirectory: directory,
     environment: directEnvironment(environment, passthrough: passthrough),
     setsid: Platform.isWindows ? null : setsid,
   );

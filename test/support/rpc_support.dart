@@ -148,6 +148,10 @@ Future<RpcRig> rpcRig(
   Directory? workspace,
   int? backendWindow,
   VcsTrust? vcsTrust,
+  SessionGrants? grants,
+  Map<String, String>? environment,
+  bool? posixShell,
+  ShellDetection? shell,
 }) async {
   final root = await tempDir();
   final ws = workspace ?? (Directory(p.join(root.path, 'ws'))..createSync());
@@ -172,6 +176,10 @@ Future<RpcRig> rpcRig(
     model: model,
     config: config,
     vcsTrust: vcsTrust,
+    grants: grants,
+    environment: environment,
+    posixShell: posixShell,
+    shell: shell,
   );
   final driver = ExchangeDriver(
     writer: writer,

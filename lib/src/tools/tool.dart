@@ -15,6 +15,7 @@ import 'dart:io';
 import '../config/user_config.dart';
 import '../provider/provider.dart';
 import '../jobs/supervisor.dart';
+import '../permissions/grants.dart';
 import '../results/composer.dart';
 import '../results/descriptor.dart';
 import '../shell/detect.dart';
@@ -148,6 +149,7 @@ final class ToolContext {
     this.model,
     this.effort,
     this.mutation,
+    this.grantStart,
     this.yolo = false,
     VcsTrust? vcsTrust,
   }) : vcsTrust = vcsTrust ?? VcsTrust.untrusted;
@@ -186,6 +188,11 @@ final class ToolContext {
   /// The permission record the gate made for this call (`{'decision': ...,
   /// 'by': ...}`), or null when no gate recorded one.
   final Map<String, Object?>? permission;
+
+  /// For a `bash` call allowed by a session grant or an `allow-session`
+  /// answer, the argv, program and directory the decision checked; the call
+  /// starts them directly and checks them again at launch.
+  final CheckedStart? grantStart;
 
   /// The call-bound scratch capability, available only to scratch tools.
   final ScratchMutator? scratch;
@@ -286,7 +293,10 @@ final class StageOutcome {
   ///
   /// [record] is merged into the call node as `hooks` or `permission` before
   /// the call runs, and each of [diag] becomes a `[diag <source>] <text>` line.
-  const StageOutcome.proceed({this.record, this.diag = const []})
+  ///
+  /// [grant] carries a session-grant decision: the reservation the runtime
+  /// now owns, or the generation a covered call was matched in.
+  const StageOutcome.proceed({this.record, this.diag = const [], this.grant})
     : denyReason = null;
 
   /// The stage refuses the call with [reason]; nothing runs and the call
@@ -295,7 +305,10 @@ final class StageOutcome {
     String this.denyReason, {
     this.record,
     this.diag = const [],
-  });
+  }) : grant = null;
+
+  /// The session-grant decision the call proceeds under, or null.
+  final GrantTicket? grant;
 
   /// The reason the call was refused, or `null` when it proceeds.
   final String? denyReason;

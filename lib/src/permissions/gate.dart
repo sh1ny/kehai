@@ -21,6 +21,7 @@ import '../tools/ask.dart';
 import '../tools/edit.dart';
 import '../tools/tool.dart';
 import 'credentials.dart';
+import 'grants.dart';
 import 'workspace_paths.dart';
 
 /// The reason a call is refused when it names a credential file.
@@ -57,7 +58,11 @@ final class PermissionGate implements CallStage {
     this.yolo = false,
     this.posixShell = false,
     this.environment,
-  });
+    SessionGrants? grants,
+  }) : grants = grants ?? SessionGrants();
+
+  /// The engine run's session grants.
+  final SessionGrants grants;
 
   /// The workspace root.
   final Directory workspace;
@@ -104,7 +109,75 @@ final class PermissionGate implements CallStage {
         record: {'decision': 'allow', 'by': 'yolo'},
       );
     }
+    // A grant applies only where a prompt would open.
+    final covered = root == null ? null : _covered(call, root);
+    if (covered != null) return covered;
     return _ask(call, cancel);
+  }
+
+  /// The program and directory a `bash` call would run with when it can
+  /// carry a session grant (design D9): a POSIX shell, one simple command
+  /// whose program word names no path and resolves through `PATH` outside
+  /// the workspace, and a working directory inside the workspace.
+  _Command? _command(StageCall call, String root) {
+    final command = call.input['command'];
+    if (call.tool != 'bash' || !posixShell || command is! String) return null;
+    final words = tokenizeWords(command);
+    if (words == null) return null;
+    final name = words.first.text;
+    if (name.contains('/') || name.contains(r'\')) return null;
+    final candidate = resolveProgram(
+      name,
+      workspaceRoot: root,
+      environment: environment ?? Platform.environment,
+    );
+    final program = candidate == null ? null : realPath(candidate);
+    final directory = _target(call);
+    if (program == null || directory == null || !isInside(root, directory)) {
+      return null;
+    }
+    return _Command(words, program, directory);
+  }
+
+  /// The resolved path a file tool call can carry a session grant on.
+  String? _filePath(StageCall call) =>
+      _fileTools.contains(call.tool) ? _target(call) : null;
+
+  /// The outcome of a call an installed grant covers, or null.
+  StageOutcome? _covered(StageCall call, String root) {
+    final SessionGrant? grant;
+    final String target;
+    CheckedStart? start;
+    if (call.tool == 'bash') {
+      final command = _command(call, root);
+      if (command == null) return null;
+      grant = grants.matchCommand(
+        command.argv,
+        command.program,
+        command.directory,
+      );
+      target = command.directory;
+      start = command.start;
+    } else {
+      final path = _filePath(call);
+      if (path == null) return null;
+      grant = grants.matchPath(call.tool, path);
+      target = path;
+    }
+    if (grant == null) return null;
+    return StageOutcome.proceed(
+      record: {
+        'decision': 'allow',
+        'by': 'session',
+        'grant': grant.toCoveredJson(),
+        'target': target,
+      },
+      grant: GrantTicket(
+        table: grants,
+        generation: grants.generation,
+        start: start,
+      ),
+    );
   }
 
   /// The paths the call names, for the file tools; `null` for other tools.
@@ -304,25 +377,101 @@ final class PermissionGate implements CallStage {
         ? await _editable(target)
         : null;
     final old = shown == null ? null : _oldLines(shown, call.input['ops']);
-    final answer = await prompts.open(
+    final root = realPath(workspace.path);
+    final command = root == null ? null : _command(call, root);
+    final path = command == null && call.tool != 'bash'
+        ? _filePath(call)
+        : null;
+    final full = grants.isFull;
+    final Map<String, Object?>? offer = command != null
+        ? {
+            'kind': 'prefix',
+            'argv': command.argv,
+            'proposed': command.proposed,
+            'program': command.program,
+            'directory': command.directory,
+            if (full) 'table': 'full',
+          }
+        : path != null
+        ? {
+            'kind': 'path',
+            'tool': call.tool,
+            'path': path,
+            if (full) 'table': 'full',
+          }
+        : null;
+    final reply = await prompts.openChecked(
       PromptItem(
         key: call.callKey,
         kind: PromptKind.permission,
         tool: call.tool,
         input: {..._promptInput(call, target), 'old': ?old},
+        grant: offer,
       ),
       cancel,
-      choices: const ['allow', 'deny'],
+      choices: offer == null
+          ? const ['allow', 'deny']
+          : const ['allow', 'allow-session', 'deny'],
+      check: (text, prefix) {
+        if (text != 'allow-session') {
+          return prefix == null ? null : 'prefix goes only with allow-session';
+        }
+        if (command == null) {
+          return prefix == null ? null : 'a path grant takes no prefix';
+        }
+        final low = command.proposed;
+        final high = command.argv.length;
+        if (prefix == null || prefix < low || prefix > high) {
+          return low == high
+              ? 'prefix must be $low words'
+              : 'prefix must be $low-$high words';
+        }
+        return null;
+      },
     );
+    final answer = reply?.text;
+    if (answer == 'allow-session' && command != null) {
+      // The user approved the program and directory the prompt showed.
+      if (!_sameTarget(command.directory, _target(call))) {
+        return const StageOutcome.deny(
+          directoryChangedRefusal,
+          record: {
+            'decision': 'deny',
+            'by': 'answer',
+            'answer': 'allow-session',
+            'reason': directoryChangedRefusal,
+          },
+        );
+      }
+      final now = _command(call, root!);
+      if (now == null || !p.equals(now.program, command.program)) {
+        return const StageOutcome.deny(
+          programChangedRefusal,
+          record: {
+            'decision': 'deny',
+            'by': 'answer',
+            'answer': 'allow-session',
+            'reason': programChangedRefusal,
+          },
+        );
+      }
+    }
     // Earlier calls may have run while the prompt was open; the user approved
     // the target shown, so a call that now lands elsewhere is refused. The
     // record carries the target, and the tool refuses one that moves later.
     final now = _target(call);
-    if (answer == 'allow' && !_sameTarget(target, now)) {
+    if ((answer == 'allow' || answer == 'allow-session') &&
+        !_sameTarget(target, now)) {
       return const StageOutcome.deny(
         targetMovedRefusal,
         record: {'decision': 'deny', 'by': 'builtin', 'rule': 'target moved'},
       );
+    }
+    final sha = shown != null && old != null
+        ? sha256.convert(shown).toString()
+        : null;
+    if (answer == 'allow-session') {
+      return _granting(call, root!, command, path, target, sha, reply!.prefix);
     }
     return switch (answer) {
       'allow' => StageOutcome.proceed(
@@ -330,8 +479,7 @@ final class PermissionGate implements CallStage {
           'decision': 'allow',
           'by': 'answer',
           'target': ?target,
-          if (shown != null && old != null)
-            'sha256': sha256.convert(shown).toString(),
+          'sha256': ?sha,
         },
       ),
       'deny' => const StageOutcome.deny(
@@ -340,5 +488,85 @@ final class PermissionGate implements CallStage {
       ),
       _ => const StageOutcome.deny('cancelled'),
     };
+  }
+
+  /// The granting decision of an `allow-session` answer: a reserved slot
+  /// and a `scope: session` record, or, with the table full, `scope: once`.
+  /// A `bash` call runs through the checked direct start either way.
+  StageOutcome _granting(
+    StageCall call,
+    String root,
+    _Command? command,
+    String? path,
+    String? target,
+    String? sha,
+    int? prefix,
+  ) {
+    final reservation = grants.reserve(
+      (id) => command != null
+          ? PrefixGrant(
+              id: id,
+              call: call.callKey,
+              exact: prefix! == command.argv.length,
+              words: command.argv.take(prefix).toList(),
+              program: command.program,
+              root: root,
+            )
+          : PathGrant(id: id, call: call.callKey, tool: call.tool, path: path!),
+    );
+    return StageOutcome.proceed(
+      record: {
+        'decision': 'allow',
+        'by': 'answer',
+        if (reservation != null) ...{
+          'scope': 'session',
+          'grant': reservation.grant.toJson(),
+        } else ...{
+          'scope': 'once',
+          'reason': grantTableFullReason,
+        },
+        'target': ?target,
+        'sha256': ?sha,
+      },
+      grant: GrantTicket(
+        table: grants,
+        generation: reservation?.generation ?? grants.generation,
+        reservation: reservation,
+        start: command?.start,
+      ),
+    );
+  }
+}
+
+/// A `bash` command that can carry a session grant: its words, the
+/// canonical program and the canonical working directory.
+final class _Command {
+  _Command(List<ShellWord> words, this.program, this.directory)
+    : argv = [for (final w in words) w.text],
+      proposed = _proposal(words);
+
+  final List<String> argv;
+  final String program;
+  final String directory;
+
+  /// The proposed prefix length (design D9): the program and up to two
+  /// following words that are unquoted and match `^[a-z][a-z0-9_-]*$`, or
+  /// the whole argv when none is.
+  final int proposed;
+
+  CheckedStart get start =>
+      CheckedStart(argv: argv, program: program, directory: directory);
+
+  static final RegExp _subcommand = RegExp(r'^[a-z][a-z0-9_-]*$');
+
+  static int _proposal(List<ShellWord> words) {
+    var taken = 0;
+    for (final word in words.skip(1)) {
+      if (taken == 2 || word.quoted || !_subcommand.hasMatch(word.text)) {
+        break;
+      }
+      taken++;
+    }
+    return taken == 0 ? words.length : 1 + taken;
   }
 }

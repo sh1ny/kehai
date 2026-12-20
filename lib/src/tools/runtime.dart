@@ -23,6 +23,7 @@ import '../config/user_config.dart';
 import '../jobs/recovery.dart';
 import '../jobs/supervisor.dart';
 import '../permissions/gate.dart';
+import '../permissions/grants.dart';
 import '../provider/provider.dart';
 import '../results/composer.dart';
 import '../results/descriptor.dart';
@@ -132,8 +133,13 @@ final class ToolRuntimeSeams {
     this.beforeSettle,
     this.onStale,
     this.beforeMutationEffect,
+    this.beforeRunning,
     this.rgProbeTimeout = defaultRgProbeTimeout,
   });
+
+  /// Runs after a call's stages passed and before its `running` record is
+  /// submitted to the writer.
+  final Future<void> Function(String key)? beforeRunning;
 
   /// How long the `rg --version` probe may take.
   final Duration rgProbeTimeout;
@@ -206,6 +212,10 @@ final class ToolRuntime {
   /// [answerer] receives questions and permission prompts; without one the
   /// session is headless.
   ///
+  /// [grants] is the engine run's session-grant table, shared with the gate;
+  /// [environment] is the one whose `PATH` the gate it builds resolves
+  /// programs with, the process environment when null.
+  ///
   /// Resume finalization (design D12) runs here before any call is admitted.
   static Future<ToolRuntime> attach(
     SessionWriter writer,
@@ -227,7 +237,10 @@ final class ToolRuntime {
     Set<String>? roster,
     String? model,
     String? effort,
+    SessionGrants? grants,
+    Map<String, String>? environment,
   }) async {
+    grants ??= SessionGrants();
     if (gate == null && kehaiHome == null) {
       throw ArgumentError.value(
         kehaiHome,
@@ -312,6 +325,8 @@ final class ToolRuntime {
             config: config,
             yolo: yolo,
             posixShell: posixShell ?? detection.shell?.isPosix ?? false,
+            grants: grants,
+            environment: environment,
           ),
       prompts,
       seams,
@@ -326,6 +341,9 @@ final class ToolRuntime {
       effort,
       vcsTrust ?? VcsTrust.untrusted,
     );
+    runtime
+      ..grants = grants
+      .._watchRewinds();
     runtime.jobs
       ..liveCallKeys = (() => {
         ...runtime._live.keys,
@@ -523,8 +541,28 @@ final class ToolRuntime {
   /// Stops admitting calls and cancels the ones still live, jobs included.
   Future<void> close() async {
     _closed = true;
+    await _rewinds?.cancel();
+    _rewinds = null;
     await _cancelAll('shutdown');
     await jobs.close();
+  }
+
+  StreamSubscription<CommittedUpdate>? _rewinds;
+
+  /// Clears the grants on every committed rewind (design D9); when the
+  /// subscription falls behind, it clears them too, since a rewind may have
+  /// been missed, and subscribes again.
+  void _watchRewinds() {
+    _rewinds = writer.subscribe().listen(
+      (update) {
+        if (update.record.op == Op.rewind) grants.revoke();
+      },
+      onError: (Object _) => grants.revoke(),
+      onDone: () {
+        _rewinds = null;
+        if (!_closed && writer.state == WriterState.ready) _watchRewinds();
+      },
+    );
   }
 
   Future<int> _cancelAll(String reason) async {
@@ -550,6 +588,9 @@ final class ToolRuntime {
     }
     return cancelled;
   }
+
+  /// The engine run's session grants (design D9), shared with the gate.
+  late final SessionGrants grants;
 
   /// Cancels the live calls whose nodes a rewind removed or replaced (design
   /// D11). The call's update would be refused as stale anyway; this stops its
@@ -745,6 +786,7 @@ final class ToolRuntime {
       input: input,
     );
     Map<String, Object?>? permission;
+    GrantTicket? ticket;
     // Hooks (group 11) run first, then the permission gate.
     for (final (stage, field) in [(_hooks, 'hooks'), (_gate, 'permission')]) {
       final outcome = await _runStage(stage, stageCall, live);
@@ -753,6 +795,7 @@ final class ToolRuntime {
       if (field == 'permission' && outcome.record is Map<String, Object?>) {
         permission = outcome.record! as Map<String, Object?>;
       }
+      if (field == 'permission') ticket = outcome.grant;
       live.diag.addAll(outcome.diag);
       final denied = outcome.denyReason;
       if (denied != null) {
@@ -764,10 +807,18 @@ final class ToolRuntime {
           denied,
         );
       }
-      if (live.token.isCancelled) return _cancelledBeforeRun(live);
+      if (live.token.isCancelled) {
+        _dropGrant(live, ticket);
+        return _cancelledBeforeRun(live);
+      }
     }
 
-    await _update(live, {'status': 'running', ...live.takeExtra()});
+    if (ticket == null) {
+      await _update(live, {'status': 'running', ...live.takeExtra()});
+    } else {
+      final refused = await _runningUnderGrant(live, ticket);
+      if (refused != null) return refused;
+    }
     live.running = true;
 
     final pipe = OutputPipe();
@@ -785,6 +836,7 @@ final class ToolRuntime {
       shell: shell,
       jobs: jobs,
       permission: permission,
+      grantStart: ticket?.start,
       capacity: () => _capacityOf(live),
       model: model,
       effort: effort,
@@ -1024,10 +1076,112 @@ final class ToolRuntime {
       }
     }
 
-    return Future.any<StageOutcome?>([
-      check(),
+    final checked = check();
+    final outcome = await Future.any<StageOutcome?>([
+      checked,
       live.token.whenCancelled.then((_) => null),
     ]);
+    // Cancellation won the race: a late outcome's reservation is released,
+    // since no record of it will be written.
+    if (outcome == null) {
+      unawaited(checked.then((late) => late.grant?.reservation?.release()));
+    }
+    return outcome;
+  }
+
+  /// Releases the reservation of a call that ends before its `running`
+  /// record was taken, and rewrites a granting record so that none says
+  /// `scope: session` (design D9).
+  void _dropGrant(_Live live, GrantTicket? ticket) {
+    final reservation = ticket?.reservation;
+    if (reservation == null) return;
+    reservation.release();
+    live.extra['permission'] = const {
+      'decision': 'allow',
+      'by': 'answer',
+      'scope': 'none',
+      'reason': grantCancelledReason,
+    };
+  }
+
+  /// Writes the `running` record of a call allowed under a session grant
+  /// or by an `allow-session` answer, deciding at the writer's queue head
+  /// (design D9): a call cancelled by then is dropped, one whose decision is
+  /// older than a committed rewind is refused, and otherwise the record is
+  /// appended and, once it commits, the reservation becomes a grant.
+  ///
+  /// Returns the call's output when it ended here, or null to run it.
+  Future<String?> _runningUnderGrant(_Live live, GrantTicket ticket) async {
+    await _seams.beforeRunning?.call(live.key);
+    if (live.token.isCancelled) {
+      _dropGrant(live, ticket);
+      return _cancelledBeforeRun(live);
+    }
+    final fields = {'status': 'running', ...live.takeExtra()};
+    var stop = '';
+    final GuardedOutcome outcome;
+    try {
+      outcome = await _write(
+        () => writer.applyGuarded((read) {
+          final node = read(live.path);
+          if (node is! Map<String, Object?> ||
+              node['attempt'] != live.attempt ||
+              _terminalStatuses.contains(node['status'])) {
+            return const GuardedRefusal('stale');
+          }
+          if (live.token.isCancelled) {
+            stop = 'cancelled';
+            return const GuardedRefusal('cancelled');
+          }
+          if (ticket.revoked) {
+            stop = 'revoked';
+            return const GuardedRefusal('revoked');
+          }
+          return GuardedAppend(
+            JournalRecord(
+              turn: writer.currentTurn,
+              path: live.path,
+              op: Op.merge,
+              value: fields,
+            ),
+          );
+        }),
+      );
+    } on Object {
+      ticket.reservation?.release();
+      rethrow;
+    }
+    if (outcome is Applied) {
+      ticket.reservation?.install();
+      if (live.token.isCancelled) return _cancelledBeforeRun(live);
+      return null;
+    }
+    // Nothing was appended: the pending fields go back for the terminal
+    // record.
+    live.extra.addAll(fields..remove('status'));
+    switch (stop) {
+      case 'cancelled':
+        _dropGrant(live, ticket);
+        return _cancelledBeforeRun(live);
+      case 'revoked':
+        ticket.reservation?.release();
+        live.extra['permission'] = const {
+          'decision': 'deny',
+          'by': 'session',
+          'reason': grantRevokedReason,
+        };
+        return _finishText(
+          live,
+          'settled',
+          ResultStatus.denied,
+          'denied',
+          grantRevokedReason,
+        );
+      default:
+        ticket.reservation?.release();
+        _seams.onStale?.call(live.key);
+        throw StaleCallError(live.key);
+    }
   }
 
   Future<ToolOutcome> _invoke(

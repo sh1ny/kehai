@@ -337,8 +337,8 @@ final class RpcServer {
         await _submit(command);
       case InterruptCommand():
         unawaited(_interrupt());
-      case AnswerCommand(:final key, :final text):
-        final refusal = runtime.prompts.reply(key, text);
+      case AnswerCommand(:final key, :final text, :final prefix):
+        final refusal = runtime.prompts.reply(key, text, prefix: prefix);
         _pump.send(
           refusal == null
               ? replyEvent('answer', {'key': key})

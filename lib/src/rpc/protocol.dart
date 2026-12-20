@@ -59,13 +59,17 @@ final class InterruptCommand extends Command {
 /// `answer {key, text}`.
 final class AnswerCommand extends Command {
   /// Creates the command.
-  const AnswerCommand(this.key, this.text);
+  const AnswerCommand(this.key, this.text, {this.prefix});
 
   /// The call key of the open prompt.
   final String key;
 
   /// The answer.
   final String text;
+
+  /// With `allow-session` for a command grant, how many words of the argv
+  /// the grant covers; null when the answer gave none.
+  final int? prefix;
 }
 
 /// `status {id}`.
@@ -121,7 +125,13 @@ Command parseCommand(String line) {
       if (text is! String) {
         throw const ProtocolError('malformed answer: text must be a string');
       }
-      return AnswerCommand(key, text);
+      final prefix = decoded['prefix'];
+      if (prefix != null && (prefix is! int || prefix < 1)) {
+        throw const ProtocolError(
+          'malformed answer: prefix must be a positive integer',
+        );
+      }
+      return AnswerCommand(key, text, prefix: prefix as int?);
     case 'status':
       return StatusCommand(_requestIdOf(decoded, 'status'));
     default:
