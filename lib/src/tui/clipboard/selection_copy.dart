@@ -100,8 +100,7 @@ final class TranscriptCopySource implements CopySource {
     final shown = transcript.loader.shown(UnitKey.tail(handle));
     if (shown == null) return null;
     return {
-      for (final MapEntry(:key, :value) in shown.lines.entries)
-        key: value.text,
+      for (final MapEntry(:key, :value) in shown.lines.entries) key: value.text,
     };
   }
 
