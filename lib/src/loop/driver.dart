@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
+import '../config/effort.dart';
 import '../config/user_config.dart';
 import '../provider/provider.dart';
 import '../provider/chatgpt_request.dart';
@@ -26,6 +27,7 @@ import 'compaction_state.dart';
 import 'instructions.dart';
 import 'request_builder.dart';
 import 'retry.dart';
+import 'selection.dart';
 import 'sensorium.dart';
 
 /// The most steps one exchange runs (design D10).
@@ -161,6 +163,8 @@ final class DriverSeams {
   final Future<void> Function(Duration delay)? sleep;
 }
 
+const String _staleAdmission = 'stale';
+
 /// Drives the exchanges of one session, one at a time.
 ///
 /// Every writer operation of the driver passes the runtime's [WriteGate]
@@ -176,28 +180,17 @@ final class ExchangeDriver {
     required this.writer,
     required this.runtime,
     required this.provider,
-    required this.model,
+    required String model,
     int? contextWindow,
     DateTime Function()? clock,
     this._onRequestCaptured,
     this.retryPolicy = const BoundedRetry(),
     this.seams = const DriverSeams(),
     this.childRole,
-    this.effort,
-  }) : capacity = runtime.config.resolveCapacity(
-         provider.id,
-         'chatgpt-account',
-         model,
-         backendContextWindow: contextWindow,
-       ),
-       contextWindow = runtime.config
-           .resolveCapacity(
-             provider.id,
-             'chatgpt-account',
-             model,
-             backendContextWindow: contextWindow,
-           )
-           .contextWindow,
+    String? effort,
+    this.models = const [],
+  }) : selection = EngineSelection(model: model, effort: effort),
+       _startWindow = (model, contextWindow),
        _clock = clock ?? DateTime.now;
 
   /// The session writer.
@@ -209,17 +202,45 @@ final class ExchangeDriver {
   /// The model provider.
   final ModelProvider provider;
 
-  /// The model slug sent in requests.
-  final String model;
+  /// The models the backend listed, which `select` may choose from. Empty
+  /// means only the startup model.
+  final List<ModelInfo> models;
 
-  /// The selected reasoning effort, or null for provider default.
-  final String? effort;
+  /// The engine's current selection (design D11).
+  final EngineSelection selection;
+
+  /// The startup model and the backend window passed with it.
+  final (String, int?) _startWindow;
+
+  /// The running exchange's copy of the selection, or null when idle.
+  ExchangeSelection? _running;
+
+  ExchangeSelection get _active => _running ?? selection.snapshot;
+
+  /// The model slug sent in requests: the running exchange's, else the
+  /// current selection's.
+  String get model => _active.model;
+
+  /// The reasoning effort of the running exchange, else the current
+  /// selection's; null for the provider default.
+  String? get effort => _active.effort;
 
   /// The context window in tokens, or null when unknown.
-  final int? contextWindow;
+  int? get contextWindow => capacity.contextWindow;
 
   /// The effective route capacity and its distinct raw metadata/provenance.
-  final RouteCapacity capacity;
+  RouteCapacity get capacity => capacityFor(model);
+
+  /// The effective capacity of [model] on this route: the user's
+  /// configuration, else the backend's metadata (ADR 0015).
+  RouteCapacity capacityFor(String model) => runtime.config.resolveCapacity(
+    provider.id,
+    'chatgpt-account',
+    model,
+    backendContextWindow: model == _startWindow.$1
+        ? _startWindow.$2
+        : models.where((m) => m.id == model).firstOrNull?.contextWindow,
+  );
 
   /// Decides whether a failed request is sent again.
   final RetryPolicy retryPolicy;
@@ -233,69 +254,107 @@ final class ExchangeDriver {
   final DateTime Function() _clock;
   final Future<void> Function()? _onRequestCaptured;
   late final VcsCollector _vcsCollector = VcsCollector(trust: runtime.vcsTrust);
-  late final RequestBuilder _builder = RequestBuilder(
-    sessionDir: writer.sessionDir,
-    model: model,
-    effort: effort,
-    providerId: provider.id,
-    nativeCompaction:
-        runtime.config
-                .effectiveCompaction(provider.id, 'chatgpt-account', model)
-                .strategy ==
-            CompactionStrategy.providerNative
-        ? NativeCompactionPolicy(
-            threshold: runtime.config
-                .effectiveCompaction(provider.id, 'chatgpt-account', model)
-                .threshold,
-          )
-        : null,
-    workspaceName: p.basename(runtime.workspace.path),
-    tools: runtime.specs,
-    estimateRequest: (request) => provider.estimate(request).tokens,
-    window: runtime.config
-        .resolveCapacity(
-          provider.id,
-          'chatgpt-account',
-          model,
-          backendContextWindow: contextWindow,
-        )
-        .contextWindow,
-    windowEstimated:
-        runtime.config
-            .resolveCapacity(
-              provider.id,
-              'chatgpt-account',
-              model,
-              backendContextWindow: contextWindow,
-            )
-            .source ==
-        'user-configured estimate',
-    sensoriumMaxTokens: runtime.config.sensorium.maxTokens,
-    compactionThreshold: runtime.config
-        .effectiveCompaction(provider.id, 'chatgpt-account', model)
-        .threshold,
-    legacyWindowIgnored:
-        runtime.config
-            .resolveCapacity(
-              provider.id,
-              'chatgpt-account',
-              model,
-              backendContextWindow: contextWindow,
-            )
-            .migrationNotice !=
-        null,
-    clock: _clock,
-    onCaptured: _onRequestCaptured,
-    workspacePerception: WorkspacePerception(
-      root: runtime.workspace.path,
-      observer: _vcsCollector,
-      mutations: runtime.mutations,
-      backend: runtime.config.vcs.backend,
-      deadline: Duration(
-        milliseconds: runtime.config.sensorium.collectorDeadlineMs,
+  final Map<ExchangeSelection, RequestBuilder> _builders = {};
+
+  RequestBuilder get _builder => _builderFor(_active);
+
+  RequestBuilder _builderFor(ExchangeSelection chosen) =>
+      _builders[chosen] ??= _newBuilder(chosen.model, chosen.effort);
+
+  RequestBuilder _newBuilder(String model, String? effort) {
+    final capacity = capacityFor(model);
+    final compaction = runtime.config.effectiveCompaction(
+      provider.id,
+      'chatgpt-account',
+      model,
+    );
+    return RequestBuilder(
+      sessionDir: writer.sessionDir,
+      model: model,
+      effort: effort,
+      providerId: provider.id,
+      nativeCompaction: compaction.strategy == CompactionStrategy.providerNative
+          ? NativeCompactionPolicy(threshold: compaction.threshold)
+          : null,
+      workspaceName: p.basename(runtime.workspace.path),
+      tools: runtime.specs,
+      estimateRequest: (request) => provider.estimate(request).tokens,
+      window: capacity.contextWindow,
+      windowEstimated: capacity.source == 'user-configured estimate',
+      sensoriumMaxTokens: runtime.config.sensorium.maxTokens,
+      compactionThreshold: compaction.threshold,
+      legacyWindowIgnored: capacity.migrationNotice != null,
+      clock: _clock,
+      onCaptured: _onRequestCaptured,
+      workspacePerception: WorkspacePerception(
+        root: runtime.workspace.path,
+        observer: _vcsCollector,
+        mutations: runtime.mutations,
+        backend: runtime.config.vcs.backend,
+        deadline: Duration(
+          milliseconds: runtime.config.sensorium.collectorDeadlineMs,
+        ),
       ),
-    ),
-  );
+    );
+  }
+
+  /// The model the selected compaction boundary of [tree] was made under,
+  /// when it is not [model]; null when there is no boundary or it matches.
+  String? compactedUnder(SessionTree tree, String model) {
+    final boundary = _builderFor(selection.snapshot).selectedBoundary(tree);
+    if (boundary == null) return null;
+    final step = tree.get(
+      SessionPath.parse('body/steps/${boundary.split(':').first}'),
+    );
+    if (step is! Map<String, Object?>) return null;
+    final lineage = step['lineage'];
+    final under = lineage is Map<String, Object?> && lineage['model'] is String
+        ? lineage['model']! as String
+        : step['model'] is String
+        ? step['model']! as String
+        : null;
+    return under == null || under == model ? null : under;
+  }
+
+  /// The refusal for running [model] on the committed history of [tree],
+  /// or null when it fits.
+  String? _modelRefusal(SessionTree tree, String model) {
+    final under = compactedUnder(tree, model);
+    return under == null
+        ? null
+        : 'cannot switch model: history is compacted under $under; '
+              'start a new session';
+  }
+
+  /// Changes the selection the next exchange admitted runs with (design
+  /// D11). An absent [model] keeps the model; [effort] applies only when
+  /// [setEffort] is true, and null selects the provider default.
+  SelectOutcome select({
+    String? model,
+    bool setEffort = false,
+    String? effort,
+  }) {
+    if (setEffort && effort != null && !isValidEffort(effort)) {
+      return SelectRefused('effort must be one of: ${effortValues.join(', ')}');
+    }
+    if (model != null && model != selection.model) {
+      if (_busy) {
+        return const SelectRefused('cannot switch model while a turn runs');
+      }
+      final listed = models.isEmpty
+          ? model == _startWindow.$1
+          : models.any((m) => m.id == model);
+      if (!listed) return SelectRefused('model $model is not available');
+      final refusal = _modelRefusal(writer.tree, model);
+      if (refusal != null) return SelectRefused(refusal);
+    } else if (model != null && _busy) {
+      return const SelectRefused('cannot switch model while a turn runs');
+    }
+    if (model != null) selection.model = model;
+    if (setEffort) selection.effort = effort;
+    selection.selection++;
+    return SelectAccepted(selection.snapshot, selection.selection);
+  }
 
   final StreamController<StreamDelta> _deltas = StreamController.broadcast(
     sync: true,
@@ -321,10 +380,18 @@ final class ExchangeDriver {
   ///
   /// This neither appends journal state nor makes provider requests. Opaque
   /// contents and raw server errors are never included in this projection.
+  ///
+  /// [chosen] is the selection the status is computed for; by default the
+  /// current one.
   Future<Map<String, Object?>> compactionStatus(
     SessionTree tree,
-    int turn,
-  ) async {
+    int turn, {
+    ExchangeSelection? chosen,
+  }) async {
+    final sel = chosen ?? selection.snapshot;
+    final model = sel.model;
+    final capacity = capacityFor(model);
+    final builder = _builderFor(sel);
     final (contextKey, value) = _contextSnapshot();
     tree = SessionTree.fromJson(tree.toJson());
     tree.apply(
@@ -335,20 +402,20 @@ final class ExchangeDriver {
         value: value,
       ),
     );
-    final lineage = _builder.requestLineage(tree, contextKey: contextKey);
+    final lineage = builder.requestLineage(tree, contextKey: contextKey);
     final policy = runtime.config.effectiveCompaction(
       provider.id,
       'chatgpt-account',
       model,
     );
-    final boundary = _builder.selectedBoundary(tree);
+    final boundary = builder.selectedBoundary(tree);
     final evidence = CompactionState.fold(tree, lineage, policy, boundary);
     final native = policy.strategy == CompactionStrategy.providerNative;
     BuiltRequest? built;
     var continuity = 'compatible';
     Map<String, Object?> perception = {'state': 'available'};
     try {
-      built = await _builder.build(
+      built = await builder.build(
         tree,
         turn: turn + 1,
         contextKey: contextKey,
@@ -518,6 +585,8 @@ final class ExchangeDriver {
       if (_busy) return const SubmitBusy();
       final current = writer.currentTurn;
       if (turn != current) return SubmitStale(current);
+      final refusal = _modelRefusal(writer.tree, selection.model);
+      if (refusal != null) return SubmitRefused(refusal);
       try {
         expanded = _expand(text);
       } on LoadFailure catch (e) {
@@ -526,10 +595,29 @@ final class ExchangeDriver {
       _busy = true;
     }
     final Admission admission;
+    final chosen = selection.snapshot;
     try {
-      admission = await _gated(() => writer.admit(id, fingerprint));
+      // The selection and the turn are checked again in the admission's own
+      // decision at the queue head (design D11): a rewind committed since
+      // the checks above is seen there.
+      admission = await _gated(
+        () => writer.admit(
+          id,
+          fingerprint,
+          check: known
+              ? null
+              : () =>
+                    _modelRefusal(writer.tree, chosen.model) ??
+                    (writer.currentTurn != turn ? _staleAdmission : null),
+        ),
+      );
     } on RequestCollision {
       return SubmitCollision(id);
+    } on AdmissionRefused catch (e) {
+      _busy = false;
+      return e.reason == _staleAdmission
+          ? SubmitStale(writer.currentTurn)
+          : SubmitRefused(e.reason);
     } on Object {
       if (!known) _busy = false;
       rethrow;
@@ -539,9 +627,11 @@ final class ExchangeDriver {
       return SubmitDuplicate(admission.state, admission.node ?? const {});
     }
     final first = writer.currentTurn + 1;
+    _running = chosen;
     final done = _exchange(id, expanded, first).whenComplete(() {
       _busy = false;
       _token = null;
+      _running = null;
     });
     done.ignore();
     return SubmitAdmitted(_exchangeKey(first), done);
@@ -1031,7 +1121,12 @@ final class ExchangeDriver {
     required int stepTurn,
   }) async {
     try {
-      await runtime.run(call, cancel: token, stepTurn: stepTurn);
+      await runtime.run(
+        call,
+        cancel: token,
+        stepTurn: stepTurn,
+        selection: _active,
+      );
       return null;
     } on Object catch (e) {
       return e;

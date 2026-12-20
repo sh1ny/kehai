@@ -888,7 +888,14 @@ void main() {
             'encrypted_content': 'secret',
           },
         },
-      ], model: 'other');
+      ]);
+      // A mismatch other than the model still refuses; one on the model
+      // alone leaves the reasoning item out (design D11).
+      await w.apply(
+        rec(2, 'body/steps/s-00000002', Op.merge, {
+          'lineage': {...lineage(), 'instructions': 'other'},
+        }),
+      );
       await expectLater(
         builder(w).build(w.tree, turn: 3),
         throwsA(predicate((e) => '$e'.contains('incompatible continuity'))),
@@ -934,7 +941,14 @@ void main() {
     'incompatible admission records current lineage and policy without sending',
     () async {
       final (w, store) = await fixture();
-      await step(w, 1, [cut('A')], model: 'other');
+      await step(w, 1, [cut('A')]);
+      // A boundary under another model refuses the submit itself (design
+      // D11); another lineage mismatch reaches the step and fails it.
+      await w.apply(
+        rec(1, 'body/steps/s-00000001', Op.merge, {
+          'lineage': {...lineage(), 'instructions': 'other'},
+        }),
+      );
       final runtime = await ToolRuntime.attach(
         w,
         store,

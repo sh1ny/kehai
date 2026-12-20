@@ -41,3 +41,16 @@ final class RequestCollision implements Exception {
   @override
   String toString() => 'RequestCollision: $message';
 }
+
+/// A new request refused by the caller's check in the admission's own
+/// decision; nothing was appended.
+final class AdmissionRefused implements Exception {
+  /// Creates the refusal with [reason].
+  const AdmissionRefused(this.reason);
+
+  /// Why the request was not admitted.
+  final String reason;
+
+  @override
+  String toString() => 'AdmissionRefused: $reason';
+}

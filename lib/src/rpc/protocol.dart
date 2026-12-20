@@ -81,6 +81,21 @@ final class StatusCommand extends Command {
   final String id;
 }
 
+/// `select`: change the model and effort of the next exchange (design D11).
+final class SelectCommand extends Command {
+  /// Creates the command.
+  const SelectCommand({this.model, this.setEffort = false, this.effort});
+
+  /// The model to select, or null to keep the current one.
+  final String? model;
+
+  /// Whether the command carried `effort`.
+  final bool setEffort;
+
+  /// The effort to select when [setEffort]; null is the provider default.
+  final String? effort;
+}
+
 /// Parses one input [line] into a command.
 ///
 /// Throws a [ProtocolError] naming the problem for invalid JSON, a value that
@@ -134,6 +149,26 @@ Command parseCommand(String line) {
       return AnswerCommand(key, text, prefix: prefix as int?);
     case 'status':
       return StatusCommand(_requestIdOf(decoded, 'status'));
+    case 'select':
+      final model = decoded['model'];
+      if (model != null && (model is! String || model.isEmpty)) {
+        throw const ProtocolError(
+          'malformed select: model must be a non-empty string',
+          to: 'select',
+        );
+      }
+      final effort = decoded['effort'];
+      if (effort != null && effort is! String) {
+        throw const ProtocolError(
+          'malformed select: effort must be a string or null',
+          to: 'select',
+        );
+      }
+      return SelectCommand(
+        model: model as String?,
+        setEffort: decoded.containsKey('effort'),
+        effort: effort as String?,
+      );
     default:
       throw ProtocolError('unknown command ${_shown(type)}');
   }
@@ -187,7 +222,14 @@ Map<String, Object?> snapshotEvent({
   required int offset,
   required int turn,
   required Map<String, Object?> tree,
-}) => {'type': 'snapshot', 'offset': offset, 'turn': turn, 'tree': tree};
+  int? selection,
+}) => {
+  'type': 'snapshot',
+  'offset': offset,
+  'turn': turn,
+  'selection': ?selection,
+  'tree': tree,
+};
 
 /// `update`: one committed record at its log offset.
 Map<String, Object?> updateEvent(int offset, Map<String, Object?> record) => {

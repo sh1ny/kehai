@@ -152,12 +152,23 @@ Future<RpcRig> rpcRig(
   Map<String, String>? environment,
   bool? posixShell,
   ShellDetection? shell,
+  List<ModelInfo> models = const [],
+  String? effort,
+  IOSink Function(IOSink sink)? output,
+  void Function(HookedIo io)? hooked,
 }) async {
   final root = await tempDir();
   final ws = workspace ?? (Directory(p.join(root.path, 'ws'))..createSync());
-  final writer = resumeSession != null
-      ? await SessionWriter.open(resumeSession)
-      : await SessionWriter.create(Directory(p.join(root.path, 's')));
+  final SessionWriter writer;
+  if (resumeSession != null) {
+    writer = await SessionWriter.open(resumeSession);
+  } else if (hooked != null) {
+    final (created, io) = await createHooked(Directory(p.join(root.path, 's')));
+    hooked(io);
+    writer = created;
+  } else {
+    writer = await SessionWriter.create(Directory(p.join(root.path, 's')));
+  }
   for (var turn = 1; turn <= seedTurn; turn++) {
     await writer.apply(
       rec(turn, 'body/exchanges/x-seed$turn', Op.set, {'state': 'done'}),
@@ -174,6 +185,7 @@ Future<RpcRig> rpcRig(
     kehaiHome: kehaiHome ? home : null,
     answerer: answerer,
     model: model,
+    effort: effort,
     config: config,
     vcsTrust: vcsTrust,
     grants: grants,
@@ -188,6 +200,8 @@ Future<RpcRig> rpcRig(
     model: model ?? 'gpt-5.5',
     contextWindow: backendWindow,
     clock: () => DateTime(2026, 10, 30, 9, 5),
+    models: models,
+    effort: effort,
   );
   final input = StreamController<List<int>>();
   final out = StreamController<List<int>>();
@@ -197,7 +211,7 @@ Future<RpcRig> rpcRig(
     driver: driver,
     answerer: answerer,
     input: input.stream,
-    output: IOSink(out),
+    output: output?.call(IOSink(out)) ?? IOSink(out),
     hello: HelloInfo(
       session: p.basename(writer.sessionDir.path),
       workspace: ws.path,

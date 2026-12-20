@@ -38,10 +38,10 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | context-compaction → Native boundary and lineage | Two compaction items | `test/loop/compaction_test.dart` | context-compaction: Two compaction items | green |
 | context-compaction → Native boundary and lineage | Rewind across boundary | `test/loop/compaction_test.dart` | context-compaction: Rewind across boundary | green |
 | context-compaction → Native boundary and lineage | Changed model or instructions | `test/loop/compaction_test.dart` | context-compaction: Changed model or instructions | green |
-| context-compaction → Native boundary and lineage | Suffix reasoning from another model | `test/loop/compaction/native_boundary_and_lineage_test.dart` | Suffix reasoning from another model | red |
-| context-compaction → Preserved state and safe absence | Replay and fork after compaction | `test/loop/compaction/preserved_state_and_safe_absence_test.dart` | Replay and fork after compaction | red |
+| context-compaction → Native boundary and lineage | Suffix reasoning from another model | `test/loop/compaction/native_boundary_and_lineage_test.dart` | Suffix reasoning from another model | green |
+| context-compaction → Preserved state and safe absence | Replay and fork after compaction | `test/loop/compaction/preserved_state_and_safe_absence_test.dart` | Replay and fork after compaction | green |
 | context-compaction → Preserved state and safe absence | Unsupported policy stays explicit | `test/loop/compaction_test.dart` | context-compaction: Unsupported policy stays explicit | green |
-| context-compaction → Preserved state and safe absence | Mixed lineage history | `test/loop/compaction/preserved_state_and_safe_absence_test.dart` | Mixed lineage history | red |
+| context-compaction → Preserved state and safe absence | Mixed lineage history | `test/loop/compaction/preserved_state_and_safe_absence_test.dart` | Mixed lineage history | green |
 | engine-rpc → Additive v1 fields in hello | Hello fields | `test/rpc/additive_v1_fields_in_hello_test.dart` | Hello fields | red |
 | engine-rpc → Additive v1 fields in hello | Line client ignores new fields | `test/rpc/additive_v1_fields_in_hello_test.dart` | Line client ignores new fields | red |
 | engine-rpc → Permission prompts carry their choices | Prefix grant offered | `test/rpc/permission_prompts_carry_their_choices_test.dart` | Prefix grant offered | green |
@@ -54,24 +54,24 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | engine-rpc → Answer with a grant scope | Prefix answer | `test/rpc/answer_with_a_grant_scope_test.dart` | Prefix answer | green |
 | engine-rpc → Answer with a grant scope | Whole-command answer is exact | `test/rpc/answer_with_a_grant_scope_test.dart` | Whole-command answer is exact | green |
 | engine-rpc → Answer with a grant scope | Prefix too long | `test/rpc/answer_with_a_grant_scope_test.dart` | Prefix too long | green |
-| engine-rpc → Child models after a switch | Three roles after a switch | `test/rpc/child_models_after_a_switch_test.dart` | Three roles after a switch | red |
-| engine-rpc → Select model and effort | Select while idle | `test/rpc/select_model_and_effort_test.dart` | Select while idle | red |
-| engine-rpc → Select model and effort | Unknown model | `test/rpc/select_model_and_effort_test.dart` | Unknown model | red |
-| engine-rpc → Selection while a turn runs | Model switch while a turn runs | `test/rpc/selection_while_a_turn_runs_test.dart` | Model switch while a turn runs | red |
-| engine-rpc → Selection while a turn runs | Effort while a turn runs | `test/rpc/selection_while_a_turn_runs_test.dart` | Effort while a turn runs | red |
-| engine-rpc → Model switch checks | Select a model | `test/rpc/model_switch_checks_test.dart` | Select a model | red |
-| engine-rpc → Model switch checks | Compacted under another model | `test/rpc/model_switch_checks_test.dart` | Compacted under another model | red |
-| engine-rpc → Selection checked at submit | Submit after a rewind invalidates a switch | `test/rpc/selection_checked_at_submit_test.dart` | Submit after a rewind invalidates a switch | red |
-| engine-rpc → Selection checked at submit | Rewind committing while a submit checks | `test/rpc/selection_checked_at_submit_test.dart` | Rewind committing while a submit checks | red |
-| engine-rpc → Selection checked at submit | Rewind leaves a compatible boundary | `test/rpc/selection_checked_at_submit_test.dart` | Rewind leaves a compatible boundary | red |
-| engine-rpc → Status names its selection | Switch accepted before the exchange ends | `test/rpc/status_names_its_selection_test.dart` | Switch accepted before the exchange ends | red |
-| engine-rpc → Status names its selection | Switch accepted while a status is being written | `test/rpc/status_names_its_selection_test.dart` | Switch accepted while a status is being written | red |
-| engine-rpc → Status names its selection | Two statuses for one selection | `test/rpc/status_names_its_selection_test.dart` | Two statuses for one selection | red |
-| engine-rpc → Status names its selection | Commit between a status and a replacement snapshot | `test/rpc/status_names_its_selection_test.dart` | Commit between a status and a replacement snapshot | red |
-| engine-rpc → Status names its selection | Selection changes while an exchange-end status waits in the pump | `test/rpc/status_names_its_selection_test.dart` | Selection changes while an exchange-end status waits in the pump | red |
-| engine-rpc → Status names its selection | Exchange-end status discarded before materialization | `test/rpc/status_names_its_selection_test.dart` | Exchange-end status discarded before materialization | red |
-| engine-rpc → Reasoning items across a model switch | Earlier reasoning under another model | `test/rpc/reasoning_items_across_a_model_switch_test.dart` | Earlier reasoning under another model | red |
-| engine-rpc → Reasoning items across a model switch | Model switch after an instruction change | `test/rpc/reasoning_items_across_a_model_switch_test.dart` | Model switch after an instruction change | red |
+| engine-rpc → Child models after a switch | Three roles after a switch | `test/rpc/child_models_after_a_switch_test.dart` | Three roles after a switch | green |
+| engine-rpc → Select model and effort | Select while idle | `test/rpc/select_model_and_effort_test.dart` | Select while idle | green |
+| engine-rpc → Select model and effort | Unknown model | `test/rpc/select_model_and_effort_test.dart` | Unknown model | green |
+| engine-rpc → Selection while a turn runs | Model switch while a turn runs | `test/rpc/selection_while_a_turn_runs_test.dart` | Model switch while a turn runs | green |
+| engine-rpc → Selection while a turn runs | Effort while a turn runs | `test/rpc/selection_while_a_turn_runs_test.dart` | Effort while a turn runs | green |
+| engine-rpc → Model switch checks | Select a model | `test/rpc/model_switch_checks_test.dart` | Select a model | green |
+| engine-rpc → Model switch checks | Compacted under another model | `test/rpc/model_switch_checks_test.dart` | Compacted under another model | green |
+| engine-rpc → Selection checked at submit | Submit after a rewind invalidates a switch | `test/rpc/selection_checked_at_submit_test.dart` | Submit after a rewind invalidates a switch | green |
+| engine-rpc → Selection checked at submit | Rewind committing while a submit checks | `test/rpc/selection_checked_at_submit_test.dart` | Rewind committing while a submit checks | green |
+| engine-rpc → Selection checked at submit | Rewind leaves a compatible boundary | `test/rpc/selection_checked_at_submit_test.dart` | Rewind leaves a compatible boundary | green |
+| engine-rpc → Status names its selection | Switch accepted before the exchange ends | `test/rpc/status_names_its_selection_test.dart` | Switch accepted before the exchange ends | green |
+| engine-rpc → Status names its selection | Switch accepted while a status is being written | `test/rpc/status_names_its_selection_test.dart` | Switch accepted while a status is being written | green |
+| engine-rpc → Status names its selection | Two statuses for one selection | `test/rpc/status_names_its_selection_test.dart` | Two statuses for one selection | green |
+| engine-rpc → Status names its selection | Commit between a status and a replacement snapshot | `test/rpc/status_names_its_selection_test.dart` | Commit between a status and a replacement snapshot | green |
+| engine-rpc → Status names its selection | Selection changes while an exchange-end status waits in the pump | `test/rpc/status_names_its_selection_test.dart` | Selection changes while an exchange-end status waits in the pump | green |
+| engine-rpc → Status names its selection | Exchange-end status discarded before materialization | `test/rpc/status_names_its_selection_test.dart` | Exchange-end status discarded before materialization | green |
+| engine-rpc → Reasoning items across a model switch | Earlier reasoning under another model | `test/rpc/reasoning_items_across_a_model_switch_test.dart` | Earlier reasoning under another model | green |
+| engine-rpc → Reasoning items across a model switch | Model switch after an instruction change | `test/rpc/reasoning_items_across_a_model_switch_test.dart` | Model switch after an instruction change | green |
 | engine-rpc → Steer command | Steer reply | `test/rpc/steer_command_test.dart` | Steer reply | red |
 | engine-rpc → Steer command | Steer for an exchange that stopped | `test/rpc/steer_command_test.dart` | Steer for an exchange that stopped | red |
 | engine-rpc → Steer command | Admission refused by a closed writer | `test/rpc/steer_command_test.dart` | Admission refused by a closed writer | red |
@@ -185,14 +185,14 @@ Every `#### Scenario:` in the change's specs, one row each (931 rows). New or ch
 | reasoning-effort → Effort precedence and default | Config alone | `test/cli/effort_test.dart` | config effort reaches request without flag | green |
 | reasoning-effort → Effort precedence and default | Resume without selection | `test/cli/effort_test.dart` | resume without effort does not inherit historical selection | green |
 | reasoning-effort → Effort precedence and default | Explicit none | `test/cli/effort_test.dart` | explicit none reaches wire rather than omission | green |
-| reasoning-effort → Effort precedence and default | Select between exchanges | `test/loop/effort/effort_precedence_and_default_test.dart` | Select between exchanges | red |
-| reasoning-effort → Effort precedence and default | Select is not carried across a restart | `test/loop/effort/effort_precedence_and_default_test.dart` | Select is not carried across a restart | red |
+| reasoning-effort → Effort precedence and default | Select between exchanges | `test/loop/effort/effort_precedence_and_default_test.dart` | Select between exchanges | green |
+| reasoning-effort → Effort precedence and default | Select is not carried across a restart | `test/loop/effort/effort_precedence_and_default_test.dart` | Select is not carried across a restart | green |
 | reasoning-effort → Consistent effort on requests | Tool round and safe retry | `test/loop/driver_test.dart` | tool follow-up and permitted retry keep selected effort | green |
 | reasoning-effort → Consistent effort on requests | Backend rejects selected effort | `test/loop/driver_test.dart` | invalid request for effort fails without downgrade or resend | green |
-| reasoning-effort → Consistent effort on requests | Select during an exchange | `test/loop/effort/consistent_effort_on_requests_test.dart` | Select during an exchange | red |
+| reasoning-effort → Consistent effort on requests | Select during an exchange | `test/loop/effort/consistent_effort_on_requests_test.dart` | Select during an exchange | green |
 | reasoning-effort → Internal agents inherit effort | Parent override reaches reviewer | `test/jobs/agent_effort_test.dart` | reviewer child inherits parent override across role model selection | green |
 | reasoning-effort → Internal agents inherit effort | Config changes before launch | `test/jobs/agent_effort_test.dart` | child inherits provider default despite edited config | green |
-| reasoning-effort → Internal agents inherit effort | Select before a launch in the same exchange | `test/loop/effort/internal_agents_inherit_effort_test.dart` | Select before a launch in the same exchange | red |
+| reasoning-effort → Internal agents inherit effort | Select before a launch in the same exchange | `test/loop/effort/internal_agents_inherit_effort_test.dart` | Select before a launch in the same exchange | green |
 | result-store → Immutable full-result bytes | Large result stored whole | `test/results/result_store_test.dart` | 50 MiB result stored whole with backpressure | green |
 | result-store → Immutable full-result bytes | Producer fails after emitting output | `test/results/result_store_test.dart` | producer failure finalizes the accepted prefix | green |
 | result-store → Immutable full-result bytes | Storage fails during write | `test/results/result_store_test.dart` | storage failure returns no descriptor and names the temp file | green |
@@ -1066,31 +1066,31 @@ Each run uses the probe from group 2 on the named terminal at S-A (100×30) and 
 
 ## 5. Engine: live model and effort selection
 
-- [ ] 5.1 Write failing tests in `test/loop/compaction/native_boundary_and_lineage_test.dart` for context-compaction → "Native boundary and lineage" (1 row: Suffix reasoning from another model); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.2 Implement "Native boundary and lineage"; verify `dart test test/loop/compaction/native_boundary_and_lineage_test.dart` passes and flip its row to green.
-- [ ] 5.3 Write failing tests in `test/loop/compaction/preserved_state_and_safe_absence_test.dart` for context-compaction → "Preserved state and safe absence" (2 rows: Replay and fork after compaction; Mixed lineage history); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.4 Implement "Preserved state and safe absence"; verify `dart test test/loop/compaction/preserved_state_and_safe_absence_test.dart` passes and flip its 2 rows to green.
-- [ ] 5.5 Write failing tests in `test/loop/effort/effort_precedence_and_default_test.dart` for reasoning-effort → "Effort precedence and default" (2 rows: Select between exchanges; Select is not carried across a restart); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.6 Implement "Effort precedence and default"; verify `dart test test/loop/effort/effort_precedence_and_default_test.dart` passes and flip its 2 rows to green.
-- [ ] 5.7 Write failing tests in `test/loop/effort/consistent_effort_on_requests_test.dart` for reasoning-effort → "Consistent effort on requests" (1 row: Select during an exchange); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.8 Implement "Consistent effort on requests"; verify `dart test test/loop/effort/consistent_effort_on_requests_test.dart` passes and flip its row to green.
-- [ ] 5.9 Write failing tests in `test/loop/effort/internal_agents_inherit_effort_test.dart` for reasoning-effort → "Internal agents inherit effort" (1 row: Select before a launch in the same exchange); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.10 Implement "Internal agents inherit effort"; verify `dart test test/loop/effort/internal_agents_inherit_effort_test.dart` passes and flip its row to green.
-- [ ] 5.11 Write failing tests in `test/rpc/child_models_after_a_switch_test.dart` for engine-rpc → "Child models after a switch" (1 row: Three roles after a switch); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.12 Implement "Child models after a switch"; verify `dart test test/rpc/child_models_after_a_switch_test.dart` passes and flip its row to green.
-- [ ] 5.13 Write failing tests in `test/rpc/select_model_and_effort_test.dart` for engine-rpc → "Select model and effort" (2 rows: Select while idle; Unknown model); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.14 Implement "Select model and effort"; verify `dart test test/rpc/select_model_and_effort_test.dart` passes and flip its 2 rows to green.
-- [ ] 5.15 Write failing tests in `test/rpc/selection_while_a_turn_runs_test.dart` for engine-rpc → "Selection while a turn runs" (2 rows: Model switch while a turn runs; Effort while a turn runs); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.16 Implement "Selection while a turn runs"; verify `dart test test/rpc/selection_while_a_turn_runs_test.dart` passes and flip its 2 rows to green.
-- [ ] 5.17 Write failing tests in `test/rpc/model_switch_checks_test.dart` for engine-rpc → "Model switch checks" (2 rows: Select a model; Compacted under another model); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.18 Implement "Model switch checks"; verify `dart test test/rpc/model_switch_checks_test.dart` passes and flip its 2 rows to green.
-- [ ] 5.19 Write failing tests in `test/rpc/selection_checked_at_submit_test.dart` for engine-rpc → "Selection checked at submit" (3 rows: Submit after a rewind invalidates a switch; Rewind committing while a submit checks; Rewind leaves a compatible boundary); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.20 Implement "Selection checked at submit"; verify `dart test test/rpc/selection_checked_at_submit_test.dart` passes and flip its 3 rows to green.
-- [ ] 5.21 Write failing tests in `test/rpc/status_names_its_selection_test.dart` for engine-rpc → "Status names its selection" (6 rows: Switch accepted before the exchange ends; Switch accepted while a status is being written; Two statuses for one selection; Commit between a status and a replacement snapshot; Selection changes while an exchange-end status waits in the pump; Exchange-end status discarded before materialization); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.22 Implement "Status names its selection"; verify `dart test test/rpc/status_names_its_selection_test.dart` passes and flip its 6 rows to green.
-- [ ] 5.23 Write failing tests in `test/rpc/reasoning_items_across_a_model_switch_test.dart` for engine-rpc → "Reasoning items across a model switch" (2 rows: Earlier reasoning under another model; Model switch after an instruction change); run that file alone and confirm each fails for the missing behaviour, not a setup error.
-- [ ] 5.24 Implement "Reasoning items across a model switch"; verify `dart test test/rpc/reasoning_items_across_a_model_switch_test.dart` passes and flip its 2 rows to green.
-- [ ] 5.25 Re-run the existing tests of the 12 unchanged scenarios this group carries (Two compaction items, Rewind across boundary, Changed model or instructions, Unsupported policy stays explicit, Flag overrides config, Config alone, Resume without selection, Explicit none, Tool round and safe retry, Backend rejects selected effort, Parent override reaches reviewer, Config changes before launch): `dart test test/cli/effort_test.dart test/jobs/agent_effort_test.dart test/loop/compaction_test.dart test/loop/driver_test.dart` stays green.
+- [x] 5.1 Write failing tests in `test/loop/compaction/native_boundary_and_lineage_test.dart` for context-compaction → "Native boundary and lineage" (1 row: Suffix reasoning from another model); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.2 Implement "Native boundary and lineage"; verify `dart test test/loop/compaction/native_boundary_and_lineage_test.dart` passes and flip its row to green.
+- [x] 5.3 Write failing tests in `test/loop/compaction/preserved_state_and_safe_absence_test.dart` for context-compaction → "Preserved state and safe absence" (2 rows: Replay and fork after compaction; Mixed lineage history); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.4 Implement "Preserved state and safe absence"; verify `dart test test/loop/compaction/preserved_state_and_safe_absence_test.dart` passes and flip its 2 rows to green.
+- [x] 5.5 Write failing tests in `test/loop/effort/effort_precedence_and_default_test.dart` for reasoning-effort → "Effort precedence and default" (2 rows: Select between exchanges; Select is not carried across a restart); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.6 Implement "Effort precedence and default"; verify `dart test test/loop/effort/effort_precedence_and_default_test.dart` passes and flip its 2 rows to green.
+- [x] 5.7 Write failing tests in `test/loop/effort/consistent_effort_on_requests_test.dart` for reasoning-effort → "Consistent effort on requests" (1 row: Select during an exchange); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.8 Implement "Consistent effort on requests"; verify `dart test test/loop/effort/consistent_effort_on_requests_test.dart` passes and flip its row to green.
+- [x] 5.9 Write failing tests in `test/loop/effort/internal_agents_inherit_effort_test.dart` for reasoning-effort → "Internal agents inherit effort" (1 row: Select before a launch in the same exchange); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.10 Implement "Internal agents inherit effort"; verify `dart test test/loop/effort/internal_agents_inherit_effort_test.dart` passes and flip its row to green.
+- [x] 5.11 Write failing tests in `test/rpc/child_models_after_a_switch_test.dart` for engine-rpc → "Child models after a switch" (1 row: Three roles after a switch); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.12 Implement "Child models after a switch"; verify `dart test test/rpc/child_models_after_a_switch_test.dart` passes and flip its row to green.
+- [x] 5.13 Write failing tests in `test/rpc/select_model_and_effort_test.dart` for engine-rpc → "Select model and effort" (2 rows: Select while idle; Unknown model); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.14 Implement "Select model and effort"; verify `dart test test/rpc/select_model_and_effort_test.dart` passes and flip its 2 rows to green.
+- [x] 5.15 Write failing tests in `test/rpc/selection_while_a_turn_runs_test.dart` for engine-rpc → "Selection while a turn runs" (2 rows: Model switch while a turn runs; Effort while a turn runs); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.16 Implement "Selection while a turn runs"; verify `dart test test/rpc/selection_while_a_turn_runs_test.dart` passes and flip its 2 rows to green.
+- [x] 5.17 Write failing tests in `test/rpc/model_switch_checks_test.dart` for engine-rpc → "Model switch checks" (2 rows: Select a model; Compacted under another model); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.18 Implement "Model switch checks"; verify `dart test test/rpc/model_switch_checks_test.dart` passes and flip its 2 rows to green.
+- [x] 5.19 Write failing tests in `test/rpc/selection_checked_at_submit_test.dart` for engine-rpc → "Selection checked at submit" (3 rows: Submit after a rewind invalidates a switch; Rewind committing while a submit checks; Rewind leaves a compatible boundary); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.20 Implement "Selection checked at submit"; verify `dart test test/rpc/selection_checked_at_submit_test.dart` passes and flip its 3 rows to green.
+- [x] 5.21 Write failing tests in `test/rpc/status_names_its_selection_test.dart` for engine-rpc → "Status names its selection" (6 rows: Switch accepted before the exchange ends; Switch accepted while a status is being written; Two statuses for one selection; Commit between a status and a replacement snapshot; Selection changes while an exchange-end status waits in the pump; Exchange-end status discarded before materialization); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.22 Implement "Status names its selection"; verify `dart test test/rpc/status_names_its_selection_test.dart` passes and flip its 6 rows to green.
+- [x] 5.23 Write failing tests in `test/rpc/reasoning_items_across_a_model_switch_test.dart` for engine-rpc → "Reasoning items across a model switch" (2 rows: Earlier reasoning under another model; Model switch after an instruction change); run that file alone and confirm each fails for the missing behaviour, not a setup error.
+- [x] 5.24 Implement "Reasoning items across a model switch"; verify `dart test test/rpc/reasoning_items_across_a_model_switch_test.dart` passes and flip its 2 rows to green.
+- [x] 5.25 Re-run the existing tests of the 12 unchanged scenarios this group carries (Two compaction items, Rewind across boundary, Changed model or instructions, Unsupported policy stays explicit, Flag overrides config, Config alone, Resume without selection, Explicit none, Tool round and safe retry, Backend rejects selected effort, Parent override reaches reviewer, Config changes before launch): `dart test test/cli/effort_test.dart test/jobs/agent_effort_test.dart test/loop/compaction_test.dart test/loop/driver_test.dart` stays green.
 
 ## 6. Engine: turn steering
 

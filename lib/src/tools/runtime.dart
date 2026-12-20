@@ -55,6 +55,7 @@ import 'schema.dart';
 import 'search.dart';
 import 'scratch.dart';
 import 'skill.dart';
+import '../loop/selection.dart';
 import 'mutation_runs.dart';
 import 'tool.dart';
 import 'write.dart';
@@ -464,12 +465,14 @@ final class ToolRuntime {
     ToolCall call, {
     CancelToken? cancel,
     int? stepTurn,
+    ExchangeSelection? selection,
   }) async {
     _ensureUsable();
     final live = _Live(
       call,
       callKey(call.callId),
       stepTurn: _linkedStepTurn(call, stepTurn),
+      selection: selection,
     );
     if (_live.containsKey(live.key)) {
       throw StateError('call id ${call.callId} is already running');
@@ -838,8 +841,8 @@ final class ToolRuntime {
       permission: permission,
       grantStart: ticket?.start,
       capacity: () => _capacityOf(live),
-      model: model,
-      effort: effort,
+      model: live.selection?.model ?? model,
+      effort: live.selection == null ? effort : live.selection!.effort,
       yolo: yolo,
       mutation: mutationRun == null
           ? null
@@ -1643,9 +1646,12 @@ final class _StoreEnded extends _Step {
 
 /// The runtime's state for one live call.
 final class _Live {
-  _Live(this.call, this.key, {required this.stepTurn})
+  _Live(this.call, this.key, {required this.stepTurn, this.selection})
     : attempt = _newAttempt();
 
+  /// The selection of the exchange that made the call (design D11), or null
+  /// outside an exchange.
+  final ExchangeSelection? selection;
   final ToolCall call;
   final String key;
   final int? stepTurn;

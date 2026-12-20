@@ -567,6 +567,26 @@ final class RequestBuilder {
         }
       }
     }
+    // A reasoning item of a step recorded under another model is left out,
+    // whatever else in its lineage differs (design D11); its messages, calls
+    // and outputs stay. With no boundary that is any step whose provider,
+    // route or model differs; at or after a boundary, one whose model
+    // differs on the same provider and route. A step with no recorded model
+    // counts as differing.
+    bool otherModel(Map<String, Object?> step) {
+      final recorded = step['lineage'];
+      final stepLineage = recorded is Map<String, Object?> ? recorded : null;
+      final stepModel = stepLineage?['model'] ?? step['model'];
+      final sameRoute =
+          stepLineage == null ||
+          (stepLineage['provider'] == lineage['provider'] &&
+              stepLineage['route'] == lineage['route']);
+      if (boundary == null) {
+        return stepModel == null || stepModel != lineage['model'] || !sameRoute;
+      }
+      return stepLineage != null && sameRoute && stepModel != lineage['model'];
+    }
+
     // Validate the selected boundary and all opaque suffix metadata before
     // composing any result. An older compatible cut is never a fallback.
     var inSuffix = false;
@@ -578,6 +598,7 @@ final class RequestBuilder {
       if (!inSuffix) continue;
       for (var i = key == cutStep ? cutIndex : 0; i < output.length; i++) {
         final entry = output[i] as Map<String, Object?>;
+        if (entry['type'] == 'reasoning' && otherModel(step)) continue;
         if ((entry['type'] == 'compaction' || entry['type'] == 'reasoning') &&
             !_same(step['lineage'], lineage) &&
             (boundary != null || step['lineage'] != null)) {
@@ -647,6 +668,8 @@ final class RequestBuilder {
                   ItemRole.response,
                 ),
               );
+            case 'reasoning' when otherModel(step):
+              continue;
             case 'reasoning':
             case 'compaction':
               final json = entry['item'];

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../loop/driver.dart';
+import '../loop/selection.dart';
 import '../session/errors.dart';
 import '../session/path.dart';
 import '../session/record.dart';
@@ -238,12 +239,19 @@ final class RpcServer {
     final offset = writer.committedLength;
     final turn = writer.currentTurn;
     final tree = writer.tree.toJson();
+    final counter = driver.selection.selection;
     final status = await driver.compactionStatus(
       SessionTree.fromJson(tree),
       turn,
+      chosen: driver.selection.snapshot,
     );
     return {
-      ...snapshotEvent(offset: offset, turn: turn, tree: tree),
+      ...snapshotEvent(
+        offset: offset,
+        turn: turn,
+        tree: tree,
+        selection: counter,
+      ),
       'compaction': status,
     };
   }
@@ -284,15 +292,24 @@ final class RpcServer {
           'failed',
           'cancelled',
         }.contains(value['state'])) {
+      // The selection, the offset, the turn and the tree are captured
+      // together when the pump materializes the status (design D11).
       _pump.sendMaterialized(() async {
         final offset = writer.committedLength;
         final turn = writer.currentTurn;
         final tree = SessionTree.fromJson(writer.tree.toJson());
+        final counter = driver.selection.selection;
+        final chosen = driver.selection.snapshot;
         return {
           'type': 'compaction_status',
           'offset': offset,
           'turn': turn,
-          'compaction': await driver.compactionStatus(tree, turn),
+          'selection': counter,
+          'compaction': await driver.compactionStatus(
+            tree,
+            turn,
+            chosen: chosen,
+          ),
         };
       }, droppable: true);
     }
@@ -346,6 +363,41 @@ final class RpcServer {
         );
       case StatusCommand(:final id):
         _status(id);
+      case SelectCommand(:final model, :final setEffort, :final effort):
+        _select(model, setEffort, effort);
+    }
+  }
+
+  /// Applies `select` at once; its reply carries the status of its own
+  /// selection, computed in the pump's serialized order, and no separate
+  /// status follows (design D11).
+  void _select(String? model, bool setEffort, String? effort) {
+    final outcome = driver.select(
+      model: model,
+      setEffort: setEffort,
+      effort: effort,
+    );
+    switch (outcome) {
+      case SelectRefused(:final message):
+        _pump.send(errorEvent(message, to: 'select'));
+      case SelectAccepted(:final snapshot, :final selection):
+        _pump.sendMaterialized(() async {
+          final offset = writer.committedLength;
+          final turn = writer.currentTurn;
+          final tree = SessionTree.fromJson(writer.tree.toJson());
+          return replyEvent('select', {
+            'model': snapshot.model,
+            'effort': snapshot.effort,
+            'selection': selection,
+            'offset': offset,
+            'turn': turn,
+            'compaction': await driver.compactionStatus(
+              tree,
+              turn,
+              chosen: snapshot,
+            ),
+          });
+        });
     }
   }
 

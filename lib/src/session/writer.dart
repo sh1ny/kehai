@@ -596,7 +596,14 @@ final class SessionWriter {
   /// id with the same fingerprint returns the recorded node and appends
   /// nothing. A different fingerprint throws a [RequestCollision]. An [id]
   /// that is not a single valid path segment fails with `invalid path`.
-  Future<Admission> admit(String id, String fingerprint) {
+  ///
+  /// [check] runs in the same decision when [id] is new: a non-null reason
+  /// refuses the admission with an [AdmissionRefused] and appends nothing.
+  Future<Admission> admit(
+    String id,
+    String fingerprint, {
+    String? Function()? check,
+  }) {
     Admission? known;
     return _enqueue<Admission>(
       op: Op.set,
@@ -605,6 +612,8 @@ final class SessionWriter {
         final path = _requestPath(id);
         final node = _requestNode(path);
         if (node == null) {
+          final refusal = check?.call();
+          if (refusal != null) throw AdmissionRefused(refusal);
           return JournalRecord(
             turn: currentTurn,
             path: path,
