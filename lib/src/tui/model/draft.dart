@@ -74,7 +74,12 @@ final class Chip {
   final int chars;
 
   /// The label the composer draws in its place.
-  String get label => '[paste: $lines lines, $chars chars]';
+  String get label => note == null
+      ? '[paste: $lines lines, $chars chars]'
+      : '[paste: $lines lines, $chars chars · $note]';
+
+  /// What the chip's label adds, such as the command a paste starts with.
+  String? note;
 
   Chip _copy() => Chip._(start, end, lines, chars);
 }
@@ -205,6 +210,19 @@ final class Draft {
     _text = joined + _text;
     _cursor += joined.length;
     _bytes += utf8Length(joined);
+    _changed();
+  }
+
+  /// Replaces the first [count] code units with [s]; the chips after them
+  /// stay, and so does the cursor's place in the text after them.
+  void spliceFront(int count, String s) {
+    if (count == 0 && s.isEmpty) return;
+    final removed = _text.substring(0, count);
+    _chips.removeWhere((c) => c.start < count);
+    _shift(count, s.length - count);
+    _text = s + _text.substring(count);
+    _cursor = _cursor >= count ? _cursor - count + s.length : s.length;
+    _bytes += utf8Length(s) - utf8Length(removed);
     _changed();
   }
 

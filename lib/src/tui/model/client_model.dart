@@ -23,6 +23,7 @@ import '../keys/newline_keys.dart';
 import '../clipboard/clipboard_routes.dart';
 import '../clipboard/copier.dart';
 import '../clipboard/selection_copy.dart';
+import '../clipboard/text_copy.dart';
 import '../safe_text.dart' show SafeKind, SafeRun, runColumns, safeRow, wrapRow;
 import '../view/dock_layout.dart';
 import 'draft.dart';
@@ -69,6 +70,14 @@ final class CommandOverlay extends Overlay {
   final String name;
 }
 
+/// The Alt+U list of undelivered steers, oldest first.
+final class UndeliveredOverlay extends Overlay {
+  UndeliveredOverlay();
+
+  /// The selected entry.
+  int selected = 0;
+}
+
 /// The active prompt's detail view: its whole target and preview.
 final class DetailOverlay extends Overlay {
   DetailOverlay(this.key);
@@ -101,6 +110,9 @@ const frameLogSize = 64;
 /// The row a question that accepts text offers last.
 const typeAnAnswer = 'type an answer';
 
+/// The widest concealed-command notice that can be confirmed.
+const concealedNoticeColumns = 60;
+
 /// The most steers the engine queues for one exchange.
 const maxPendingSteers = 16;
 
@@ -125,6 +137,18 @@ abstract final class Notices {
   static const answerLimit =
       'answer limit: 64 KiB, then the shared 4 MiB draft budget';
   static const scopeTooLong = 'scope too long to show; widen the terminal';
+  static const cannotSteer = 'a command cannot steer; use //';
+  static const sentAlone = 'a command is sent alone; wait for the turn to end';
+  static const keptAlone = 'a command is kept alone; clear the draft first';
+  static const keptAsText =
+      'command kept as text: remove one / to run it alone';
+  static const longCommand = 'long command name in paste; Alt+E expands it';
+  static const copyIt = 'draft full: copy it with y';
+
+  static String notDelivered(String reason) => 'steer not delivered: $reason';
+
+  static String pasteStarts(String name) =>
+      'paste starts /$name: Enter again runs it';
 
   static String shadowed(String name) =>
       '/$name is a client command here; the workspace command $name '
@@ -133,13 +157,33 @@ abstract final class Notices {
 
 /// A sent `submit` or `steer` whose outcome is not known yet.
 final class PendingSend {
-  PendingSend._(this.id, this.text, {required this.steer})
-    : bytes = utf8Length(text);
+  PendingSend._(
+    this.id,
+    this.text, {
+    required this.steer,
+    required this.order,
+    Iterable<String> ids = const [],
+  }) : bytes = utf8Length(text) + (_reserves(text, steer: steer) ? 1 : 0),
+       ids = {...ids};
 
   final String id;
+
+  /// The text as sent.
   final String text;
+
+  /// The bytes it holds in the budget: its text, and the slash it would get
+  /// back at the front of the draft.
   final int bytes;
   final bool steer;
+
+  /// Its place in send order, for texts returned to the draft.
+  final int order;
+
+  /// The returned steers it carries; each is dismissed when it is admitted.
+  final Set<String> ids;
+
+  static bool _reserves(String text, {required bool steer}) =>
+      steer ? text.startsWith('/') : isCommandEntry(text);
 
   /// Whether its reply admitted it.
   bool admitted = false;
@@ -166,6 +210,8 @@ final class _FrameMark {
     this.selected,
     this.scope,
     this.scopeTooLong = false,
+    this.notice,
+    this.draftRevision,
   });
 
   final int seq;
@@ -174,6 +220,10 @@ final class _FrameMark {
   final int? selected;
   final String? scope;
   final bool scopeTooLong;
+
+  /// The notice it drew whole, and the draft revision it drew.
+  final String? notice;
+  final int? draftRevision;
 }
 
 final class _Recall {
@@ -183,6 +233,50 @@ final class _Recall {
 
   /// The client command a recalled workspace command is named like.
   final String? shadows;
+}
+
+/// The leading command name of [text]: one `/` and the characters up to
+/// the first whitespace; null when [text] does not start that way.
+String? leadingCommand(String text) {
+  if (!text.startsWith('/') || text.startsWith('//')) return null;
+  final match = RegExp(r'^/(\S+)').firstMatch(text);
+  return match?[1];
+}
+
+/// Whether [text] is a command entry: it starts with one `/` and a name.
+bool isCommandEntry(String text) => leadingCommand(text) != null;
+
+/// The text the model reads for a draft or queue entry [text]: one slash
+/// of a leading `//` is the escape.
+String _literalOf(String text) =>
+    text.startsWith('//') ? text.substring(1) : text;
+
+/// A text going back to the front of the draft: a refused or dropped send
+/// or a returned queue, kept in send order.
+final class _Returned {
+  const _Returned(this.order, this.literal, {this.command = false});
+
+  final int order;
+
+  /// The text as the model would read it.
+  final String literal;
+
+  /// Whether it is a command entry.
+  final bool command;
+
+  /// Its form at the front of the draft, alone when [alone].
+  String front({required bool alone}) {
+    if (command) return alone ? literal : '/$literal';
+    return literal.startsWith('/') ? '/$literal' : literal;
+  }
+}
+
+/// An undelivered steer from the snapshot, for the Alt+U list.
+final class Undelivered {
+  const Undelivered(this.id, this.text);
+
+  final String id;
+  final String text;
 }
 
 /// The engine command parse of a leading `/name` (design D7), giving the
@@ -373,6 +467,39 @@ final class ClientModel {
   PendingSend? _submit;
   final Set<String> _handled = {};
 
+  /// The order counter shared by sends and queues (returned texts keep it).
+  var _order = 0;
+
+  /// The queue's place in send order, set by its first entry.
+  int _queueOrder = 0;
+
+  /// The returned steers the draft and the queue carry.
+  final Set<String> _draftIds = {};
+  final Set<String> _queueIds = {};
+
+  /// The texts returned since the draft was last edited, in send order,
+  /// the code units they take at the draft's front, and the draft
+  /// revision after the last of them.
+  final List<_Returned> _returns = [];
+  int _frontLength = 0;
+  int _returnRevision = -1;
+
+  /// Steers acted on this run (restored, dismissed or with a `dismiss`
+  /// owed or sent): never listed again in this run.
+  final Set<String> _acted = {};
+
+  /// Dismissals waiting for the one in flight, in order.
+  final List<String> _dismissWaiting = [];
+
+  /// Whether the engine's command input has closed: nothing more is sent.
+  bool _inputClosed = false;
+
+  /// The snapshot's undelivered steers, oldest first.
+  final List<Undelivered> _undelivered = [];
+
+  /// The input event being handled, for checks that need its time.
+  InputEvent? _event;
+
   SavedDraft? _slot;
   String? _slotShadows;
 
@@ -397,6 +524,14 @@ final class ClientModel {
   /// The queued messages, oldest first.
   List<String> get queue => List.unmodifiable(_queue);
 
+  /// The queue rows: each steer not yet listed by a step reads `steering`,
+  /// then the queued messages.
+  List<String> get queueRows => [
+    for (final p in _pending.values)
+      if (p.steer) 'steering · ${p.text}',
+    ..._queue,
+  ];
+
   /// The sends whose outcome is not known yet, in send order.
   List<PendingSend> get pending => List.unmodifiable(_pending.values);
 
@@ -409,19 +544,34 @@ final class ClientModel {
   /// The bytes the budget counts now.
   int get budgetUsed {
     var used =
-        draft.bytes +
-        _queueJoinedBytes +
         (_slot?.bytes ?? 0) +
         math.max<int>(0, answer.bytes - answerAllowanceBytes);
-    if (_queue.isNotEmpty && !draft.isEmpty) used += 2;
-    for (final p in _pending.values) {
-      if (p.counts) used += p.bytes;
+    // The parts that can end up joined in the draft, with the blank lines
+    // between them.
+    var parts = 0;
+    void part(int bytes) {
+      used += bytes;
+      parts++;
     }
-    return used;
+
+    for (final p in _pending.values) {
+      if (p.counts) part(p.bytes);
+    }
+    if (_queue.isNotEmpty) part(_queueJoinedBytes + _queueReserve);
+    if (!draft.isEmpty) part(draft.bytes);
+    return used + 2 * math.max(0, parts - 1);
   }
 
   int get _queueJoinedBytes =>
       _queue.isEmpty ? 0 : _queueBytes + 2 * (_queue.length - 1);
+
+  /// The slash a queued command gets back in front of other text.
+  int get _queueReserve =>
+      _queue.length == 1 && isCommandEntry(_queue.single) ? 1 : 0;
+
+  /// Whether parts other than the draft hold text.
+  bool get _otherParts =>
+      _queue.isNotEmpty || _pending.values.any((p) => p.counts);
 
   /// The composer's newline hint.
   String get composerHint => newlineHint(
@@ -440,10 +590,12 @@ final class ClientModel {
   // Input.
 
   /// Applies one input event and returns the effects.
-  List<Effect> handle(InputEvent event) => [
-    ..._handle(event),
-    ..._viewEffects(),
-  ];
+  List<Effect> handle(InputEvent event) {
+    _event = event;
+    final effects = [..._handle(event), ..._afterInput(), ..._viewEffects()];
+    _event = null;
+    return effects;
+  }
 
   List<Effect> _handle(InputEvent event) {
     if (event case ResizeEvent(:final columns, :final rows)) {
@@ -525,6 +677,10 @@ final class ClientModel {
   /// detail view scrolls.
   void _overlayAction(RoutedAction action) {
     final open = overlay;
+    if (open is UndeliveredOverlay) {
+      _undeliveredAction(open, action);
+      return;
+    }
     if (open is! DetailOverlay) return;
     final room = rows - 1;
     final prompt = dockPrompt;
@@ -549,6 +705,91 @@ final class ClientModel {
         return;
     }
     open.top = detailTopFor(content, room, open.top);
+  }
+
+  /// Keys in the Alt+U list: Enter restores the selected steer to the
+  /// front of the draft, `d` dismisses it, `y` copies its text.
+  void _undeliveredAction(UndeliveredOverlay open, RoutedAction action) {
+    if (_undelivered.isEmpty) {
+      _closeOverlay();
+      return;
+    }
+    open.selected = open.selected.clamp(0, _undelivered.length - 1);
+    final entry = _undelivered[open.selected];
+    switch (action.action) {
+      case KeyAction.selectPrevious:
+        if (open.selected > 0) open.selected--;
+      case KeyAction.selectNext:
+        if (open.selected < _undelivered.length - 1) open.selected++;
+      case KeyAction.choose:
+        _restore(entry);
+      case KeyAction.insertText when action.text == 'd':
+        _actOn([entry.id]);
+        notice = null;
+      case KeyAction.insertText when action.text == 'y':
+        copier.request(TextCopy(entry.text));
+      default:
+        return;
+    }
+    if (_undelivered.isEmpty) _closeOverlay();
+  }
+
+  /// Moves undelivered [entry]'s text to the front of the draft and
+  /// dismisses it, unless that would take the draft past the budget.
+  void _restore(Undelivered entry) {
+    final front = _Returned(++_order, entry.text).front(alone: draft.isEmpty);
+    final separator = draft.isEmpty ? (_otherParts ? 2 : 0) : 2;
+    if (budgetUsed + utf8Length(front) + separator > draftBudgetBytes) {
+      notice = Notices.copyIt;
+      return;
+    }
+    // A restore goes first, whatever was returned before it.
+    _returns.clear();
+    _returnToDraft(_Returned(_order, entry.text));
+    _actOn([entry.id]);
+    notice = null;
+  }
+
+  /// Lists the snapshot's dropped steers that are not dismissed, not acted
+  /// on in this run and not held by this client, oldest first.
+  void _listUndelivered() {
+    _undelivered.clear();
+    final requests = mirror.get('meta/requests');
+    if (requests is! Map) return;
+    final held = {
+      ..._draftIds,
+      ..._queueIds,
+      for (final p in _pending.values) ...[p.id, ...p.ids],
+    };
+    final found = <(String, int, Undelivered)>[];
+    for (final MapEntry(:key, :value) in requests.entries) {
+      if (key is! String || value is! Map) continue;
+      final reason = value['reason'];
+      final details = value['details'];
+      if (value['state'] != 'failed' ||
+          reason is! String ||
+          !reason.startsWith('dropped: ') ||
+          value['dismissed'] == true ||
+          details is! Map ||
+          details['kind'] != 'steer') {
+        continue;
+      }
+      if (_acted.contains(key) || held.contains(key)) continue;
+      final text = details['text'];
+      if (text is! String) continue;
+      final exchange = details['exchange'];
+      final order = details['order'];
+      found.add((
+        exchange is String ? exchange : '',
+        order is int ? order : 0,
+        Undelivered(key, text),
+      ));
+    }
+    found.sort((a, b) {
+      final byExchange = a.$1.compareTo(b.$1);
+      return byExchange != 0 ? byExchange : a.$2.compareTo(b.$2);
+    });
+    _undelivered.addAll([for (final f in found) f.$3]);
   }
 
   // Esc, Ctrl+C and interrupt.
@@ -612,14 +853,53 @@ final class ClientModel {
     ];
   }
 
-  /// Sends `dismiss` for dropped steer [request] with a fresh id.
+  /// Acts on dropped steer [request]: it leaves the Alt+U list for this
+  /// run and its `dismiss` is sent, at once when none is in flight.
   List<Effect> dismiss(String request) {
+    _actOn([request]);
+    return _pumpDismissals();
+  }
+
+  /// Records the dismissal intent for [ids] (design D12): each leaves the
+  /// list and count at once and waits its turn to be sent.
+  void _actOn(Iterable<String> ids) {
+    for (final id in [...ids]) {
+      if (_acted.add(id)) _dismissWaiting.add(id);
+    }
+    _undelivered.removeWhere((u) => _acted.contains(u.id));
+  }
+
+  /// Sends the next waiting `dismiss` when none is in flight; once command
+  /// input has closed the waiting ones are dropped unsent.
+  List<Effect> _pumpDismissals() {
+    if (_inputClosed) {
+      _dismissWaiting.clear();
+      return const [];
+    }
+    if (_dismissals.isNotEmpty || _dismissWaiting.isEmpty) return const [];
+    final request = _dismissWaiting.removeAt(0);
     final id = _commandId();
     _dismissals[id] = request;
     return [
       SendCommand({'type': 'dismiss', 'id': id, 'request': request}),
     ];
   }
+
+  /// The engine's command input has closed, or the connection is lost:
+  /// nothing more is sent, and waiting dismissals are dropped unsent.
+  void commandInputClosed() {
+    _inputClosed = true;
+    _dismissWaiting.clear();
+  }
+
+  /// The ids of steers whose `dismiss` waits to be sent.
+  List<String> get dismissalsWaiting => List.unmodifiable(_dismissWaiting);
+
+  /// The undelivered steers the Alt+U list shows, oldest first.
+  List<Undelivered> get undelivered => List.unmodifiable(_undelivered);
+
+  /// The returned steers the draft carries.
+  Set<String> get draftIds => Set.unmodifiable(_draftIds);
 
   // Shutdown.
 
@@ -1034,6 +1314,8 @@ final class ClientModel {
     'kehai',
     ?modelName,
     if (session case final id?) 'session $id',
+    if (_undelivered.isNotEmpty)
+      '${_undelivered.length} undelivered steers (Alt+U)',
   ].join(' · ');
 
   /// What the screen draws now: [transcript] rows when given, else one
@@ -1138,7 +1420,7 @@ final class ClientModel {
     rows: rows,
     status: statusText,
     working: workingText,
-    queue: queue,
+    queue: queueRows,
     draft: _answering != null ? answer.drawn : draft.drawn,
     cursor: _answering != null ? answer.drawnCursor : draft.drawnCursor,
     prompt: dockPrompt,
@@ -1148,6 +1430,8 @@ final class ClientModel {
       _ => 0,
     },
     transcript: transcript,
+    notice: notice,
+    draftRevision: _answering != null ? null : draft.revision,
   );
 
   /// Applies one named action and returns the effects.
@@ -1187,6 +1471,10 @@ final class ClientModel {
         draft.lineEnd();
       case KeyAction.expandChip:
         draft.expandChipBeforeCursor();
+      case KeyAction.pullQueued:
+        _pullQueued();
+      case KeyAction.undeliveredSteers:
+        if (_undelivered.isNotEmpty) overlay = UndeliveredOverlay();
       case KeyAction.historyUp:
         _up();
       case KeyAction.historyDown:
@@ -1239,7 +1527,7 @@ final class ClientModel {
     draft.insert(s, chip: chip);
   }
 
-  int _queueDraftSeparator() => _queue.isNotEmpty && draft.isEmpty ? 2 : 0;
+  int _queueDraftSeparator() => _otherParts && draft.isEmpty ? 2 : 0;
 
   /// Whether [adding] bytes fit, emptying the cleared-draft slot first when
   /// that makes room; sets [refusal] when they do not.
@@ -1413,55 +1701,83 @@ final class ClientModel {
       draft.hasChip ? '$message${Notices.expandsAPaste}' : message;
 
   List<Effect> _enter() {
-    if (_refuseShadowed()) return const [];
+    if (_refuseShadowed() || _refuseConcealed(steer: false)) return const [];
     final text = draft.text;
     final command = _clientCommand(text);
     if (command != null) return _runClientCommand(command);
     if (text.trim().isEmpty) return const [];
-    if (_submit != null || _dispatchPending) {
-      _queue.add(text);
-      _queueBytes += draft.bytes;
-      draft.clear();
-      notice = null;
-      return const [];
-    }
-    final sent = _sendSubmit(text);
+    if (_submit != null || _dispatchPending) return _queueDraft();
+    final sent = _sendSubmit(text, ids: _draftIds);
     if (sent == null) {
       notice = _withChipHint(Notices.promptTooLarge);
       return const [];
     }
-    draft.clear();
-    notice = null;
+    _draftIds.clear();
+    _consumeDraft();
     return [sent];
   }
 
+  /// Empties the draft after its text went into a send or the queue.
+  void _consumeDraft() {
+    draft.clear();
+    _returns.clear();
+    notice = null;
+  }
+
+  /// Adds the draft to the queue; a command entry is never joined with
+  /// other text, and its restoring slash must fit the budget.
+  List<Effect> _queueDraft() {
+    final text = draft.text;
+    final command = isCommandEntry(text);
+    if (_queue.isNotEmpty && (command || isCommandEntry(_queue.first))) {
+      notice = Notices.sentAlone;
+      return const [];
+    }
+    if (command && !_room(1, Notices.draftLimit)) return const [];
+    if (_queue.isEmpty) _queueOrder = ++_order;
+    _queue.add(text);
+    _queueBytes += draft.bytes;
+    _queueIds.addAll(_draftIds);
+    _draftIds.clear();
+    _consumeDraft();
+    return const [];
+  }
+
   List<Effect> _altM() {
-    if (_refuseShadowed()) return const [];
+    if (_refuseShadowed() || _refuseConcealed(steer: true)) return const [];
     final command = _clientCommand(draft.text);
     if (command != null) return _runClientCommand(command);
     final submit = _submit;
-    if (_dispatchPending) {
-      if (draft.text.trim().isNotEmpty) {
-        _queue.add(draft.text);
-        _queueBytes += draft.bytes;
-        draft.clear();
-      }
+    if (submit == null && !_dispatchPending) return _enter();
+    // Command isolation first.
+    final draftEmpty = draft.text.trim().isEmpty;
+    final queuedCommand = _queue.isNotEmpty && isCommandEntry(_queue.first);
+    if (isCommandEntry(draft.text) || (queuedCommand && draftEmpty)) {
+      notice = Notices.cannotSteer;
       return const [];
     }
-    if (submit == null) return _enter();
+    if (queuedCommand) {
+      notice = Notices.sentAlone;
+      return const [];
+    }
+    if (submit == null) {
+      // The queue waits on a selection: the draft joins it.
+      return draftEmpty ? const [] : _queueDraft();
+    }
     final exchange = submit.exchange;
     if (!submit.admitted || exchange == null || !_running(exchange, submit)) {
       notice = Notices.steeringOpens;
       return const [];
     }
-    final parts = [..._queue, if (draft.text.trim().isNotEmpty) draft.text];
+    final parts = [..._queue, if (!draftEmpty) draft.text];
     if (parts.isEmpty) return const [];
     if (_pending.values.where((p) => p.steer).length >= maxPendingSteers) {
       notice = Notices.tooManySteers;
       return const [];
     }
     final id = _nextId();
-    final payload = parts.join('\n\n');
+    // Every entry of a steer loses the escape of a leading `//`.
+    final payload = [for (final part in parts) _literalOf(part)].join('\n\n');
     final line = {
       'type': 'steer',
       'id': id,
@@ -1473,12 +1789,108 @@ final class ClientModel {
       notice = _withChipHint(Notices.tooLargeToSend);
       return const [];
     }
-    _pending[id] = PendingSend._(id, payload, steer: true);
+    _pending[id] = PendingSend._(
+      id,
+      payload,
+      steer: true,
+      order: ++_order,
+      ids: [..._queueIds, ..._draftIds],
+    );
     _queue.clear();
     _queueBytes = 0;
-    draft.clear();
-    notice = null;
+    _queueIds.clear();
+    _draftIds.clear();
+    _consumeDraft();
     return [SendCommand(line)];
+  }
+
+  /// Alt+Up: the last queued entry goes back to the front of the draft; a
+  /// command entry is kept alone.
+  void _pullQueued() {
+    if (_queue.isEmpty) return;
+    final last = _queue.last;
+    if (!draft.isEmpty &&
+        (isCommandEntry(last) || isCommandEntry(draft.text))) {
+      notice = Notices.keptAlone;
+      return;
+    }
+    _queue.removeLast();
+    _queueBytes -= utf8Length(last);
+    if (_queue.isEmpty) {
+      _draftIds.addAll(_queueIds);
+      _queueIds.clear();
+    }
+    // Behind the entry, the draft's leading `//` loses its escape.
+    if (draft.text.startsWith('//')) draft.spliceFront(1, '');
+    draft.prepend(last);
+    notice = null;
+  }
+
+  /// A command at the draft's start whose `/` or name comes from a
+  /// collapsed paste: its token as typed, its name, where the token ends,
+  /// whether its notice is too wide to confirm, and whether it is literal
+  /// text (`//`).
+  ({String token, String name, int end, bool long, bool literal})?
+  get _concealed {
+    if (!draft.hasChip) return null;
+    final match = RegExp(r'^/(\S+)').firstMatch(draft.text);
+    if (match == null) return null;
+    final end = match.end;
+    if (!draft.chips.any((c) => c.start < end)) return null;
+    final name = match[1]!;
+    final literal = name.startsWith('/');
+    final long =
+        !literal &&
+        runColumns(safeRow(Notices.pasteStarts(name))) > concealedNoticeColumns;
+    return (
+      token: match[0]!,
+      name: name,
+      end: end,
+      long: long,
+      literal: literal,
+    );
+  }
+
+  /// Marks the chip a concealed command starts in.
+  void _noteChips() {
+    for (final chip in draft.chips) {
+      chip.note = null;
+    }
+    final concealed = _concealed;
+    if (concealed == null) return;
+    final chip = draft.chips.firstWhere((c) => c.start < concealed.end);
+    chip.note = concealed.long
+        ? 'starts with a long command'
+        : 'starts ${concealed.token}';
+  }
+
+  /// Refuses a concealed command: Alt+M always, Enter until it was
+  /// acquired after a written frame drew the notice for this draft
+  /// revision. Literal text is no command.
+  bool _refuseConcealed({required bool steer}) {
+    final concealed = _concealed;
+    if (concealed == null || concealed.literal) return false;
+    if (concealed.long) {
+      notice = Notices.longCommand;
+      return true;
+    }
+    final text = Notices.pasteStarts(concealed.name);
+    if (!steer && _drawnBefore(text)) return false;
+    notice = text;
+    return true;
+  }
+
+  /// Whether a frame written before the current key's acquisition drew
+  /// [text] as the notice for this draft revision.
+  bool _drawnBefore(String text) {
+    final event = _event;
+    if (event is! KeyEvent || event.afterStall) return false;
+    return _frames.any(
+      (m) =>
+          m.notice == text &&
+          m.draftRevision == draft.revision &&
+          m.at <= event.time,
+    );
   }
 
   bool _running(String exchange, PendingSend submit) {
@@ -1495,7 +1907,7 @@ final class ClientModel {
       utf8Length(jsonEncode(line)) <= maxLineBytes;
 
   /// Sends [text] as a `submit`, or returns null when its line is too long.
-  SendCommand? _sendSubmit(String text) {
+  SendCommand? _sendSubmit(String text, {Iterable<String> ids = const []}) {
     final id = _nextId();
     final line = {
       'type': 'submit',
@@ -1504,7 +1916,13 @@ final class ClientModel {
       'turn': mirror.turn,
     };
     if (!_fits(line)) return null;
-    final send = PendingSend._(id, text, steer: false);
+    final send = PendingSend._(
+      id,
+      text,
+      steer: false,
+      order: ++_order,
+      ids: ids,
+    );
     _pending[id] = send;
     _submit = send;
     return SendCommand(line);
@@ -1531,6 +1949,8 @@ final class ClientModel {
       selected: frame == null || frame.detail ? null : frame.promptSelected,
       scope: frame?.promptScope,
       scopeTooLong: frame?.scopeTooLong ?? false,
+      notice: frame?.notice,
+      draftRevision: frame?.draftRevision,
     );
     _frames.addLast(mark);
     while (_frames.length > frameLogSize) {
@@ -1575,8 +1995,21 @@ final class ClientModel {
   /// Applies one engine event and returns the effects.
   List<Effect> applyEvent(Map<String, Object?> event) => [
     ..._applyEvent(event),
+    ..._afterInput(),
     ..._viewEffects(),
   ];
+
+  /// Bookkeeping after every input or engine event: an emptied draft
+  /// dismisses the returned steers it carried, the chips note a concealed
+  /// command, and a waiting dismissal goes out when none is in flight.
+  List<Effect> _afterInput() {
+    if (draft.isEmpty && _draftIds.isNotEmpty) {
+      _actOn(_draftIds);
+      _draftIds.clear();
+    }
+    _noteChips();
+    return _pumpDismissals();
+  }
 
   /// Scrolls the transcript [rows] up (positive) or down (negative).
   List<Effect> scrollBy(int rows) {
@@ -1827,6 +2260,7 @@ final class ClientModel {
         final tree = event['tree'];
         if (offset is int && turn is int && tree is Map<String, Object?>) {
           mirror.applySnapshot(offset, turn, tree);
+          _listUndelivered();
           if (_gapOpen) {
             _gapOpen = false;
             _gapThrough = turn;
@@ -1946,10 +2380,18 @@ final class ClientModel {
     }
     if (_dismissals.remove(to) != null) return;
     final send = _pending[to];
-    if (send == null || event['state'] != 'admitted') return;
+    if (send == null) return;
+    if (send.steer && event['state'] == 'failed') {
+      // Recorded, but dropped by its own admission.
+      _steerDropped(send, '${event['reason']}');
+      return;
+    }
+    if (event['state'] != 'admitted' || send.admitted) return;
     send.admitted = true;
     final exchange = event['exchange'];
     if (exchange is String) send.exchange = exchange;
+    // The returned steers it carries are delivered with it.
+    _actOn(send.ids);
   }
 
   /// Frees the answer slot; the wait it caused is over.
@@ -1995,14 +2437,63 @@ final class ClientModel {
     if (send == null) return;
     if (identical(send, _submit)) {
       _submit = null;
-      _returnQueue();
+      if (!_shuttingDown) _returnQueue();
     }
-    _returnToDraft(send.text);
+    _returnSend(send);
+    if (send.steer && message is String) notice = message;
+  }
+
+  /// Settles the pending steers whose request the mirror shows: delivered
+  /// once completed or listed by a step, returned once dropped. A steer
+  /// absent from the mirror stays pending.
+  void _settleSteers() {
+    if (!mirror.isValid) return;
+    for (final send in [..._pending.values]) {
+      if (!send.steer) continue;
+      final node = mirror.get('meta/requests/${send.id}');
+      if (node is! Map) continue;
+      final state = node['state'];
+      final reason = node['reason'];
+      if (state == 'failed' && reason is String) {
+        _steerDropped(send, reason);
+      } else if (state == 'completed') {
+        _pending.remove(send.id);
+        if (!send.admitted) _actOn(send.ids);
+      }
+    }
+  }
+
+  /// Steer [send] was dropped for [reason]: its text goes back to the
+  /// draft carrying its own id, with no `dismiss` yet.
+  void _steerDropped(PendingSend send, String reason) {
+    if (_pending.remove(send.id) == null) return;
+    _returnSend(send, own: true);
+    final why = reason.startsWith('dropped: ')
+        ? reason.substring('dropped: '.length)
+        : reason;
+    notice = Notices.notDelivered(why);
+  }
+
+  /// Puts refused or dropped [send] back at the front of the draft with
+  /// the returned steers it carried, and its own id when [own].
+  void _returnSend(PendingSend send, {bool own = false}) {
+    final text = send.text;
+    _returnToDraft(
+      send.steer
+          ? _Returned(send.order, text)
+          : _Returned(
+              send.order,
+              _literalOf(text),
+              command: isCommandEntry(text),
+            ),
+      [...send.ids, if (own) send.id],
+    );
   }
 
   /// Settles the watched submit once its reply admitted it and the mirror
   /// holds its request's outcome.
   List<Effect> _reconcile() {
+    _settleSteers();
     final submit = _submit;
     if (submit == null || !submit.admitted || !mirror.isValid) return const [];
     final request = mirror.get('meta/requests/${submit.id}');
@@ -2012,6 +2503,8 @@ final class ClientModel {
     if (!_handled.add(submit.id)) return const [];
     _pending.remove(submit.id);
     _submit = null;
+    // Admitted and settled: the steers it carried are delivered.
+    _actOn(submit.ids);
     final outcome = request['outcome'];
     final done =
         state == 'completed' && outcome is Map && outcome['state'] == 'done';
@@ -2030,10 +2523,15 @@ final class ClientModel {
   }
 
   /// Submits the queue joined by blank lines, or returns it to the draft
-  /// with the size notice when its line is too long.
+  /// with the size notice when its line is too long. An entry after the
+  /// first loses the escape of a leading `//`.
   List<Effect> _dispatchQueue() {
     if (_queue.isEmpty) return const [];
-    final sent = _sendSubmit(_queue.join('\n\n'));
+    final text = [
+      _queue.first,
+      for (final entry in _queue.skip(1)) _literalOf(entry),
+    ].join('\n\n');
+    final sent = _sendSubmit(text, ids: _queueIds);
     if (sent == null) {
       _returnQueue();
       notice = _withChipHint(Notices.tooLargeToSend);
@@ -2041,19 +2539,48 @@ final class ClientModel {
     }
     _queue.clear();
     _queueBytes = 0;
+    _queueIds.clear();
     return [sent];
   }
 
   void _returnQueue() {
     if (_queue.isEmpty) return;
-    final text = _queue.join('\n\n');
+    final literal = [for (final entry in _queue) _literalOf(entry)]
+        .join('\n\n');
+    final command = _queue.length == 1 && isCommandEntry(_queue.single);
+    final ids = [..._queueIds];
     _queue.clear();
     _queueBytes = 0;
-    _returnToDraft(text);
+    _queueIds.clear();
+    _returnToDraft(_Returned(_queueOrder, literal, command: command), ids);
   }
 
-  /// Puts returned [text] at the front of the draft; this ends traversal.
-  void _returnToDraft(String text) {
-    draft.prepend(text);
+  /// Puts [returned] at the front of the draft with the steer [ids] it
+  /// carries. Texts returned with no edit between keep send order; once the
+  /// draft was edited, it stays behind them, a leading `//` losing its
+  /// escape. A command entry in front of other text is kept as text.
+  void _returnToDraft(_Returned returned, [Iterable<String> ids = const []]) {
+    _draftIds.addAll(ids);
+    if (_returns.isEmpty || draft.revision != _returnRevision) {
+      _returns.clear();
+      _frontLength = 0;
+      if (draft.text.startsWith('//')) draft.spliceFront(1, '');
+    }
+    _returns
+      ..add(returned)
+      ..sort((a, b) => a.order.compareTo(b.order));
+    final hasRest = draft.text.length > _frontLength;
+    final alone = _returns.length == 1 && !hasRest;
+    final front = StringBuffer();
+    for (var i = 0; i < _returns.length; i++) {
+      if (i > 0) front.write('\n\n');
+      final r = _returns[i];
+      front.write(i == 0 ? r.front(alone: alone) : r.literal);
+    }
+    if (hasRest) front.write('\n\n');
+    if (_returns.first.command && !alone) notice = Notices.keptAsText;
+    draft.spliceFront(_frontLength, front.toString());
+    _frontLength = front.length;
+    _returnRevision = draft.revision;
   }
 }

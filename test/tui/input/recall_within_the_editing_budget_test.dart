@@ -131,7 +131,8 @@ void main() {
       model.draft.replace(filler(3584 * kib ~/ 4));
       expect(sent(model.handle(altM), 'steer'), hasLength(1));
     }
-    expect(model.budgetUsed, 3584 * kib);
+    // Three blank lines would join them in the draft.
+    expect(model.budgetUsed, 3584 * kib + 6);
 
     model.handle(up);
 

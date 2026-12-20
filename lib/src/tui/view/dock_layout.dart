@@ -35,6 +35,7 @@ enum RowKind {
   status,
   tooSmall,
   detail,
+  notice,
 }
 
 /// One row of the screen.
@@ -162,6 +163,8 @@ final class ScreenInput {
     this.detail = false,
     this.detailTop = 0,
     this.transcript = const [],
+    this.notice,
+    this.draftRevision,
   });
 
   final int columns;
@@ -190,6 +193,11 @@ final class ScreenInput {
 
   /// The transcript's lines; the window shows the last ones that fit.
   final List<List<SafeRun>> transcript;
+
+  /// The dock notice, drawn on its own row above the composer, and the
+  /// draft revision the frame draws.
+  final String? notice;
+  final int? draftRevision;
 }
 
 /// The rows of one frame, top to bottom.
@@ -209,9 +217,16 @@ final class ScreenFrame {
     this.promptSelected,
     this.promptScope,
     this.scopeTooLong = false,
+    this.notice,
+    this.draftRevision,
   });
 
   final List<ScreenRow> rows;
+
+  /// The notice the frame drew whole on its row, else null; and the draft
+  /// revision it drew.
+  final String? notice;
+  final int? draftRevision;
 
   /// Whether the window is below the minimum.
   final bool tooSmall;
@@ -367,6 +382,17 @@ ScreenFrame layoutScreen(ScreenInput input) {
     }
   }
 
+  // The notice: one row above the composer, taken from the transcript.
+  final notice = input.notice;
+  final noticeRows = <ScreenRow>[];
+  String? noticeDrawn;
+  if (notice != null && notice.isNotEmpty && spare >= 0) {
+    final runs = safeRow(notice);
+    noticeRows.add(ScreenRow(RowKind.notice, _row(notice, width)));
+    if (runColumns(runs) <= width) noticeDrawn = notice;
+    spare -= 1;
+  }
+
   // The composer: one row, up to a third of the screen with no prompt.
   final composerAll = _composer(input.draft, input.cursor, width);
   final maxComposer = prompt == null
@@ -404,10 +430,13 @@ ScreenFrame layoutScreen(ScreenInput input) {
       ...queueRows,
       if (running) ScreenRow(RowKind.working, _row(input.working!, width)),
       ...promptRows,
+      ...noticeRows,
       ...composerRows,
       status,
     ],
     tooSmall: false,
+    notice: noticeDrawn,
+    draftRevision: input.draftRevision,
     promptKey: prompt?.key,
     promptRevision: prompt?.revision ?? 0,
     columns: width,
