@@ -147,5 +147,7 @@ void main() {
     expect(result.state, 'stopped');
     expect(result.reason, 'step limit ($maxSteps)');
     expect(rig.req('s1'), containsPair('reason', 'dropped: step limit'));
-  });
+    // Two hundred real steps: the generous hang guard the other step-limit
+    // tests use, not a timing assertion.
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

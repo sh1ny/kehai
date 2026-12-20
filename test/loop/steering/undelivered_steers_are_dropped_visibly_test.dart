@@ -65,5 +65,7 @@ void main() {
     expect(rig.req('r1'), containsPair('state', 'completed'));
     expect((rig.req('r1')!['outcome'] as Map)['state'], 'cancelled');
     expect(rig.provider.requests, hasLength(maxSteps));
-  });
+    // Two hundred real steps: the generous hang guard the other step-limit
+    // tests use, not a timing assertion.
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }
