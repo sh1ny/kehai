@@ -87,6 +87,7 @@ final class _FullscreenClient {
   StreamSubscription<Map<String, Object?>>? _events;
   StreamSubscription<InputEvent>? _input;
   Timer? _tick;
+  Timer? _readWake;
   ScreenFrame? _reported;
   var _exiting = false;
   String? _fatal;
@@ -109,6 +110,7 @@ final class _FullscreenClient {
     if (_result.isCompleted) return;
     final next = layoutScreen(model.screenInput());
     frame.value = next;
+    _armReadWake();
     // Frames coalesce: the frame written is the one published last, and
     // each is reported once.
     session.afterNextFrame(() {
@@ -117,6 +119,17 @@ final class _FullscreenClient {
       _reported = drawn;
       onWritten?.call(drawn);
       _apply(model.frameWritten(drawn));
+    });
+  }
+
+  /// Wakes the model when a refused card read may be sent again.
+  void _armReadWake() {
+    _readWake?.cancel();
+    final delay = model.readDelay;
+    if (delay == null) return;
+    _readWake = Timer(delay, () {
+      _apply(model.tick());
+      _publish();
     });
   }
 
@@ -165,6 +178,7 @@ final class _FullscreenClient {
   Future<void> _finish(int code) async {
     if (_result.isCompleted) return;
     _tick?.cancel();
+    _readWake?.cancel();
     await _input?.cancel();
     try {
       await session.stop();

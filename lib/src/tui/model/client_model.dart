@@ -8,6 +8,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../../client/mirror.dart';
 import '../../client/prompt_state.dart';
@@ -20,6 +21,8 @@ import '../keys/newline_keys.dart';
 import '../safe_text.dart' show SafeKind, SafeRun;
 import '../view/dock_layout.dart';
 import 'draft.dart';
+import 'result_loader.dart';
+import 'transcript.dart';
 
 /// What the model asks its caller to do.
 sealed class Effect {
@@ -202,6 +205,27 @@ final class ClientModel {
   /// The engine's tree, as last sent.
   final TreeMirror mirror = TreeMirror();
 
+  /// The `result` reads of card output.
+  late final ResultLoader loader = ResultLoader(clock: _clock);
+
+  /// The transcript, built from [mirror] and the stream.
+  late final Transcript transcript = Transcript(
+    loader: loader,
+    blocks: () => blocksOf(mirror, streams: _streams, elapsed: _elapsed),
+  );
+
+  /// Streamed text by step turn, until the step commits.
+  final Map<int, String> _streams = {};
+
+  /// Between a `resync` and its snapshot; after it, deltas of turns up to
+  /// the snapshot's turn are dropped, since their start was lost.
+  bool _gapOpen = false;
+  int _gapThrough = -1;
+
+  /// When this client saw each call start, and the time it saw each take.
+  final Map<String, Duration> _callStarted = {};
+  final Map<String, Duration> _elapsed = {};
+
   /// The composer's draft.
   final Draft draft = Draft();
 
@@ -275,7 +299,12 @@ final class ClientModel {
   // Input.
 
   /// Applies one input event and returns the effects.
-  List<Effect> handle(InputEvent event) {
+  List<Effect> handle(InputEvent event) => [
+    ..._handle(event),
+    ..._viewEffects(),
+  ];
+
+  List<Effect> _handle(InputEvent event) {
     if (event case ResizeEvent(:final columns, :final rows)) {
       resize(columns, rows);
       return const [];
@@ -466,20 +495,23 @@ final class ClientModel {
     if (session case final id?) 'session $id',
   ].join(' · ');
 
-  /// What the screen draws now.
-  ScreenInput screenInput({List<List<SafeRun>> transcript = const []}) =>
-      ScreenInput(
-        columns: columns,
-        rows: rows,
-        status: statusText,
-        working: workingText,
-        queue: queue,
-        draft: draft.drawn,
-        cursor: draft.drawnCursor,
-        prompt: dockPrompt,
-        detail: overlay is DetailOverlay,
-        transcript: transcript,
-      );
+  /// What the screen draws now: [transcript] rows when given, else the
+  /// transcript's window.
+  ScreenInput screenInput({List<List<SafeRun>>? transcript}) =>
+      _input(transcript ?? [for (final row in _window().rows) row.runs]);
+
+  ScreenInput _input(List<List<SafeRun>> transcript) => ScreenInput(
+    columns: columns,
+    rows: rows,
+    status: statusText,
+    working: workingText,
+    queue: queue,
+    draft: draft.drawn,
+    cursor: draft.drawnCursor,
+    prompt: dockPrompt,
+    detail: overlay is DetailOverlay,
+    transcript: transcript,
+  );
 
   /// Applies one named action and returns the effects.
   List<Effect> dispatch(RoutedAction action) {
@@ -525,6 +557,8 @@ final class ClientModel {
         return _altM();
       case KeyAction.escape:
         overlay = null;
+      case KeyAction.detailOrFold:
+        transcript.toggleFold();
       default:
         break;
     }
@@ -853,7 +887,62 @@ final class ClientModel {
   // Engine events.
 
   /// Applies one engine event and returns the effects.
-  List<Effect> applyEvent(Map<String, Object?> event) {
+  List<Effect> applyEvent(Map<String, Object?> event) => [
+    ..._applyEvent(event),
+    ..._viewEffects(),
+  ];
+
+  /// Scrolls the transcript [rows] up (positive) or down (negative).
+  List<Effect> scrollBy(int rows) {
+    transcript.scrollBy(rows);
+    return _viewEffects();
+  }
+
+  /// Scrolls the transcript to its first row.
+  List<Effect> scrollToTop() {
+    transcript.scrollToTop();
+    return _viewEffects();
+  }
+
+  /// A read's backoff ended: the loader may read again.
+  List<Effect> tick() {
+    loader.wake();
+    return _viewEffects();
+  }
+
+  /// How long until [tick] has work, or null.
+  Duration? get readDelay {
+    final deadline = loader.nextDeadline;
+    if (deadline == null) return null;
+    final delay = deadline - _clock();
+    return delay.isNegative ? Duration.zero : delay;
+  }
+
+  /// Sends the transcript window to the loader and returns its reads.
+  List<Effect> _viewEffects() {
+    loader.setView(_window().loaderView);
+    return [for (final command in loader.takeCommands()) SendCommand(command)];
+  }
+
+  /// The transcript's window at the current size.
+  TranscriptWindow _window() {
+    final blank = layoutScreen(_input(const []));
+    final height = blank.rows
+        .where((row) => row.kind == RowKind.transcript)
+        .length;
+    return transcript.window(math.max(1, columns), height);
+  }
+
+  List<Effect> _applyEvent(Map<String, Object?> event) {
+    final to = event['to'];
+    if (to is String && loader.owns(to)) {
+      if (event['type'] == 'reply') {
+        loader.onReply(to, event);
+      } else if (event['type'] == 'error') {
+        loader.onError(to, '${event['message']}');
+      }
+      return const [];
+    }
     switch (event['type']) {
       case 'hello':
         final model = event['model'];
@@ -875,9 +964,22 @@ final class ClientModel {
         final tree = event['tree'];
         if (offset is int && turn is int && tree is Map<String, Object?>) {
           mirror.applySnapshot(offset, turn, tree);
+          if (_gapOpen) {
+            _gapOpen = false;
+            _gapThrough = turn;
+          }
+          transcript.invalidate();
         }
       case 'resync':
         mirror.invalidate();
+        loader.resync();
+        _streams.clear();
+        _callStarted.clear();
+        _gapOpen = true;
+        transcript.invalidate();
+        return const [];
+      case 'stream':
+        _onStream(event);
         return const [];
       case 'update':
         _applyUpdate(event);
@@ -916,10 +1018,49 @@ final class ClientModel {
     final path = raw['path'];
     final op = Op.fromWire('${raw['op']}');
     if (turn is! int || path is! String || op == null) return;
-    mirror.applyUpdate(
+    final applied = mirror.applyUpdate(
       offset,
       JournalRecord(turn: turn, path: path, op: op, value: raw['value']),
     );
+    if (!applied) return;
+    transcript.invalidate();
+    final segments = path.split('/');
+    if (segments.length >= 3 && segments[0] == 'body') {
+      if (segments[1] == 'calls') _timeCall(segments[2]);
+      if (segments[1] == 'steps') _dropCommittedStream(segments[2]);
+    }
+  }
+
+  /// Notes when this client saw call [key] start and end.
+  void _timeCall(String key) {
+    final node = mirror.get('body/calls/$key');
+    if (node is! Map) return;
+    final status = node['status'];
+    if (status == 'pending' || status == 'running') {
+      _callStarted.putIfAbsent(key, _clock);
+      return;
+    }
+    final started = _callStarted.remove(key);
+    if (started != null) _elapsed[key] = _clock() - started;
+  }
+
+  /// A step that committed its output no longer shows its stream.
+  void _dropCommittedStream(String key) {
+    final node = mirror.get('body/steps/$key');
+    if (node is! Map || node['state'] == 'running') return;
+    final turn = int.tryParse(key.startsWith('s-') ? key.substring(2) : key);
+    if (turn != null) _streams.remove(turn);
+  }
+
+  void _onStream(Map<String, Object?> event) {
+    final turn = event['turn'];
+    final delta = event['delta'];
+    if (event['kind'] != 'text' || turn is! int || delta is! String) return;
+    if (_gapOpen || turn <= _gapThrough || !mirror.isValid) return;
+    final step = mirror.get('body/steps/s-${turn.toString().padLeft(8, '0')}');
+    if (step is Map && step['state'] != 'running') return;
+    _streams[turn] = '${_streams[turn] ?? ''}$delta';
+    transcript.invalidate();
   }
 
   void _onReply(Map<String, Object?> event) {
