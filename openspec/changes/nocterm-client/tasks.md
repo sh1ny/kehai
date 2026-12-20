@@ -997,17 +997,17 @@ Order: decoder rows first, then the readers, the backend and the probe. The gate
 
 Each run uses the probe from group 2 on the named terminal at S-A (100×30) and S-B (200×60). The owner supplies the keys and the paste and confirms what the screen shows; the probe writes pass or fail per check. A failed go/no-go gate stops the change and goes to the owner with its evidence.
 
-- [ ] 3.1 [user] G1 multi-line paste on Windows Terminal at both sizes (one paste event between markers, text equal to the fixture after CR LF and CR become LF, no submit, no OSC 52 in the output bytes).
-- [ ] 3.2 [user] G1 on conhost at both sizes, same checks.
-- [ ] 3.3 [user] G1 on GNOME Terminal under WSLg at both sizes, same checks, plus the Linux PTY cases of D17 G1 (0x13/0x11 in a paste, 0x13 alone, 0x03 in and outside a paste, settings restored on normal and error exits, idle resize to 50×10 draws the minimum-window warning). The owner installs GNOME Terminal (`apt`) first.
-- [ ] 3.4 [user] G2 chords on all three terminals, and verify A3, A4, A6, A7 and A8: Enter and Ctrl+J bytes; the newline keys that arrive distinct from Enter (S8); Ctrl+C per layer; recovery after a partial `ESC [ 2` and a partial OSC 52 string (A7); clipboard route and arrival, two successive helper copies and a killed helper followed by a new copy (A6), Win32 copy read back with `Get-Clipboard` after the owner window is destroyed (A8); DEC 2026 and OSC 52 behaviour on conhost and GNOME Terminal (A3, A4); every other chord in the key map. A missing newline key, a GNOME Ctrl+J that is not a distinct newline, or a missing Alt+M stops for an owner choice. The A3, A4, A6, A7 and A8 checks moved to 19.6 (owner, 2026-12-20).
-- [ ] 3.5 [user] G3 binding start-up on each terminal (terminal restored after normal exit and after a forced uncaught error) and G5 record: DEC 2026 support and visible tearing (D7, relies on A3), cold start to first frame. The DEC 2026 and tearing record moved to 19.6; cold start is recorded by 19.2 (owner, 2026-12-20).
-- [ ] 3.6 [evidence] Commit the Windows Terminal G1 evidence → evidence/g1-windows-terminal.json
-- [ ] 3.7 [evidence] Commit the conhost G1 evidence → evidence/g1-conhost.json
-- [ ] 3.8 [evidence] Commit the GNOME Terminal G1 evidence → evidence/g1-gnome-terminal.json
-- [ ] 3.9 [evidence] Commit the G2 chord evidence for all three terminals → evidence/g2-chords.json
-- [ ] 3.10 [evidence] Commit the G3 and G5 terminal evidence → evidence/g3-g5-terminals.json
-- [ ] 3.11 Gate decision: read every pass/fail in evidence/g1-*.json, g2-chords.json, g3-g5-terminals.json and g4-render.json; continue to group 4 only when G1, G2 and G3 pass on every terminal and G4 picked a renderer; otherwise stop and report to the owner with the evidence files. Verify: the decision and the renderer chosen are written in the group's commit message.
+- [x] 3.1 [user] G1 multi-line paste on Windows Terminal at both sizes (one paste event between markers, text equal to the fixture after CR LF and CR become LF, no submit, no OSC 52 in the output bytes).
+- [x] 3.2 [user] G1 on conhost at both sizes, same checks.
+- [x] 3.3 [user] G1 on GNOME Terminal under WSLg at both sizes, same checks, plus the Linux PTY cases of D17 G1 (0x13/0x11 in a paste, 0x13 alone, 0x03 in and outside a paste, settings restored on normal and error exits, idle resize to 50×10 draws the minimum-window warning). The owner installs GNOME Terminal (`apt`) first.
+- [x] 3.4 [user] G2 chords on all three terminals, and verify A3, A4, A6, A7 and A8: Enter and Ctrl+J bytes; the newline keys that arrive distinct from Enter (S8); Ctrl+C per layer; recovery after a partial `ESC [ 2` and a partial OSC 52 string (A7); clipboard route and arrival, two successive helper copies and a killed helper followed by a new copy (A6), Win32 copy read back with `Get-Clipboard` after the owner window is destroyed (A8); DEC 2026 and OSC 52 behaviour on conhost and GNOME Terminal (A3, A4); every other chord in the key map. A missing newline key, a GNOME Ctrl+J that is not a distinct newline, or a missing Alt+M stops for an owner choice. The A3, A4, A6, A7 and A8 checks moved to 19.6 (owner, 2026-12-20).
+- [x] 3.5 [user] G3 binding start-up on each terminal (terminal restored after normal exit and after a forced uncaught error) and G5 record: DEC 2026 support and visible tearing (D7, relies on A3), cold start to first frame. The DEC 2026 and tearing record moved to 19.6; cold start is recorded by 19.2 (owner, 2026-12-20).
+- [x] 3.6 [evidence] Commit the Windows Terminal G1 evidence → evidence/g1-windows-terminal.json
+- [x] 3.7 [evidence] Commit the conhost G1 evidence → evidence/g1-conhost.json
+- [x] 3.8 [evidence] Commit the GNOME Terminal G1 evidence → evidence/g1-gnome-terminal.json
+- [x] 3.9 [evidence] Commit the G2 chord evidence for all three terminals → evidence/g2-chords.json
+- [x] 3.10 [evidence] Commit the G3 and G5 terminal evidence → evidence/g3-g5-terminals.json
+- [x] 3.11 Gate decision: read every pass/fail in evidence/g1-*.json, g2-chords.json, g3-g5-terminals.json and g4-render.json; continue to group 4 only when G1, G2 and G3 pass on every terminal and G4 picked a renderer; otherwise stop and report to the owner with the evidence files. Verify: the decision and the renderer chosen are written in the group's commit message.
 
 ## 4. Engine: session grants and prompt choices
 
