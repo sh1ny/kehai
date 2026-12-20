@@ -1,0 +1,546 @@
+{
+  "schema": 1,
+  "gate": "G3 and G5",
+  "task": "3.10",
+  "result": "pass",
+  "judged_by": "live checks, with the clipped-row check re-judged by clippedRowsPass at 0f9ac50 on the rows each run recorded",
+  "not_measured": [
+    "G5 DEC 2026 support and visible tearing (D7, relies on A3)",
+    "G5 cold start to first frame"
+  ],
+  "notes": [
+    "Every live run failed only \"a custom render object paints a clipped row range\": the check at fae23ca expected a blank fifth row, while ten lines from the fourth on fill all six rows. The recorded rows are rows 3 to 8 cut at column 20, which the corrected check accepts.",
+    "The probe records no G5 measurements yet."
+  ],
+  "terminals": [
+    {
+      "terminal": "Windows Terminal",
+      "window": {
+        "columns": 100,
+        "rows": 30
+      },
+      "live_result": "fail",
+      "live_failed": [
+        "a custom render object paints a clipped row range"
+      ],
+      "clipped_rows_rejudged": "pass",
+      "live": {
+        "schema": 1,
+        "probe": "binding",
+        "source": "terminal",
+        "result": "fail",
+        "build": {
+          "revision": "fae23caeac7b3b1b524408a36433645c2beec905",
+          "from": "define",
+          "source_sha256": "52e20de1193fe47e2d0d43b8ba906332affed2ec4649d2936cb7c914f5d60aff",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "owner-run/tui_probe.exe",
+          "sha256": "50657678f71b5ffaad93a70c2b5f6c408fc7211e6b0b81cd0f529d122a610d86",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": []
+        },
+        "hardware": {
+          "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+          "logical_processors": 24
+        },
+        "os": {
+          "name": "windows",
+          "version": "\"Windows 11 Pro\" 10.0 (Build 26300)"
+        },
+        "terminal": {
+          "name": "Windows Terminal",
+          "version": null,
+          "term": null,
+          "markers": [
+            "WT_SESSION"
+          ]
+        },
+        "window": {
+          "columns": 100,
+          "rows": 30
+        },
+        "recorded_at": "2026-12-20T10:50:36.123786Z",
+        "checks": [
+          {
+            "name": "a custom render object paints a clipped row range",
+            "result": "fail",
+            "detail": {
+              "rows": [
+                "row 3 ##############",
+                "row 4 ##############",
+                "row 5 ##############",
+                "row 6 ##############",
+                "row 7 ##############",
+                "row 8 ##############"
+              ]
+            }
+          },
+          {
+            "name": "Ctrl+G inert",
+            "result": "pass",
+            "detail": {
+              "arrived": true,
+              "actions": {
+                "composer": null,
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              },
+              "bytes_drawn_after": 0
+            }
+          },
+          {
+            "name": "no listening socket created by the process",
+            "result": "pass"
+          },
+          {
+            "name": "terminal restored after a normal exit",
+            "result": "pass",
+            "detail": {
+              "input_modes_restored": true
+            }
+          },
+          {
+            "name": "terminal restored after a forced uncaught error",
+            "result": "pass",
+            "detail": {
+              "child_exit": 3
+            }
+          },
+          {
+            "name": "no file under ~/.nocterm",
+            "result": "pass"
+          },
+          {
+            "name": "binding drew a frame without runApp",
+            "result": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "terminal": "conhost",
+      "window": {
+        "columns": 120,
+        "rows": 30
+      },
+      "live_result": "fail",
+      "live_failed": [
+        "a custom render object paints a clipped row range"
+      ],
+      "clipped_rows_rejudged": "pass",
+      "live": {
+        "schema": 1,
+        "probe": "binding",
+        "source": "terminal",
+        "result": "fail",
+        "build": {
+          "revision": "fae23caeac7b3b1b524408a36433645c2beec905",
+          "from": "define",
+          "source_sha256": "52e20de1193fe47e2d0d43b8ba906332affed2ec4649d2936cb7c914f5d60aff",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "owner-run/tui_probe.exe",
+          "sha256": "50657678f71b5ffaad93a70c2b5f6c408fc7211e6b0b81cd0f529d122a610d86",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": []
+        },
+        "hardware": {
+          "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+          "logical_processors": 24
+        },
+        "os": {
+          "name": "windows",
+          "version": "\"Windows 11 Pro\" 10.0 (Build 26300)"
+        },
+        "terminal": {
+          "name": "conhost",
+          "version": null,
+          "term": null,
+          "markers": []
+        },
+        "window": {
+          "columns": 120,
+          "rows": 30
+        },
+        "recorded_at": "2026-12-20T10:51:51.567415Z",
+        "checks": [
+          {
+            "name": "a custom render object paints a clipped row range",
+            "result": "fail",
+            "detail": {
+              "rows": [
+                "row 3 ##############",
+                "row 4 ##############",
+                "row 5 ##############",
+                "row 6 ##############",
+                "row 7 ##############",
+                "row 8 ##############"
+              ]
+            }
+          },
+          {
+            "name": "Ctrl+G inert",
+            "result": "pass",
+            "detail": {
+              "arrived": true,
+              "actions": {
+                "composer": null,
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              },
+              "bytes_drawn_after": 0
+            }
+          },
+          {
+            "name": "no listening socket created by the process",
+            "result": "pass"
+          },
+          {
+            "name": "terminal restored after a normal exit",
+            "result": "pass",
+            "detail": {
+              "input_modes_restored": true
+            }
+          },
+          {
+            "name": "terminal restored after a forced uncaught error",
+            "result": "pass",
+            "detail": {
+              "child_exit": 3
+            }
+          },
+          {
+            "name": "no file under ~/.nocterm",
+            "result": "pass"
+          },
+          {
+            "name": "binding drew a frame without runApp",
+            "result": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "terminal": "GNOME Terminal",
+      "window": {
+        "columns": 100,
+        "rows": 30
+      },
+      "live_result": "fail",
+      "live_failed": [
+        "a custom render object paints a clipped row range"
+      ],
+      "clipped_rows_rejudged": "pass",
+      "live": {
+        "schema": 1,
+        "probe": "binding",
+        "source": "terminal",
+        "result": "fail",
+        "build": {
+          "revision": "fae23caeac7b3b1b524408a36433645c2beec905",
+          "from": "define",
+          "source_sha256": "52e20de1193fe47e2d0d43b8ba906332affed2ec4649d2936cb7c914f5d60aff",
+          "source_from": "define"
+        },
+        "pubspec_lock": {
+          "_fe_analyzer_shared": "111.0.0",
+          "analyzer": "14.7.0",
+          "ansi_escape_codes": "2.2.1",
+          "archive": "4.7.1",
+          "args": "2.7.0",
+          "async": "2.13.1",
+          "boolean_selector": "2.1.2",
+          "characters": "1.4.1",
+          "cli_config": "0.2.0",
+          "cli_util": "0.6.2",
+          "collection": "1.19.1",
+          "convert": "3.1.2",
+          "coverage": "1.16.2",
+          "crypto": "3.0.8",
+          "equatable": "2.1.0",
+          "ffi": "2.2.0",
+          "ffi_leak_tracker": "0.1.2",
+          "file": "7.0.1",
+          "frontend_server_client": "4.2.0",
+          "glob": "2.2.0",
+          "hotreloader": "4.5.0",
+          "http_multi_server": "3.2.3",
+          "http_parser": "4.1.2",
+          "image": "4.13.1",
+          "io": "1.1.0",
+          "lints": "6.1.0",
+          "logging": "1.3.0",
+          "markdown": "7.4.0",
+          "matcher": "0.12.20",
+          "meta": "1.19.0",
+          "mime": "2.1.0",
+          "nocterm": "0.9.0",
+          "package_config": "3.0.0",
+          "path": "1.9.1",
+          "pointycastle": "4.0.0",
+          "pool": "1.5.3",
+          "posix": "6.5.4",
+          "pub_semver": "2.2.1",
+          "quiver": "3.2.2",
+          "shelf": "1.4.3",
+          "shelf_packages_handler": "3.0.3",
+          "shelf_static": "1.2.1",
+          "shelf_web_socket": "3.0.0",
+          "source_map_stack_trace": "2.1.2",
+          "source_maps": "0.10.14",
+          "source_span": "1.10.2",
+          "stack_trace": "1.12.2",
+          "stream_channel": "2.1.4",
+          "stream_transform": "2.1.2",
+          "string_scanner": "1.4.1",
+          "term_glyph": "1.2.2",
+          "test": "1.34.0",
+          "test_api": "0.7.16",
+          "test_core": "0.6.22",
+          "typed_data": "1.4.0",
+          "vm_service": "15.4.0",
+          "watcher": "1.2.1",
+          "web": "1.1.2",
+          "web_socket": "1.0.1",
+          "web_socket_channel": "3.0.3",
+          "webkit_inspection_protocol": "1.2.1",
+          "win32": "6.4.0",
+          "yaml": "3.1.4",
+          "zmodem": "0.0.6"
+        },
+        "executable": {
+          "path": "owner-run/tui_probe-linux",
+          "sha256": "b0c830c52a9233903996385dea59329119b2619d54b68daf939083811f17dd6e",
+          "aot": true
+        },
+        "renderer": "lazy-list",
+        "workload": {
+          "fixtures": []
+        },
+        "hardware": {
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13700K",
+          "logical_processors": 6
+        },
+        "os": {
+          "name": "linux",
+          "version": "Linux 6.18.33.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026"
+        },
+        "terminal": {
+          "name": "GNOME Terminal",
+          "version": "7600",
+          "term": "xterm-256color",
+          "wsl": "Ubuntu",
+          "markers": [
+            "GNOME_TERMINAL_SCREEN",
+            "GNOME_TERMINAL_SERVICE",
+            "VTE_VERSION"
+          ]
+        },
+        "window": {
+          "columns": 100,
+          "rows": 30
+        },
+        "recorded_at": "2026-12-20T10:52:54.811404Z",
+        "checks": [
+          {
+            "name": "a custom render object paints a clipped row range",
+            "result": "fail",
+            "detail": {
+              "rows": [
+                "row 3 ##############",
+                "row 4 ##############",
+                "row 5 ##############",
+                "row 6 ##############",
+                "row 7 ##############",
+                "row 8 ##############"
+              ]
+            }
+          },
+          {
+            "name": "Ctrl+G inert",
+            "result": "pass",
+            "detail": {
+              "arrived": true,
+              "actions": {
+                "composer": null,
+                "prompt": null,
+                "overlay": null,
+                "tooSmall": null
+              },
+              "bytes_drawn_after": 0
+            }
+          },
+          {
+            "name": "no listening socket created by the process",
+            "result": "pass"
+          },
+          {
+            "name": "terminal restored after a normal exit",
+            "result": "pass",
+            "detail": {
+              "input_modes_restored": true
+            }
+          },
+          {
+            "name": "terminal restored after a forced uncaught error",
+            "result": "pass",
+            "detail": {
+              "child_exit": 3
+            }
+          },
+          {
+            "name": "no file under ~/.nocterm",
+            "result": "pass"
+          },
+          {
+            "name": "binding drew a frame without runApp",
+            "result": "pass"
+          }
+        ]
+      }
+    }
+  ]
+}
