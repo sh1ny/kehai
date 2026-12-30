@@ -1,0 +1,3 @@
+## Store commands
+
+**Where commands run.** Git, `gh`, `<sw> as` and `<sw> vcs` commands on the store run with `<store toplevel>` as the working directory, changed into in the same call because the directory does not carry to the next one (`<sw> as` only fences the repo it starts in; from the store it takes `--project "<code toplevel>"`: `<sw> --project "<code toplevel>" as <login> ...`). `openspec templates` and `openspec schema validate` have no root selection: run them with `<root.path>` as the working directory in the same way. `git -C` is for read-only queries only (`rev-parse`, `status`, `log`, `ls-tree`).

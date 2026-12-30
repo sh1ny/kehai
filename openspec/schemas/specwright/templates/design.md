@@ -8,7 +8,7 @@
 |---|---|---|
 | T1 Components (new component, or 3+ with directed relationships) | | |
 | T2 State (persistent state, caches, 3+ state machine) | | |
-| T3 Concurrency (background work, workers/isolates, async, retries) | | |
+| T3 Concurrency (background work, workers (processes, threads or isolates), async pipelines, timers, retries) | | |
 | T4 Boundaries (data format, migration, shared interface, IPC, external) | | |
 | T5 Volume (grows without a fixed bound) | | |
 | T6 Risk (security, money, data loss, unrecoverable user data) | | |

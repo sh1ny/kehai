@@ -270,14 +270,16 @@ artifacts:
 
       1. TRIAGE (first section, always). Check each trigger against the code,
       not memory:
-      - T1 Components: a new component, or 3+ components/modules/processes/
-        isolates with directed relationships
+      - T1 Components: a new component, or 3+ components (modules, processes,
+        threads, workers or isolates) with directed relationships
       - T2 State: new or changed persistent state, caches, or a state machine
         with 3+ states
-      - T3 Concurrency: background work, workers/isolates, async pipelines,
-        timers, retries - anything that can run concurrently or out of order
+      - T3 Concurrency: background work, workers (processes, threads or
+        isolates), async pipelines, timers, retries - anything that can run
+        concurrently or out of order
       - T4 Boundaries: stored data format/schema, migration, public or shared
-        interface, IPC/cross-isolate contract, external system or file format
+        interface, contracts between processes, threads or workers (including
+        IPC), external system or file format
       - T5 Volume: data or work that can grow without a fixed bound (files,
         logs, lists, queues, history)
       - T6 Risk: security, auth, money, data loss, or user data that cannot
@@ -404,9 +406,9 @@ artifacts:
       from query and presentation; give long-running work one owner and keep
       workers disposable instead of long-lived and self-recovering; bound
       every transfer and preview; use explicit backpressure instead of
-      unbounded buffering; use typed contracts across process, isolate and
-      IPC boundaries; keep each component's failure radius small; let the
-      orchestrator, not the worker, own verification and retry.
+      unbounded buffering; use typed contracts between processes, threads or
+      workers, including IPC; keep each component's failure radius small; let
+      the orchestrator, not the worker, own verification and retry.
 
       State each normative rule (cap, threshold, timeout, protocol) once, in
       the section that owns it, and reference it elsewhere.
@@ -460,6 +462,7 @@ artifacts:
       proposal, specs or design. Choose the reviewer with the
       `specwright-review` skill's routes (its Routes and Design reviews
       sections): `<sw> review select --runtime <the harness you run in>`,
+      adding `--store <store toplevel>` for store-backed changes,
       its output saved to a file (the select output below), walks
       `review.order` in openspec/specwright.yaml (default codex,
       claude, omp), skips your own harness and takes the first reviewer CLI
@@ -486,10 +489,12 @@ artifacts:
       - Subagent route: first get a scratch result path with
         `<sw> review record --kind design --change <name> --scratch
         --change-review --out <this change's review.md> --branch <code change branch>`
-        (it prints `scratch`, a fresh file outside the change). The
-        `specwright-reviewer` agent, given file paths, not your reasoning,
-        writes its review to that file; include `standing_requirements` and
-        `review_instruction` in its request verbatim when present. Then run
+        (it prints `scratch`, a fresh file outside the change). Use the
+        `specwright-reviewer` offered by the running harness's native tool,
+        as in the review skill's Routes section. Give it file paths, not your
+        reasoning. It writes its review to the scratch file. Include
+        `standing_requirements` and `review_instruction` in its request
+        verbatim when present. Then run
         `<sw> review record --kind design --change <name> --result
         <scratch> --out <this change's review.md> --route subagent
         --selection <select output> --change-review --repairs <short repair summary>`, which writes review.md only when the
@@ -674,8 +679,9 @@ artifacts:
       of its milestone, add a `[user]` task that checks it for this change,
       or the proposal says the criterion is judged at milestone close and why.
 
-      If design.md lists new or superseding ADRs, the first task group
-      writes those ADR files.
+      If design.md lists new or superseding ADRs, add a task to write each ADR.
+      Place each ADR task after the verify tasks for any assumptions the ADR
+      depends on and before the first task that relies on the ADR.
 
       ASSUMPTIONS. For each `## Assumptions` entry in the design that names a
       dependent decision or task, add a task that names its id and says what
@@ -759,7 +765,13 @@ apply:
 
     Work through pending tasks in order and mark each complete as you go.
 
-    DELEGATION. In Antigravity (`agy`), check the loaded subagent catalog
+    DELEGATION. An implementer is available only if the running harness's
+    native delegation tool offers `specwright-implementer` by name. If the
+    full role is unavailable, say so once and implement inline even if the
+    light implementer is available. Another harness's definition, a generic
+    worker, another CLI or an external worker is not a substitute. Do not try a
+    dispatch to check availability.
+    In Antigravity (`agy`), check the loaded subagent catalog
     (the `<subagents>` list supplied for `invoke_subagent`). If Antigravity
     cannot invoke `specwright-implementer` by name, implement inline even if
     the light implementer is available. Do not try a dispatch to check
@@ -769,7 +781,12 @@ apply:
     `specwright-implementer-light` for native availability before selecting
     it; use the full agent with the note below only if light is unavailable
     before work starts.
-    If a `specwright-implementer` agent is available, you are the
+    In Codex, check the available roles in `spawn_agent`. Use the selected
+    role as `agent_type`, with `fork_turns: "none"` (or
+    `fork_context: false` if that is what the native tool exposes), without
+    overriding the model or reasoning effort. Use a fresh Codex subagent for
+    one task group, never a follow-up assignment to a previous worker.
+    When the native full implementer is available, you are the
     orchestrator: dispatch one task group at a time to it with a packet -
     the group's tasks and test map rows, the requirement and scenario blocks
     those rows cover, the design decisions and bounds that govern them
@@ -801,6 +818,13 @@ apply:
     or start another implementer. If it stalls, cancel it through Antigravity
     and stop the group. Before resuming, confirm the original worker has
     stopped and inspect its partial edits.
+    In Codex, keep the worker's handle and use `wait_agent` to wait for its
+    completion report. A launch or a wait wakeup is not a result. If
+    dispatch fails or the result is incomplete or unconfirmed, stop the group:
+    do not tick, commit, implement inline or start another worker. If it
+    stalls, stop it using `close_agent` or `interrupt_agent`, whichever the
+    native tool provides. Before resuming, confirm it has stopped and inspect
+    any partial edits.
 
     USER TASKS. A task marked `[user]` is the user's. Never tick, implement
     or dispatch a `[user]` task, to a `specwright-implementer` or any other
