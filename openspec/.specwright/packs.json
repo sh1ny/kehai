@@ -31,6 +31,15 @@
       "description": "Clickable single-file HTML prototypes and design tokens that settle UI layout and flow before it is specified.",
       "requires": [],
       "signals": []
+    },
+    {
+      "name": "unreal",
+      "description": "Unreal Engine stack pack for project setup, in-engine evidence and data-driven tuning.",
+      "requires": [],
+      "signals": [
+        "*.uproject",
+        "**/*.uproject"
+      ]
     }
   ]
 }

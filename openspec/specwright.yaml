@@ -24,6 +24,10 @@ github:
     after_fixes: true
 
 review:
+  # Positive fix-round count before pre-ship asks whether to continue.
+  max_preship_rounds: 2
+  # Positive consecutive REVISE limit for roadmap baseline reviews.
+  max_revise_rounds: 2
   # Design and pre-ship reviews prefer a reviewer CLI other than the harness
   # you run in (routes below). false = always use the fresh-context
   # specwright-reviewer agent instead.
@@ -145,6 +149,9 @@ release:
   enabled: false
   # per-change = bump in each change; batch = prepare and publish separately.
   mode: per-change
+  # numeric = MAJOR.MINOR.PATCH; semver = SemVer 2.0.0; calver = YYYY.MM.PATCH.
+  # For semver, capture prerelease and build suffixes in version_files too.
+  version_scheme: numeric
   # true = finish and watch publish without asking (never after a local merge).
   # false = they ask first.
   auto: false
